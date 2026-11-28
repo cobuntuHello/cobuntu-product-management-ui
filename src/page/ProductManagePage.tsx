@@ -143,6 +143,11 @@ export function visibleProductViews(opts: {
    * more per listing than that tab showed. The KEY still resolves, so an
    * existing ?view=listings link keeps working rather than falling through.
    */
+  /*
+   * In the nav's order (Overview, Details, Pricing, Syllabus, Collaborators,
+   * Buyers, Affiliates, Reviews, Ledger, Activity) so the two lists read the
+   * same. SECTIONS still decides WHERE a tab sits; this decides WHETHER.
+   */
   const base: ProductViewKey[] = [
     // "pricing" rides with "details": same audience, same permission, and a
     // carrier's leader gets the read-only version of both. Listed HERE as well
@@ -152,17 +157,16 @@ export function visibleProductViews(opts: {
     // Listed HERE as well as in SECTIONS — the nav renders the intersection,
     // so a tab in one and not the other is silently dropped.
     ...(opts.hasSyllabus ? (["syllabus"] as ProductViewKey[]) : []),
-    ...(opts.hasLedger ? (["ledger"] as ProductViewKey[]) : []),
     "collaborators",
-    // Host slot, same rule as ledger and syllabus: listed HERE as well as in
-    // SECTIONS, because the nav renders the intersection.
-    ...(opts.hasReferrals ? (["referrals"] as ProductViewKey[]) : []),
     // Listed HERE as well as in SECTIONS. The nav renders the intersection of
     // the two, so a tab added to one and not the other is silently dropped —
     // which is exactly how Details became unreachable once before.
     "buyers",
-    // Host slot, same rule again: listed HERE as well as in SECTIONS.
+    // Host slots, same rule as ledger and syllabus: listed HERE as well as in
+    // SECTIONS, because the nav renders the intersection.
+    ...(opts.hasReferrals ? (["referrals"] as ProductViewKey[]) : []),
     ...(opts.hasReviews ? (["reviews"] as ProductViewKey[]) : []),
+    ...(opts.hasLedger ? (["ledger"] as ProductViewKey[]) : []),
   ];
 
   /*
@@ -292,6 +296,19 @@ export interface ProductManagePageProps {
    */
   syllabusSlot?: React.ReactNode;
   /**
+   * Opens a direct conversation with a collaborator: the Message button in the
+   * collaborator panel. Messaging belongs to the host (its chat, its routes),
+   * so the package only asks. Omitted, the panel shows no Message button
+   * rather than one that does nothing.
+   */
+  onMessageCollaborator?: (userId: string) => void;
+  /**
+   * Where a person's profile lives in this host, for the panel's View profile
+   * link (the community app's is /members/<usertag>). Omitted, or returning
+   * null for someone with no public profile, and the link is not shown.
+   */
+  collaboratorProfileHref?: (user: { id: string; usertag?: string | null }) => string | null | undefined;
+  /**
    * Where this product's PUBLIC page lives, e.g. "/learning/". Forwarded to
    * the Details tab's copy-link and its Share modal. Defaults to the marketplace.
    */
@@ -340,6 +357,8 @@ export function ProductManagePage({
   syllabusSlot,
   publicUrlBase,
   renderShareQr,
+  onMessageCollaborator,
+  collaboratorProfileHref,
   // Defaults true: every consumer that has not been taught about this renders
   // exactly as before, and read-only is opt-in by the page that knows it is
   // showing someone else's product.
@@ -386,6 +405,8 @@ export function ProductManagePage({
           canEdit={isSeller}
           currentUserId={viewerUserId}
           communityTag={communityTag}
+          onMessageCollaborator={onMessageCollaborator}
+          collaboratorProfileHref={collaboratorProfileHref}
         />
       );
       break;

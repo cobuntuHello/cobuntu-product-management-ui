@@ -2,58 +2,52 @@
 
 import * as React from "react";
 import { useProductManagementConfig, useJsonHeaders } from "../../config";
-import { ModalShell } from "../helpers";
 import { UserAvatarFallback } from "../../ui/user-avatar-fallback";
 import { useCanEdit } from "../../lib/manageAccess";
 import {
-  EmptyState, PersonPickerModal, userIdsOf, type Recipient,
+  EmptyState, HostsIcon, ManageSectionHeader, PersonPickerModal, userIdsOf, type Recipient,
 } from "@cobuntu/management-ui-shared";
+import {
+  TOKENS, ROW_HOVER, PillButton, TableCard, TableHead, TableRows, ChevronRightIcon,
+} from "../../ui/manage-table";
+import { CollaboratorPanel } from "./CollaboratorPanel";
 
 import { useProductT } from "../../i18n/productCopy";
 /**
- * Co-sellers — the product twin of the event page's Hosts tab, built to the
+ * Collaborators: the product twin of the event page's Hosts tab, built to the
  * same pattern rather than merely doing the same job.
  *
- * WHAT IT WAS: a bare "@usertag" input above the list, each row with a plain
- * "Remove" link that issued the DELETE immediately. Three things were wrong,
- * and the events side had already fixed all three:
+ * ── The redesign (manage tabs, approved boards "Hosts" and "Host open v2") ───
  *
- *   1. The add control sat above the list instead of in the section header,
- *      inconsistent with every other management surface.
- *   2. A destructive action with no confirmation step.
- *   3. No way for the operator to know what removal actually DOES. Removing
- *      someone who bought this product does not take their purchase away —
- *      the backend records that as DEMOTED_TO_BUYER — but the row said only
- *      "Remove", so the operator was guessing.
+ * The standard tab header (title, count, one sentence, the action on the
+ * right), then a table whose ROWS ARE BUTTONS. Opening one shows the person in
+ * a side panel (a bottom sheet on a phone): Message, View profile, what being
+ * a collaborator lets them do, and Remove at the bottom with its confirmation
+ * in place. There is no Remove on the row any more: a destructive action one
+ * stray click from a list you mostly scan was the wrong place for it.
  *
- * Now: header with title + subtitle left and the action right; rows with one
- * always-visible inline action (no kebab — wrong affordance for a row with
- * exactly one); a confirm modal whose copy changes with who is being removed
- * and what it will actually cost them.
+ * What removal DOES is still said before it happens: removing someone who
+ * bought this product does not take their purchase away (the backend records
+ * DEMOTED_TO_BUYER), so their button reads "Demote to buyer" and the
+ * confirmation says they keep what they paid for.
  *
  * The backend has had this since feat/product-sellers-card:
  *   GET    /products/:id/collaborators
  *   POST   /products/:id/collaborators        { userId }
  *   DELETE /products/:id/collaborators/:userId
  *
- * and canManageProduct has always admitted collaborators. Nothing surfaced it,
- * so the only way to add a co-seller was through the API. The product detail
- * page already STACKS them as co-sellers; this is where they come from.
- *
  * THAT POST LINE USED TO READ `{ usertag }`, and it was wrong. The code was
  * written to match the comment: a bare "@usertag" box posting a field the
  * controller never reads, answering `400 userId is required` on every attempt.
- * Adding a co-seller from admin had never worked, and the suite covered GET
- * and DELETE but never this body, so nothing said so.
- *
- * The add flow is the shared PersonPickerModal now — the same component the
- * events Hosts tab uses — so the id comes back from the server and cannot be
+ * The add flow is the shared PersonPickerModal now (the same component the
+ * events Hosts tab uses), so the id comes back from the server and cannot be
  * mistyped.
  *
- * THE OWNER ROW IS NOT REMOVABLE. product_collaborators carries a row for the
- * owner too — that is how canManageProduct answers for them — and deleting it
- * would strip the owner of their own product. The endpoint would likely allow
- * it; the UI does not offer it.
+ * WHO MAY REMOVE WHOM follows the server: anyone who may manage the product
+ * may remove any collaborator, themselves included, EXCEPT the owner, whose
+ * row is how canManageProduct answers for them (removeCollaborator refuses it
+ * with PRODUCT_OWNER_IMMUTABLE). A read-only viewer gets the panel without
+ * the button.
  */
 
 interface Collaborator {
@@ -61,9 +55,12 @@ interface Collaborator {
   userId: string;
   role?: string | null;
   user?: { id: string; name?: string | null; usertag?: string | null; profileImage?: string | null } | null;
-  /** Set when this person has bought the product — removal demotes, not evicts. */
+  /** Set when this person has bought the product: removal demotes, not evicts. */
   hasPurchased?: boolean;
 }
+
+/** One literal so the header and the rows share the same columns. */
+const COLS = "md:grid-cols-[minmax(0,1fr)_180px_20px]";
 
 export function CollaboratorsView({
   product,
@@ -72,6 +69,8 @@ export function CollaboratorsView({
   canEdit = true,
   currentUserId,
   communityTag,
+  onMessageCollaborator,
+  collaboratorProfileHref,
 }: {
   product: any;
   onUpdate: () => void | Promise<void>;
@@ -81,13 +80,17 @@ export function CollaboratorsView({
    * sells it. Sellers manage their own bench.
    */
   canEdit?: boolean;
-  /** Lets the confirm copy switch to the second person on self-removal. */
+  /** Marks "You" on the row and switches the confirm copy to the second person. */
   currentUserId?: string | null;
   /**
    * Whose members to search when adding. Null for a product no community owns,
-   * which falls back to global user search — see searchPeople.
+   * which falls back to global user search: see searchPeople.
    */
   communityTag?: string | null;
+  /** The host opens a conversation with this user. Absent: no Message button. */
+  onMessageCollaborator?: (userId: string) => void;
+  /** Where this user's profile lives in the host. Absent or null: no View profile link. */
+  collaboratorProfileHref?: (user: { id: string; usertag?: string | null }) => string | null | undefined;
 }) {
   const tp = useProductT("marketplaceUi.productUi");
   const { apiBaseUrl, authHeaders, UserAvatar: ConfigAvatar } = useProductManagementConfig();
@@ -96,21 +99,15 @@ export function CollaboratorsView({
 
   const [rows, setRows] = React.useState<Collaborator[] | null>(null);
   const [addOpen, setAddOpenState] = React.useState(false);
-  const [confirmRemove, setConfirmRemoveState] = React.useState<Collaborator | null>(null);
+  /** The collaborator open in the side panel. Opening is reading, so it is not gated. */
+  const [openId, setOpenId] = React.useState<string | null>(null);
   /*
    * Adding or removing a co-seller changes who gets paid. A leader of a
    * community that merely CARRIES this product does not get to decide that.
    *
-   * This view has no shared modal state -- it opens its own -- which is
-   * exactly the shape that was missed on the event side, so it is gated
-   * explicitly here.
-   */
-  /*
-   * BOTH signals, and-ed. The `canEdit` PROP already existed and says whether
-   * this particular viewer may manage co-sellers; the context says whether the
-   * whole page is read-only. Either one saying no means no -- taking only the
-   * prop would let a carrying community's leader through, and taking only the
-   * context would quietly widen whatever the prop was protecting.
+   * BOTH signals, and-ed. The `canEdit` PROP says whether this particular
+   * viewer may manage co-sellers; the context says whether the whole page is
+   * read-only. Either one saying no means no.
    */
   // The hook is called UNCONDITIONALLY. Written as `canEdit && useCanEdit()`
   // it would be skipped whenever the prop is false -- a conditional hook, and
@@ -121,22 +118,13 @@ export function CollaboratorsView({
     if (!mayEdit && v !== false) return;
     setAddOpenState(v);
   };
-  const setConfirmRemove = (v: Collaborator | null) => {
-    if (!mayEdit && v !== null) return;
-    setConfirmRemoveState(v);
-  };
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
   /*
    * THE FIX. This posted `{ usertag }`, typed by hand into a bare text box.
    * The endpoint reads `req.body?.userId` and answers `400 userId is required`
-   * when it is absent, so adding a co-seller from admin has never once worked
-   * — the operator got "userId is required" and no way to act on it.
-   *
-   * The doc comment at the top of this file documented that wrong contract,
-   * which is plainly how it came to be written, and the suite covered GET and
-   * DELETE but never this body.
+   * when it is absent, so adding a co-seller from admin has never once worked.
    *
    * Thrown, not swallowed: the picker keeps the pick and shows the message.
    */
@@ -170,7 +158,8 @@ export function CollaboratorsView({
   React.useEffect(() => { load(); }, [load]);
 
   async function remove(c: Collaborator) {
-    if (busy) return;
+    // The panel only offers Remove when allowed; this is the second lock.
+    if (busy || !mayEdit) return;
     setBusy(true);
     setError(null);
     try {
@@ -178,10 +167,10 @@ export function CollaboratorsView({
         method: "DELETE", headers: authHeaders(),
       });
       if (res.ok) {
+        setOpenId(null);
         await load();
         await onUpdate();
         showToast(tp("collaboratorsView.coSellerRemoved"));
-        setConfirmRemove(null);
       } else {
         const err = await res.json().catch(() => ({}));
         setError(err.error || tp("common.couldNotRemoveCoSeller"));
@@ -191,70 +180,81 @@ export function CollaboratorsView({
   }
 
   const ownerId = product?.ownerId ?? product?.owner?.id;
-  const isUserOwned = !product?.communityId;
+  const isCourse = product?.productType === "COURSE";
+  const kind = isCourse ? "course" : "product";
+  const isOwnerRow = (c: Collaborator) => c.userId === ownerId || c.role === "OWNER";
+  const open = openId ? (rows ?? []).find((c) => c.id === openId) ?? null : null;
 
   return (
     <section>
-      {/* Header — title + subtitle left, actions right. Mirrors HostsView. */}
-      <div className="flex flex-col sm:flex-row sm:items-start gap-3 mb-4">
-        <div className="flex-1">
-          <h2 className="text-[15px] font-semibold text-zinc-900">{tp("collaboratorsView.coSellers")}</h2>
-          <p className="text-[12px] text-zinc-400 mt-0.5">
-            {tp("collaboratorsView.intro")}
-            {isUserOwned && ` ${tp("collaboratorsView.ownerImmutable")}`}
-          </p>
-        </div>
-        {canEdit && (
-          <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
-            <button
-              onClick={() => setAddOpen(true)}
-              className="flex-1 sm:flex-none px-4 py-2 text-[13px] font-medium bg-zinc-900 text-white rounded-lg hover:bg-zinc-800 cursor-pointer"
-            >
-              {tp("collaboratorsView.addMember")}
-            </button>
-          </div>
-        )}
-      </div>
+      <ManageSectionHeader
+        title={tp("collaboratorsView.title")}
+        count={rows?.length ?? null}
+        subtitle={tp("collaboratorsView.subtitle", { kind })}
+        actions={mayEdit ? (
+          <PillButton variant="primary" onClick={() => setAddOpen(true)}>
+            {tp("collaboratorsView.addCollaborator")}
+          </PillButton>
+        ) : undefined}
+      />
 
-      {rows !== null && rows.length === 0 ? (
-        /* Dotted empty state stands alone — no wrapper card, so the border
-           doesn't nest in a box (uniform with the other tabs). */
+      {rows === null ? (
+        <TableCard>
+          <p className="px-6 py-10 text-center text-[13px]" style={{ color: TOKENS.faint }}>{tp("collaboratorsView.loadingCoSellers")}</p>
+        </TableCard>
+      ) : rows.length === 0 ? (
+        /* The action is in the header, never inside the empty card. */
         <EmptyState
-          icon={
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none"
-                 stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-              <circle cx="9" cy="7" r="4" />
-              <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-            </svg>
-          }
-          title={tp("collaboratorsView.noCoSellersYet")}
-          body={tp("collaboratorsView.searchForAMemberTo")}
+          icon={<HostsIcon />}
+          title={tp("collaboratorsView.noCollaboratorsYet")}
+          body={tp("collaboratorsView.emptyBody", { kind })}
         />
       ) : (
-        <div className="rounded-2xl bg-white shadow-sm ring-1 ring-zinc-100 overflow-hidden">
-          {rows === null ? (
-            <p className="px-6 py-12 text-center text-[12px] text-zinc-400">{tp("collaboratorsView.loadingCoSellers")}</p>
-          ) : (
-            <ul className="divide-y divide-zinc-100">
-              {rows.map((c) => (
-                <li key={c.id}>
-                  <CollaboratorRow
-                    collaborator={c}
-                    isImmutableOwner={c.userId === ownerId || c.role === "OWNER"}
-                    canManage={canEdit}
-                    UserAvatar={UserAvatar}
-                    onRequestRemove={() => setConfirmRemove(c)}
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        <TableCard>
+          <TableHead
+            cols={COLS}
+            labels={[tp("collaboratorsView.columnCollaborator"), tp("collaboratorsView.columnRole"), ""]}
+          />
+          <TableRows>
+            {rows.map((c) => (
+              <CollaboratorRow
+                key={c.id}
+                collaborator={c}
+                isOwner={isOwnerRow(c)}
+                isSelf={!!currentUserId && c.userId === currentUserId}
+                UserAvatar={UserAvatar}
+                onOpen={() => { setError(null); setOpenId(c.id); }}
+              />
+            ))}
+          </TableRows>
+        </TableCard>
       )}
 
-      {error && <p className="mt-3 text-[12px] text-red-600">{error}</p>}
+      {/* A failure while the panel is open is shown in the panel, next to the button that caused it. */}
+      {error && !open && <p className="mt-3 text-[12px]" style={{ color: TOKENS.danger }}>{error}</p>}
+
+      {open && (
+        <CollaboratorPanel
+          collaborator={open}
+          isOwner={isOwnerRow(open)}
+          isSelf={!!currentUserId && open.userId === currentUserId}
+          isCourse={isCourse}
+          isCommunityOwned={!!product?.communityId}
+          canRemove={mayEdit && !isOwnerRow(open)}
+          removing={busy}
+          error={error}
+          onClose={() => { setOpenId(null); setError(null); }}
+          onRemove={() => void remove(open)}
+          onMessage={onMessageCollaborator ? () => {
+            // Close first: the host's conversation usually opens as its own
+            // overlay, and this panel would sit on top of it.
+            setOpenId(null);
+            onMessageCollaborator(open.userId);
+          } : undefined}
+          profileHref={collaboratorProfileHref?.({ id: open.user?.id ?? open.userId, usertag: open.user?.usertag ?? null }) ?? null}
+          UserAvatar={UserAvatar}
+        />
+      )}
 
       {addOpen && (
         <PersonPickerModal
@@ -321,16 +321,6 @@ export function CollaboratorsView({
           }}
         />
       )}
-
-      {confirmRemove && (
-        <ConfirmRemoveCoSellerModal
-          collaborator={confirmRemove}
-          isSelf={!!currentUserId && confirmRemove.userId === currentUserId}
-          submitting={busy}
-          onCancel={() => setConfirmRemove(null)}
-          onConfirm={() => remove(confirmRemove)}
-        />
-      )}
     </section>
   );
 }
@@ -341,119 +331,59 @@ type AvatarComponent = React.ComponentType<{
 }>;
 
 /**
- * One row: avatar, name, one always-visible inline action.
+ * One row, and the whole row is the button.
  *
- * No kebab menu — the wrong affordance for a row with exactly one action,
- * which is the conclusion the events side reached in its own redesign.
- *
- * The OWNER row is locked. product_collaborators carries a row for the owner
- * too — that is how canManageProduct answers for them — and deleting it would
- * strip the owner of their own product. Mirrors the event creator's locked
- * chip: the API would likely allow it, the UI does not offer it.
+ * ONE element at every width: a grid from md up (person, role, chevron) and a
+ * plain flex row on a phone, where the role sits on the right before the
+ * chevron. Rendering a phone copy and a desktop copy would put every name in
+ * the DOM twice.
  */
 function CollaboratorRow({
   collaborator,
-  isImmutableOwner,
-  canManage,
-  UserAvatar,
-  onRequestRemove,
-}: {
-  collaborator: Collaborator;
-  isImmutableOwner: boolean;
-  canManage: boolean;
-  UserAvatar: AvatarComponent;
-  onRequestRemove: () => void;
-}) {
-  const tp = useProductT("marketplaceUi.productUi");
-  return (
-    <div className="flex items-center gap-3 px-6 py-3.5 hover:bg-zinc-50/60 transition-colors">
-      <UserAvatar
-        user={{
-          name: collaborator.user?.name,
-          profileImage: collaborator.user?.profileImage,
-          usertag: collaborator.user?.usertag,
-          id: collaborator.user?.id,
-        }}
-        className="w-10 h-10 shrink-0"
-      />
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium text-zinc-800 truncate">{collaborator.user?.name || tp("common.unknown")}</p>
-        {collaborator.user?.usertag && (
-          <p className="text-[11px] text-zinc-400 truncate">@{collaborator.user.usertag}</p>
-        )}
-      </div>
-
-      {isImmutableOwner ? (
-        <span
-          className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 shrink-0"
-          title={tp("collaboratorsView.receivesPaymentsFromThisProduct")}
-        >
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden>
-            <rect x="3" y="11" width="18" height="11" rx="2" />
-            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-          </svg>
-          {tp("collaboratorsView.owner")}
-        </span>
-      ) : canManage ? (
-        <button
-          onClick={onRequestRemove}
-          className="text-[12px] font-medium text-zinc-500 hover:text-red-600 hover:bg-red-50 px-2.5 py-1.5 rounded-md cursor-pointer transition-colors shrink-0"
-        >
-          {collaborator.hasPurchased ? tp("collaboratorsView.demoteToBuyer") : tp("common.remove")}
-        </button>
-      ) : null}
-    </div>
-  );
-}
-
-/**
- * Confirm removal, with copy that changes to match what will actually happen.
- *
- * The old row deleted on click — no confirmation, no explanation. The thing it
- * never said is the thing that matters: removing someone who BOUGHT this
- * product does not take their purchase away (the backend records
- * DEMOTED_TO_BUYER). An operator who does not know that hesitates over a
- * harmless action, or avoids it.
- */
-function ConfirmRemoveCoSellerModal({
-  collaborator,
+  isOwner,
   isSelf,
-  submitting,
-  onCancel,
-  onConfirm,
+  UserAvatar,
+  onOpen,
 }: {
   collaborator: Collaborator;
+  isOwner: boolean;
   isSelf: boolean;
-  submitting: boolean;
-  onCancel: () => void;
-  onConfirm: () => void;
+  UserAvatar: AvatarComponent;
+  onOpen: () => void;
 }) {
   const tp = useProductT("marketplaceUi.productUi");
-  const name = collaborator.user?.name || collaborator.user?.usertag || tp("collaboratorsView.thisMember");
-  const subject = isSelf ? tp("collaboratorsView.you") : name;
-  const bought = !!collaborator.hasPurchased;
-
   return (
-    <ModalShell onClose={onCancel}>
-      <h3 className="text-[15px] font-semibold text-zinc-900 mb-2">
-        {tp(bought ? "collaboratorsView.demoteTitle" : "collaboratorsView.removeTitle", { who: isSelf ? "self" : "other", name })}
-      </h3>
-      <p className="text-[13px] text-zinc-500 mb-2">
-        {tp("collaboratorsView.loseAbility", { who: isSelf ? "self" : "other", name: subject })}
-      </p>
-      {bought && (
-        <p className="text-[13px] text-zinc-500 mb-2">
-          {tp("collaboratorsView.keepsPurchases", { who: isSelf ? "self" : "other", name })}
-        </p>
-      )}
-      <p className="text-[12px] text-zinc-400 mb-5">{tp("collaboratorsView.thisCanBeUndoneBy")}</p>
-      <div className="flex justify-end gap-2">
-        <button onClick={onCancel} className="px-4 py-2 text-[13px] text-zinc-500 rounded-lg hover:bg-zinc-100 cursor-pointer">{tp("common.cancel")}</button>
-        <button onClick={onConfirm} disabled={submitting}
-          className="px-4 py-2 text-[13px] font-medium bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-40 cursor-pointer">
-          {submitting ? tp("common.removing") : bought ? tp("collaboratorsView.demote") : tp("common.remove")}
-        </button>
-      </div>
-    </ModalShell>
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-haspopup="dialog"
+      className={`flex w-full min-h-[64px] cursor-pointer items-center gap-3 px-4 py-2.5 text-left md:grid md:gap-4 md:px-5 md:py-3.5 ${COLS} ${ROW_HOVER}`}
+      style={{ color: TOKENS.text }}
+    >
+      <span className="flex min-w-0 flex-1 items-center gap-3">
+        <UserAvatar
+          user={{
+            name: collaborator.user?.name,
+            profileImage: collaborator.user?.profileImage,
+            usertag: collaborator.user?.usertag,
+            id: collaborator.user?.id,
+          }}
+          className="h-10 w-10 shrink-0"
+        />
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate text-[14px] font-semibold">
+            {collaborator.user?.name || tp("common.unknown")}
+            {isSelf && <span className="font-medium" style={{ color: TOKENS.faint }}> · {tp("collaboratorsView.you")}</span>}
+          </span>
+          {collaborator.user?.usertag && (
+            <span className="truncate text-[12.5px]" style={{ color: TOKENS.muted }}>@{collaborator.user.usertag}</span>
+          )}
+        </span>
+      </span>
+      <span className="shrink-0 text-[12.5px] md:text-[13.5px]" style={{ color: isOwner ? TOKENS.text : TOKENS.muted }}>
+        {isOwner ? tp("collaboratorsView.owner") : tp("collaboratorsView.roleCollaborator")}
+      </span>
+      <ChevronRightIcon className="shrink-0 opacity-50" />
+    </button>
   );
 }

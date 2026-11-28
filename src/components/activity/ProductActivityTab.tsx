@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { EmptyState as SharedEmptyState } from "@cobuntu/management-ui-shared";
+import { EmptyState as SharedEmptyState, ActivityIcon, ManageSectionHeader } from "@cobuntu/management-ui-shared";
+import { TableCard } from "../../ui/manage-table";
 import { useProductManagementConfig } from "../../config";
 import { UserAvatarFallback } from "../../ui/user-avatar-fallback";
 import {
@@ -150,18 +151,20 @@ export function ProductActivityTab({ product, communityTag, pageSize = 25 }: Pro
        column under a full-width tab row — the only tab that did not line up
        with its own header. */
     <section>
-      <div className="mb-4">
-        <h2 className="text-[15px] font-semibold text-zinc-900">{tp("productActivityTab.activity")}</h2>
-        <p className="text-[12px] text-zinc-400 mt-0.5">
-          {tp("productActivityTab.everyMeaningfulChangeToThis")}
-        </p>
-      </div>
+      {/* The standard tab header. Activity has no action, so nothing on the right. */}
+      <ManageSectionHeader
+        title={tp("productActivityTab.activity")}
+        subtitle={tp("productActivityTab.everyMeaningfulChangeToThis")}
+      />
 
       {entries.length === 0 && !loading && !error ? (
         <EmptyState />
       ) : (
-        <div className="rounded-2xl bg-white shadow-sm ring-1 ring-zinc-100 overflow-hidden">
-          <ul className="divide-y divide-zinc-100">
+        /* The page-colour card every manage table uses: `bg-white` is re-mapped
+           to a grey card colour in the community app. */
+        <TableCard>
+          {/* The divider colour on the children: divide-y alone is currentColor in Tailwind v4. */}
+          <ul className="divide-y divide-[color-mix(in_srgb,var(--text-color,#18181b)_6%,transparent)]">
             {entries.map((entry) => (
               <ActivityRow key={entry.id} entry={entry} now={now} UserAvatar={UserAvatar} />
             ))}
@@ -187,7 +190,7 @@ export function ProductActivityTab({ product, communityTag, pageSize = 25 }: Pro
         {exhausted && entries.length > 0 && (
           <p className="px-6 py-4 text-center text-[11px] text-zinc-400">{tp("productActivityTab.endOfActivity")}</p>
         )}
-        </div>
+        </TableCard>
       )}
     </section>
   );
@@ -258,16 +261,13 @@ function LoadingRow() {
 function EmptyState() {
   const tp = useProductT("marketplaceUi.productUi");
   return (
+    /* What fills it, said truthfully: the feed carries sales, product and tier
+       edits, gifts and access, listing decisions and collaborator changes.
+       There are no messages in it, so the copy does not promise any. */
     <SharedEmptyState
-      icon={
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none"
-             stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 7v5l3 2" />
-        </svg>
-      }
-      title={tp("productActivityTab.noActivityYet")}
-      body={tp("productActivityTab.editsListingDecisionsAndCo")}
+      icon={<ActivityIcon />}
+      title={tp("productActivityTab.nothingHasHappenedYet")}
+      body={tp("productActivityTab.emptyBody")}
     />
   );
 }
