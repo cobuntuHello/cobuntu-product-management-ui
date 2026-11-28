@@ -22,11 +22,10 @@ import { useProductT } from "../i18n/productCopy";
  * prop renders the same UI for both and cannot drift between them, which is
  * the failure mode two files have.
  *
- * BOTH ARE COMMUNITY-SCOPED. A personal product has no membership to gate
- * against, so the backend refuses either on a user-owned product for anyone —
- * see communityScopedSettings on the server. This modal is reached only from
- * the settings drawer, which does not render for a user-owned product; the
- * gate is the server's, this is the affordance.
+ * A COMMUNITY's own product only: it picks among that community's membership
+ * tiers. A member's own product has no tiers (a tier belongs to one community
+ * and a member's product can be listed in several), so the Settings drawer
+ * opens the shared MemberAccessModal for it instead (T-444).
  */
 
 export type VisibilityAxis = "viewability" | "accessibility";
@@ -187,39 +186,5 @@ export function ProductVisibilityEditModal({
         </button>
       </div>
     </ModalShell>
-  );
-}
-
-function RadioRow({
-  selected,
-  onClick,
-  title,
-  subtitle,
-}: {
-  selected: boolean;
-  onClick: () => void;
-  title: string;
-  subtitle: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`w-full text-left flex items-start gap-3 rounded-lg border px-3 py-2.5 cursor-pointer transition-colors ${
-        selected ? "border-zinc-900 bg-zinc-50" : "border-zinc-200 bg-white hover:bg-zinc-50/50"
-      }`}
-    >
-      <span
-        className={`mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${
-          selected ? "border-zinc-900" : "border-zinc-300"
-        }`}
-      >
-        {selected && <span className="h-1.5 w-1.5 rounded-full bg-zinc-900" />}
-      </span>
-      <span className="min-w-0">
-        <span className="block text-[13px] font-medium text-zinc-900">{title}</span>
-        <span className="block text-[12px] text-zinc-500 mt-0.5">{subtitle}</span>
-      </span>
-    </button>
   );
 }

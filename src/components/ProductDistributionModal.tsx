@@ -1,13 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import { SETTINGS_DRAWER_NS, useSharedT } from "@cobuntu/management-ui-shared";
 import { ModalShell } from "../ui/modal-shell";
 import { useProductManagementConfig, useJsonHeaders } from "../config";
 
 import { useProductT } from "../i18n/productCopy";
 export interface ProductDistributionModalProps {
   product: any;
-  communityTag: string;
+  /** Unused since Featured went (it scoped the per-community pin). Kept so hosts compile. */
+  communityTag?: string;
   productId: string;
   onClose: () => void;
   onSaved: () => void;
@@ -25,50 +27,32 @@ export interface ProductDistributionModalProps {
 type DetailSource = "NATIVE" | "EXTERNAL";
 
 /**
- * The distribution-relevant slice of a marketplace product. The package
- * otherwise threads products as `any` (see EditProductDrawer / GeneralTab),
- * so this is a documentation-grade shape the Distribution modal reads its
- * initial state from — not an enforced contract over the whole product.
+ * The slice of a marketplace product this modal reads its initial state from.
+ * The package otherwise threads products as `any`, so this documents the
+ * shape rather than enforcing it.
  *
  *   - `externalDetailUrl`: https URL the detail page 302-redirects to, or
  *     null/absent for the standard cobuntu page.
- *   - `listings[]`: per-community listing rows carrying the `featured`
- *     flag. A product can be listed in several communities, each with its
- *     own featured pin — keyed by `communityTag` (or `communityId`).
  */
 export interface ProductDistributionFields {
   externalDetailUrl?: string | null;
-  listings?: Array<{
-    communityId?: string;
-    communityTag?: string;
-    featured?: boolean;
-  }>;
 }
 
 /**
- * Product Distribution — mirrors event-management-ui's DistributionEditModal.
+ * The Landing page modal, opened from the Settings drawer's Landing page row.
  *
- * Two independent controls:
+ * One choice: whether cobuntu hosts the product page (NATIVE, default) or
+ * 302-redirects to an https page of the seller's own (EXTERNAL). Persisted on
+ * the product as `externalDetailUrl` (null = native). By default the modal
+ * PATCHes the product itself; pass `onSave` to route it through the parent.
  *
- *   1. Featured — pins one product per community to the hero slot on the
- *      community's marketplace listing. Persisted via the per-listing
- *      featured endpoint, scoped to `communityTag` (a product can be
- *      listed in several communities, each with its own featured flag).
- *      Auto-unfeature is enforced server-side in the same transaction, so
- *      no client-side juggling is needed.
- *
- *   2. Detail page source — whether cobuntu hosts the product detail page
- *      (NATIVE, default) or 302-redirects to a customer-controlled https
- *      URL (EXTERNAL, e.g. a custom landing). Persisted on the product as
- *      `externalDetailUrl` (null = native). By default the modal PATCHes
- *      the product directly; pass `onSave` to route it through the parent.
- *
- * The two writes are issued independently so a failure in one doesn't roll
- * back the other — each surfaces its own toast.
+ * FEATURED IS GONE (T-444 decision 6: deprecated, removed completely). This
+ * modal also pinned the product to its community's hero slot. That control,
+ * its per-listing write and its words are removed here; the API and the
+ * column follow in their own steps.
  */
 export function ProductDistributionModal({
   product,
-  communityTag,
   productId,
   onClose,
   onSaved,
@@ -79,22 +63,13 @@ export function ProductDistributionModal({
   const { apiBaseUrl } = useProductManagementConfig();
   const jsonHeaders = useJsonHeaders();
 
-  // Initial featured state = this product's listing in `communityTag`.
-  // listings[] carry per-listing `featured`; match by communityTag (or
-  // communityId fallback if the API keys listings that way).
-  const initialFeatured = (() => {
-    const listings: any[] = product.listings || [];
-    const entry = listings.find(
-      (l) => l?.communityTag === communityTag || l?.communityId === communityTag,
-    );
-    return !!entry?.featured;
-  })();
+  // The drawer row's own word for the title, so the row and the modal agree.
+  const ts = useSharedT(SETTINGS_DRAWER_NS);
 
   const [detailSource, setDetailSource] = useState<DetailSource>(
     product.externalDetailUrl ? "EXTERNAL" : "NATIVE",
   );
   const [externalDetailUrl, setExternalDetailUrl] = useState<string>(product.externalDetailUrl || "");
-  const [featured, setFeatured] = useState<boolean>(initialFeatured);
   const [saving, setSaving] = useState(false);
 
   const urlValid = detailSource === "NATIVE" || /^https:\/\/[^\s]+$/.test(externalDetailUrl);
@@ -108,27 +83,8 @@ export function ProductDistributionModal({
     try {
       const nextUrl = detailSource === "EXTERNAL" ? externalDetailUrl.trim() : null;
 
-      // 1. Featured flag — only write when it actually changed, so we
-      //    don't needlessly churn the previously-featured product.
       let ok = true;
-      if (featured !== initialFeatured) {
-        const res = await fetch(
-          `${apiBaseUrl}/api/listings/communities/${communityTag}/products/${productId}/featured`,
-          {
-            method: "PUT",
-            headers: jsonHeaders(),
-            body: JSON.stringify({ featured }),
-          },
-        );
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({}));
-          showToast(err.error || tp("productDistributionModal.failedToUpdateFeaturedStatus"));
-          ok = false;
-        }
-      }
-
-      // 2. Detail-page source — persist externalDetailUrl on the product.
-      if (ok && nextUrl !== (product.externalDetailUrl || null)) {
+      if (nextUrl !== (product.externalDetailUrl || null)) {
         if (onSave) {
           await onSave(nextUrl);
         } else {
@@ -146,7 +102,7 @@ export function ProductDistributionModal({
       }
 
       if (ok) {
-        showToast(tp("productDistributionModal.distributionUpdated"));
+        showToast(tp("productDistributionModal.landingPageUpdated"));
         onSaved();
       }
     } catch {
@@ -158,30 +114,13 @@ export function ProductDistributionModal({
 
   return (
     <ModalShell onClose={onClose}>
-      <h3 className="text-[15px] font-semibold text-zinc-900 mb-1">{tp("productDistributionModal.distribution")}</h3>
+      <h3 className="text-[15px] font-semibold text-zinc-900 mb-1">{ts("landingPage")}</h3>
       <p className="text-[12px] text-zinc-400 mb-4">
-        {tp("productDistributionModal.whereMembersLandWhenThey")}
+        {tp("productDistributionModal.whereTheyLand")}
       </p>
 
-      {/* ─── Featured ───────────────────────────────────────── */}
-      <div className="flex items-start gap-3 py-3 border-y border-zinc-100">
-        <input
-          id="featured"
-          type="checkbox"
-          checked={featured}
-          onChange={(e) => setFeatured(e.target.checked)}
-          className="mt-0.5 w-4 h-4 cursor-pointer accent-zinc-900"
-        />
-        <label htmlFor="featured" className="flex-1 cursor-pointer">
-          <div className="text-[13px] font-medium text-zinc-900">{tp("productDistributionModal.featuredProduct")}</div>
-          <div className="text-[12px] text-zinc-500 mt-0.5">
-            {tp("productDistributionModal.pinThisProductToThe")}
-          </div>
-        </label>
-      </div>
-
       {/* ─── Detail source ──────────────────────────────────── */}
-      <div className="py-3 border-b border-zinc-100">
+      <div className="py-3 border-y border-zinc-100">
         <div className="text-[13px] font-medium text-zinc-900 mb-2">{tp("productDistributionModal.productDetailPage")}</div>
         <div className="space-y-2">
           <label className="flex items-start gap-3 cursor-pointer">

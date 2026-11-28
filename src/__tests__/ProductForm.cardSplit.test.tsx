@@ -52,7 +52,13 @@ describe("ProductForm groups options by who the setting belongs to", () => {
   });
 });
 
-describe("ProductSettingsDrawer groups the same way", () => {
+describe("ProductSettingsDrawer groups by what each setting decides", () => {
+  /*
+   * The drawer used to split "Community access" from "Your settings" by who
+   * owned the setting. Since T-444 it is the shared drawer, grouped by what
+   * each setting decides, on both ownership kinds: who can find it, where
+   * people go, how you sell.
+   */
   const drawer = (product: any) =>
     renderWithConfig(
       <ProductSettingsDrawer
@@ -68,16 +74,14 @@ describe("ProductSettingsDrawer groups the same way", () => {
       />,
     );
 
-  it("labels both groups on a community product", () => {
-    drawer({ id: "p1", communityId: "c1", viewability: "PUBLIC", accessibility: "PUBLIC" });
-    expect(screen.getByText("Community access")).toBeInTheDocument();
-    expect(screen.getByText("Your settings")).toBeInTheDocument();
-  });
-
-  it("drops the community heading with its rows on a personal product", () => {
-    drawer({ id: "p1", communityId: null, viewability: "PUBLIC", accessibility: "PUBLIC" });
-    expect(screen.queryByText("Community access")).not.toBeInTheDocument();
-    expect(screen.queryByText("Visibility")).not.toBeInTheDocument();
-    expect(screen.getByText("Your settings")).toBeInTheDocument();
-  });
+  for (const [kind, communityId] of [["a community", "c1"], ["a personal", null]] as const) {
+    it(`labels the three groups on ${kind} product`, () => {
+      drawer({ id: "p1", communityId, viewability: "PUBLIC", accessibility: "PUBLIC" });
+      expect(screen.getByText("Who can find it")).toBeInTheDocument();
+      expect(screen.getByText("Where people go")).toBeInTheDocument();
+      expect(screen.getByText("How you sell")).toBeInTheDocument();
+      expect(screen.queryByText("Community access")).not.toBeInTheDocument();
+      expect(screen.queryByText("Your settings")).not.toBeInTheDocument();
+    });
+  }
 });

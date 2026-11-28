@@ -244,18 +244,22 @@ export interface ProductManagePageProps {
   memberPricingScope?: MemberPricingScope;
 
   /**
-   * Whether this product can have community-scoped settings at all. False for
-   * a user-owned product; the Settings action then does not render.
-   * Defaults to "community-owned?" derived from the product itself.
+   * @deprecated Ignored. Every product and course has the Settings action now
+   * (T-444); the drawer decides its rows from the product and the viewer.
    */
   canConfigureSettings?: boolean;
 
-  /** Leader capability (MARKETPLACE_CREATE), resolved by the host app. */
+  /**
+   * Leader capability (MARKETPLACE_CREATE), resolved by the host app. Drops
+   * the After checkout row on a community's product when false; a member's
+   * own product ignores it.
+   */
   canConfigureAfterCheckout?: boolean;
 
-  /** Approval + escrow. Omit onSaveApproval to hide the card. */
+  /** Approval + escrow. Omit onSaveApproval to drop the Approval row. */
   requiresApproval?: boolean;
   onSaveApproval?: (next: boolean) => void | Promise<void>;
+  /** @deprecated Ignored: the shared ApprovalModal has its own words. */
   approvalCopy?: { title: string; body: string };
 
   /** App-specific cards under the product card on Overview. */
@@ -344,11 +348,9 @@ export function ProductManagePage({
   forceModerator,
   showMemberPricing,
   memberPricingScope,
-  canConfigureSettings,
   canConfigureAfterCheckout,
   requiresApproval,
   onSaveApproval,
-  approvalCopy,
   overviewExtras,
   overviewSlot,
   ledgerSlot,
@@ -457,23 +459,11 @@ export function ProductManagePage({
           setShowEditDrawer={setShowEditDrawer}
           showMemberPricing={showMemberPricing}
           isOwnerView={isSeller}
-          /*
-           * Derived from the product when the host app says nothing, so an app
-           * that forgets the prop still gets the right answer rather than
-           * offering settings the backend will 403. Community-owned is the
-           * whole condition — `communityId` is exactly what the server checks.
-           */
-          /*
-           * Default to ON. This used to fall back to `!!product?.communityId`,
-           * which hid the whole button on a user-owned product — and with it
-           * Approval, which is the SELLER's own setting and which the backend
-           * allows there. The drawer scopes its own rows now.
-           */
-          canConfigureSettings={canConfigureSettings ?? true}
+          // The Settings action is on every product and course; the drawer
+          // scopes its own rows from the product and the viewer (T-444).
           canConfigureAfterCheckout={canConfigureAfterCheckout}
           requiresApproval={requiresApproval}
           onSaveApproval={onSaveApproval}
-          approvalCopy={approvalCopy}
           extras={overviewExtras}
         />
       );

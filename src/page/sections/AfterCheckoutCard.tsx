@@ -1,17 +1,31 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { API, authHeaders } from "../helpers";
+import { SETTINGS_DRAWER_NS, useSharedT } from "@cobuntu/management-ui-shared";
+import { useProductManagementConfig } from "../../config";
 
 import { useProductT } from "../../i18n/productCopy";
 /**
  * "After checkout" config card (Phase 3.3) for the product manage page.
  *
- * Lets a community LEADER choose what a buyer sees after paying for this
- * community-owned product: the normal confirmation, a membership upsell to a
- * promoted tier, or a redirect to the community's own post-checkout page.
- * Only rendered when the viewer holds MARKETPLACE_CREATE (config permission) —
- * the backend re-enforces the same gate.
+ * Chooses what a buyer sees after paying: the normal confirmation, a
+ * membership upsell to a promoted tier, or a redirect to a page of the
+ * seller's own ("send to a page").
+ *
+ * Who may set what (T-444, enforced by the after-checkout route):
+ *   - a COMMUNITY-OWNED product: a leader with MARKETPLACE_CREATE, any mode.
+ *   - a MEMBER's own product: whoever manages it, the normal confirmation or
+ *     send to a page. The membership upsell promotes a community's
+ *     membership, and a member's product has no community of its own, so the
+ *     host passes `allowUpsell={false}` and that choice is not offered.
+ *
+ * The three choices use the Settings drawer's words (shared copy), so the
+ * option picked here reads exactly like the row that opened it.
+ *
+ * Calls go to the host's `apiBaseUrl`, like every other save in this package.
+ * It used the build-time NEXT_PUBLIC_API_URL, which in the community app is
+ * cross-origin, where the session cookie is not sent: every save there was a
+ * 401.
  */
 
 type Mode = "NATIVE" | "MEMBERSHIP_UPSELL" | "EXTERNAL";
@@ -28,9 +42,16 @@ export function AfterCheckoutCard(props: {
     postCheckoutUrl?: string | null;
   };
   showToast: (message: string, type?: "success" | "error" | "info") => void;
+  /**
+   * Offer the membership upsell. Default true (today's leader-only surface).
+   * False on a member's own product, where the server refuses it.
+   */
+  allowUpsell?: boolean;
 }) {
   const tp = useProductT("marketplaceUi.productUi");
-  const { communityTag, productId, initial, showToast } = props;
+  const ts = useSharedT(SETTINGS_DRAWER_NS);
+  const { apiBaseUrl, authHeaders } = useProductManagementConfig();
+  const { communityTag, productId, initial, showToast, allowUpsell = true } = props;
 
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<Mode>(initial?.afterCheckoutMode || "NATIVE");
@@ -42,10 +63,11 @@ export function AfterCheckoutCard(props: {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!open || segments.length) return;
+    // No tiers to promote without the upsell, so nothing to fetch.
+    if (!open || !allowUpsell || segments.length) return;
     (async () => {
       try {
-        const res = await fetch(`${API}/api/communities/${communityTag}/segments`, { headers: authHeaders() });
+        const res = await fetch(`${apiBaseUrl}/api/communities/${communityTag}/segments`, { headers: authHeaders() });
         if (res.ok) {
           const data = await res.json();
           const list = Array.isArray(data) ? data : data?.segments || [];
@@ -53,21 +75,28 @@ export function AfterCheckoutCard(props: {
         }
       } catch { /* leave empty; the picker just shows nothing */ }
     })();
-  }, [open, communityTag, segments.length]);
+  }, [open, allowUpsell, communityTag, segments.length, apiBaseUrl, authHeaders]);
 
+  const options: { v: Mode; label: string }[] = [
+    { v: "NATIVE", label: ts("normalConfirmation") },
+    ...(allowUpsell ? [{ v: "MEMBERSHIP_UPSELL" as const, label: ts("membershipUpsell") }] : []),
+    { v: "EXTERNAL", label: ts("sendToPage") },
+  ];
+
+  const tierName = segments.find((s) => s.id === segmentId)?.name;
   const summary =
     mode === "MEMBERSHIP_UPSELL"
-      ? tp("afterCheckoutCard.membershipUpsell", { value: segments.find((s) => s.id === segmentId)?.name ? " · " + segments.find((s) => s.id === segmentId)!.name : "" })
+      ? ts("membershipUpsell") + (tierName ? ` · ${tierName}` : "")
       : mode === "EXTERNAL"
-        ? tp("common.externalRedirect")
-        : tp("common.normalConfirmation");
+        ? ts("sendToPage")
+        : ts("normalConfirmation");
 
   async function save() {
     if (mode === "MEMBERSHIP_UPSELL" && !segmentId) { showToast(tp("afterCheckoutCard.chooseAMembershipTierTo"), "error"); return; }
     if (mode === "EXTERNAL" && !/^https:\/\/[^\s]+$/.test(postCheckoutUrl.trim())) { showToast(tp("afterCheckoutCard.enterAValidHttpsUrl"), "error"); return; }
     setSaving(true);
     try {
-      const res = await fetch(`${API}/api/communities/${communityTag}/products/${productId}/after-checkout`, {
+      const res = await fetch(`${apiBaseUrl}/api/communities/${communityTag}/products/${productId}/after-checkout`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify({
@@ -119,12 +148,8 @@ export function AfterCheckoutCard(props: {
 
       {open && (
         <div className="mt-4 space-y-3 border-t border-zinc-100 pt-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            {([
-              { v: "NATIVE", label: tp("common.normalConfirmation") },
-              { v: "MEMBERSHIP_UPSELL", label: tp("common.membershipUpsell") },
-              { v: "EXTERNAL", label: tp("common.externalRedirect") },
-            ] as const).map((opt) => (
+          <div className={`grid grid-cols-1 gap-2 ${allowUpsell ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+            {options.map((opt) => (
               <button key={opt.v} type="button" onClick={() => setMode(opt.v)}
                 className={`rounded-lg border px-3 py-2 text-[13px] text-left transition-colors cursor-pointer ${mode === opt.v ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-200 text-zinc-700 hover:bg-zinc-50"}`}>
                 {opt.label}

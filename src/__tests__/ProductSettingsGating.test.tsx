@@ -7,21 +7,16 @@ import { ProductSettingsDrawer } from "../page/ProductSettingsDrawer";
 import { ListingsSection } from "../page/sections/ListingsSection";
 
 /**
- * Community-scoped settings are HIDDEN, not disabled, on a user-owned product.
+ * The Settings action is on every product and course (T-444).
  *
- * Visibility, Access, Distribution and After checkout are statements about a
- * COMMUNITY: who among its members may see or buy this, where its storefront
- * sends people, what it promotes after a sale. A personal product has no
- * membership to gate against and no storefront, and the backend refuses all
- * four with a 403 (COMMUNITY_SCOPED_PRODUCT_FIELDS).
+ * It used to be hidden on a member's own product, because every setting
+ * behind it was a community's and the server refused them there. Since T-444
+ * step 2 the drawer has rows for both ownership kinds (who can find it, the
+ * landing page, after checkout, approval, refund policy), so the action shows
+ * for anyone who may manage the item. `canConfigureSettings` is deprecated and
+ * ignored, so a host that still passes false cannot hide it again.
  *
- * So those ROWS must not render. A disabled control advertises a capability
- * this product cannot have and asks a question with no answer.
- *
- * The BUTTON is a different matter, and used to be hidden by the same rule.
- * Approval is the SELLER's own setting — deliberately outside that field list
- * — so hiding the entry point made it unreachable on exactly the products
- * where a member seller needs it. The drawer scopes its own rows now.
+ * The drawer's own rows are pinned in ProductSettingsDrawer.test.tsx.
  */
 
 const actions = {
@@ -36,182 +31,28 @@ beforeEach(() => {
   mockFetch([{ method: "GET", url: /.*/, body: {} }]);
 });
 
-describe("OverviewActionCards — Settings gating", () => {
-  it("shows Settings for a community-owned product", () => {
-    renderWithConfig(<OverviewActionCards isSellable canConfigureSettings {...actions} />);
+describe("OverviewActionCards: the Settings action", () => {
+  it("shows Settings", () => {
+    renderWithConfig(<OverviewActionCards isSellable {...actions} />);
     expect(screen.getByText("Settings")).toBeInTheDocument();
   });
 
-  it("does NOT render Settings for a user-owned product", () => {
+  it("still shows it when an older host passes canConfigureSettings={false}", () => {
     renderWithConfig(<OverviewActionCards isSellable canConfigureSettings={false} {...actions} />);
-    expect(screen.queryByText("Settings")).not.toBeInTheDocument();
-  });
-
-  it("hides it rather than disabling it", () => {
-    // The distinction that matters: a disabled control is still a claim that
-    // the capability exists.
-    renderWithConfig(<OverviewActionCards isSellable canConfigureSettings={false} {...actions} />);
-    const disabled = screen.queryAllByRole("button").filter((b) => (b as HTMLButtonElement).disabled);
-    expect(disabled.some((b) => b.textContent?.includes("Settings"))).toBe(false);
+    const settings = screen.getByText("Settings").closest("button")!;
+    expect(settings).not.toBeDisabled();
   });
 
   it("keeps the other actions", () => {
-    // Hiding Settings must not take Share/Delete with it.
-    renderWithConfig(<OverviewActionCards isSellable canConfigureSettings={false} {...actions} />);
+    renderWithConfig(<OverviewActionCards isSellable {...actions} />);
     expect(screen.getByText("Share Product")).toBeInTheDocument();
     expect(screen.getByText("Delete Product")).toBeInTheDocument();
   });
 
   it("opens the drawer when clicked", async () => {
-    renderWithConfig(<OverviewActionCards isSellable canConfigureSettings {...actions} />);
+    renderWithConfig(<OverviewActionCards isSellable {...actions} />);
     await userEvent.click(screen.getByText("Settings"));
     expect(actions.onSettings).toHaveBeenCalled();
-  });
-});
-
-describe("ProductSettingsDrawer", () => {
-  const product = {
-    id: "p1",
-    name: "Thing",
-    communityId: "c1",
-    viewability: "PUBLIC",
-    accessibility: "PUBLIC",
-    externalDetailUrl: null,
-  };
-
-  function renderDrawer(over: Record<string, any> = {}, productOver: Record<string, any> = {}) {
-    return renderWithConfig(
-      <ProductSettingsDrawer
-        product={{ ...product, ...productOver }}
-        communityTag="avepark"
-        productId="p1"
-        isOpen
-        onClose={vi.fn()}
-        onSaved={vi.fn()}
-        showToast={vi.fn()}
-        {...over}
-      />,
-    );
-  }
-
-  it("lists the four community-scoped settings", async () => {
-    renderDrawer();
-    /* The events drawer's wording, verbatim. These used to read "Who can see
-       this" / "Who can buy this" / "Landing page" — the same four settings as
-       events, under different names, in the same drawer. */
-    expect(await screen.findByText("Visibility")).toBeInTheDocument();
-    expect(screen.getByText("Access")).toBeInTheDocument();
-    expect(screen.getByText("Distribution")).toBeInTheDocument();
-    expect(screen.getByText("After checkout")).toBeInTheDocument();
-  });
-
-  it("drops After checkout on its own when the viewer is not a leader", async () => {
-    // It promotes a community MEMBERSHIP, so the backend wants
-    // MARKETPLACE_CREATE on top of community-ownership. The other three rows
-    // stay.
-    renderDrawer({ hideAfterCheckout: true });
-    expect(await screen.findByText("Visibility")).toBeInTheDocument();
-    expect(screen.queryByText("After checkout")).not.toBeInTheDocument();
-  });
-
-  it("summarises each row's current value without opening it", async () => {
-    renderDrawer({}, { viewability: "MEMBERS_ONLY", externalDetailUrl: "https://example.com" });
-    await screen.findByText("Visibility");
-    // "Members only" became "All members" with the tier picker: no tier
-    // grants means every tier, and the summary now says which.
-    expect(screen.getByText("All members")).toBeInTheDocument();
-    expect(screen.getByText("Custom landing page")).toBeInTheDocument();
-  });
-
-  it("says Everyone, not Public, when ungated", async () => {
-    /*
-     * The original point stands and is why this test exists: "Public" reads as
-     * a switch position, and the row should answer the question it asks. The
-     * word moved from "Anyone" to "Everyone" only so one shared summary serves
-     * products, events, both create forms and both drawers - "Everyone" is
-     * what the create-form card already said.
-     */
-    renderDrawer();
-    await screen.findByText("Visibility");
-    expect(screen.getAllByText("Everyone").length).toBeGreaterThanOrEqual(2);
-  });
-
-  it("renders nothing when closed", () => {
-    const { container } = renderDrawer({ isOpen: false });
-    expect(container.textContent).toBe("");
-  });
-});
-
-
-/**
- * The approval toggle, now a row in this drawer.
- *
- * NOT community-scoped, unlike the four rows above it: a user-owned product
- * can be approval-gated too, so it renders whenever a handler is supplied.
- */
-describe("ProductSettingsDrawer — approval row", () => {
-  const product = { id: "p1", name: "Thing", communityId: "c1", viewability: "PUBLIC", accessibility: "PUBLIC" };
-
-  function renderDrawer(over: Record<string, any> = {}) {
-    return renderWithConfig(
-      <ProductSettingsDrawer
-        product={product}
-        communityTag="avepark"
-        productId="p1"
-        isOpen
-        onClose={vi.fn()}
-        onSaved={vi.fn()}
-        showToast={vi.fn()}
-        {...over}
-      />,
-    );
-  }
-
-  it("is absent when the viewer cannot change it", async () => {
-    renderDrawer();
-    await screen.findByText("Visibility");
-    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
-  });
-
-  it("renders as a SWITCH, not a chevron row", async () => {
-    // It changes state in place rather than opening an editor, so it must not
-    // look like the rows that do.
-    renderDrawer({ requiresApproval: false, onSaveApproval: vi.fn() });
-    expect(await screen.findByRole("switch")).toBeInTheDocument();
-  });
-
-  it("saves the new value", async () => {
-    const onSaveApproval = vi.fn().mockResolvedValue(undefined);
-    renderDrawer({ requiresApproval: false, onSaveApproval });
-    await userEvent.click(await screen.findByRole("switch"));
-    expect(onSaveApproval).toHaveBeenCalledWith(true);
-    await waitFor(() => expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true"));
-  });
-
-  it("REVERTS when the save fails", async () => {
-    // Leaving it flipped tells a seller their purchases are gated when the
-    // server refused — a money question, not a cosmetic one.
-    const onSaveApproval = vi.fn().mockRejectedValue(new Error("nope"));
-    renderDrawer({ requiresApproval: false, onSaveApproval });
-    await userEvent.click(await screen.findByRole("switch"));
-    await waitFor(() => expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "false"));
-  });
-
-  it("ignores a second click while a save is in flight", async () => {
-    let resolve: () => void = () => {};
-    const onSaveApproval = vi.fn(() => new Promise<void>((r) => { resolve = r; }));
-    renderDrawer({ requiresApproval: false, onSaveApproval });
-    const sw = await screen.findByRole("switch");
-    await userEvent.click(sw);
-    await userEvent.click(sw);
-    expect(onSaveApproval).toHaveBeenCalledTimes(1);
-    resolve();
-  });
-
-  it("shows for a USER-OWNED product too", async () => {
-    // The four community-scoped rows do not apply there, but approval does.
-    renderDrawer({ requiresApproval: true, onSaveApproval: vi.fn() });
-    expect(await screen.findByRole("switch")).toHaveAttribute("aria-checked", "true");
   });
 });
 
@@ -272,39 +113,6 @@ describe("ListingsSection — inline mode", () => {
       />,
     );
     await waitFor(() => expect(baseElement.querySelector(".fixed.inset-0")).toBeTruthy());
-  });
-});
-
-describe("a personal (user-owned) product still has settings", () => {
-  const personal = { id: "p2", name: "Thing", communityId: null, viewability: "PUBLIC", accessibility: "PUBLIC" };
-
-  const drawer = (extra: Record<string, unknown> = {}) =>
-    renderWithConfig(
-      <ProductSettingsDrawer
-        product={personal}
-        communityTag="acme"
-        productId="p2"
-        isOpen
-        onClose={vi.fn()}
-        onSaved={vi.fn()}
-        showToast={vi.fn()}
-        {...extra}
-      />,
-    );
-
-  it("drops the rows the backend would 403", () => {
-    drawer();
-    expect(screen.queryByText("Visibility")).not.toBeInTheDocument();
-    expect(screen.queryByText("Access")).not.toBeInTheDocument();
-    expect(screen.queryByText("Distribution")).not.toBeInTheDocument();
-  });
-
-  it("keeps Approval, which is the seller's own", () => {
-    // Reachable only through this drawer, so hiding the button hid the
-    // setting — on precisely the products a member seller owns.
-    drawer({ requiresApproval: false, onSaveApproval: vi.fn() });
-    expect(screen.getByText("Settings")).toBeInTheDocument();
-    expect(document.body.textContent).toMatch(/approv/i);
   });
 });
 
