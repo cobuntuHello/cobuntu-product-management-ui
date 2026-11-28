@@ -116,7 +116,7 @@ describe("the syllabus tab", () => {
             product: owner, viewerUserId: "u1", hasSyllabus: true, hasLedger: true,
         });
         expect(views).toEqual([
-            "overview", "details", "pricing", "syllabus", "ledger", "collaborators", "buyers", "activity",
+            "overview", "details", "pricing", "syllabus", "collaborators", "buyers", "ledger", "activity",
         ]);
     });
 
@@ -148,9 +148,9 @@ describe("the ledger tab", () => {
             .not.toContain("ledger");
     });
 
-    it("appears after details when it does", () => {
+    it("appears after the people tabs when it does", () => {
         const views = visibleProductViews({ product: owner, viewerUserId: "u1", hasLedger: true });
-        expect(views).toEqual(["overview", "details", "pricing", "ledger", "collaborators", "buyers", "activity"]);
+        expect(views).toEqual(["overview", "details", "pricing", "collaborators", "buyers", "ledger", "activity"]);
     });
 
     /*
@@ -201,7 +201,7 @@ describe("the ledger tab", () => {
      */
     it("is offered to a moderator, alongside the other read-only tabs", () => {
         const views = visibleProductViews({ product: owner, forceModerator: true, hasLedger: true });
-        expect(views).toEqual(["overview", "details", "pricing", "ledger", "collaborators", "buyers", "activity"]);
+        expect(views).toEqual(["overview", "details", "pricing", "collaborators", "buyers", "ledger", "activity"]);
     });
 
     it("is still absent for a moderator when no panel is passed", () => {
@@ -288,14 +288,40 @@ describe("the reviews tab", () => {
         expect(visibleProductViews({ product: owner, viewerUserId: "u1" })).not.toContain("reviews");
     });
 
-    it("appears when it does, right after buyers", () => {
+    it("appears when it does, after buyers and their affiliates", () => {
         const views = visibleProductViews({ product: owner, viewerUserId: "u1", hasReviews: true });
         expect(views).toContain("reviews");
         expect(SECTION_KEYS).toContain("reviews");
-        expect(SECTION_KEYS.indexOf("reviews")).toBe(SECTION_KEYS.indexOf("buyers") + 1);
+        expect(SECTION_KEYS.indexOf("referrals")).toBe(SECTION_KEYS.indexOf("buyers") + 1);
+        expect(SECTION_KEYS.indexOf("reviews")).toBe(SECTION_KEYS.indexOf("referrals") + 1);
     });
 
     it("is offered to a moderator too, like every other tab", () => {
         expect(visibleProductViews({ product: owner, forceModerator: true, hasReviews: true })).toContain("reviews");
+    });
+});
+
+/*
+ * The manage-tabs redesign order, pinned whole ONCE, here: describing the
+ * thing, then the people attached to it, then the money and the record. The
+ * event page runs the same order, so a seller moving between the two finds
+ * every tab where it was. Both lists agree, so neither silently drops a tab.
+ */
+describe("the tab order", () => {
+    const ORDER = [
+        "overview", "details", "pricing", "syllabus",
+        "collaborators", "buyers", "referrals", "reviews",
+        "ledger", "activity",
+    ];
+
+    it("is the nav's order", () => {
+        expect(SECTION_KEYS).toEqual(ORDER);
+    });
+
+    it("is also the allowed list's order, with every slot passed", () => {
+        expect(visibleProductViews({
+            product: { ownerId: "u1" }, viewerUserId: "u1",
+            hasSyllabus: true, hasReferrals: true, hasReviews: true, hasLedger: true,
+        })).toEqual(ORDER);
     });
 });

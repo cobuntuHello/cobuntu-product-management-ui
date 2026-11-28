@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithConfig, mockFetch } from "./test-utils";
 import { ProductActivityTab } from "../components/activity/ProductActivityTab";
@@ -64,10 +64,22 @@ describe("ProductActivityTab", () => {
     expect(String(fn.mock.calls[0][0])).toContain("/products/SKU-9/activity");
   });
 
-  it("shows the empty state rather than a bare card", async () => {
+  it("shows the shared empty state rather than a bare card", async () => {
     mockFetch([{ method: "GET", url: ACTIVITY_URL, body: { entries: [], nextCursor: null } }]);
     renderTab();
-    expect(await screen.findByText("No activity yet")).toBeInTheDocument();
+    const empty = await screen.findByTestId("manage-empty-state");
+    expect(within(empty).getByText("Nothing has happened yet")).toBeInTheDocument();
+    // Truthful: the feed has no messages in it, so the copy promises none.
+    expect(within(empty).getByText("Purchases, edits, gifts and listing decisions show up here, newest first.")).toBeInTheDocument();
+    expect(within(empty).queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("starts with the standard tab header", async () => {
+    mockFetch([{ method: "GET", url: ACTIVITY_URL, body: { entries: [], nextCursor: null } }]);
+    renderTab();
+    const header = await screen.findByTestId("manage-section-header");
+    expect(within(header).getByRole("heading", { name: "Activity" })).toBeInTheDocument();
+    expect(within(header).getByText("Every meaningful change to this product. Newest first.")).toBeInTheDocument();
   });
 
   it("does not claim the product is missing on a 404", async () => {

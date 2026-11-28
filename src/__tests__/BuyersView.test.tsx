@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithConfig, mockFetch } from "./test-utils";
 import { BuyersView } from "../page/views/BuyersView";
+import { ManageAccessProvider } from "../lib/manageAccess";
 
 /**
  * Two ways somebody ends up with a product, and they are not the same thing.
@@ -147,7 +148,7 @@ describe("customers", () => {
         expect(await screen.findByText("Nobody has bought this yet")).toBeInTheDocument();
     });
 
-    it("shows a count beside each section title", async () => {
+    it("counts each list on the switch, and everyone who has it in the header", async () => {
         renderWithCustomers([
             { id: "s1", grossAmount: 0, currency: "EUR", createdAt: "2026-01-01T00:00:00Z", guestEmail: null,
               user: { id: "u-ana", name: "Ana Neto", usertag: "ana-neto", profileImage: null } },
@@ -156,23 +157,28 @@ describe("customers", () => {
         ]);
 
         await screen.findByText("Ana Neto");
-        expect(screen.getByText("· 2")).toBeInTheDocument();
-        // Has access / Invited are both empty in this fixture.
-        expect(screen.getAllByText("· 0")).toHaveLength(2);
+        expect(within(screen.getByTestId("manage-section-header")).getByText("2")).toBeInTheDocument();
+        expect(screen.getByRole("tab", { name: /^Bought\s*2$/ })).toBeInTheDocument();
+        // Added and gifted / Invited are both empty in this fixture.
+        expect(screen.getByRole("tab", { name: /^Added and gifted\s*0$/ })).toBeInTheDocument();
+        expect(screen.getByRole("tab", { name: /^Invited\s*0$/ })).toBeInTheDocument();
     });
 
     /**
-     * "Give access" and "Invite to buy" already sit in the page header.
-     * The empty-state row for each section used to repeat the SAME label as
-     * an inline button, which was both a redundant control and ambiguous for
-     * `findByText("Give access")`-style queries — fixed by dropping the
-     * inline action entirely rather than by giving it a different label.
+     * Every action sits in the tab header now, empty or full. The empty card
+     * used to repeat the SAME label as an inline button, which was both a
+     * redundant control and ambiguous for `findByText("Send a gift")`-style
+     * queries, so the card carries none.
      */
-    it("shows exactly one Send a gift and one Invite to buy button, each beside its own section", async () => {
+    it("shows exactly one Send a gift and one Invite to buy button, both in the header", async () => {
         renderWithCustomers([]);
         await screen.findByText("Nobody has bought this yet");
         expect(screen.getAllByText("Send a gift")).toHaveLength(1);
         expect(screen.getAllByText("Invite to buy")).toHaveLength(1);
+        const header = screen.getByTestId("manage-section-header");
+        expect(within(header).getByRole("button", { name: "Send a gift" })).toBeInTheDocument();
+        expect(within(header).getByRole("button", { name: "Invite to buy" })).toBeInTheDocument();
+        expect(within(screen.getByTestId("manage-empty-state")).queryByRole("button")).not.toBeInTheDocument();
     });
 
     it("does not re-offer somebody who already bought it", async () => {
@@ -708,5 +714,154 @@ describe("fixing a mistake on Buyers", () => {
         const call = fetchMock.mock.calls.find(([url, init]: any) => /pending\/pg-r$/.test(String(url)) && init?.method === "PATCH");
         expect(JSON.parse((call![1] as RequestInit).body as string)).toEqual({ name: "Rui Barros" });
         expect((fetchMock as any).toast).toHaveBeenCalledWith("Name saved");
+    });
+});
+
+/*
+ * The manage-tabs redesign (the Buyers and Attendees boards): the standard
+ * header with every action in it, a switch between the three lists, a search
+ * over the one showing, and a table whose buyer rows are whole buttons. A row
+ * shows the person by name and @usertag and never their email.
+ */
+describe("the redesigned Buyers tab", () => {
+    const ana = { id: "u-ana", name: "Ana Neto", usertag: "ana-neto", email: "ana@example.com", profileImage: null };
+    const bo = { id: "u-bo", name: "Bo Silva", usertag: "bo-silva", email: "bo@example.com", profileImage: null };
+    const SALE_ANA = { id: "s1", grossAmount: 2400, currency: "EUR", createdAt: "2026-03-01T10:00:00Z", guestEmail: "ana@example.com", tier: { id: "t1", name: "Standard" }, user: ana };
+    const SALE_BO = { id: "s2", grossAmount: 0, currency: "EUR", createdAt: "2026-03-02T10:00:00Z", guestEmail: null, tier: { id: "t1", name: "Standard" }, user: bo };
+
+    function renderTab({ customers = [] as unknown[], grants = [] as unknown[], invites = [] as unknown[], product = PRODUCT as any, readOnly = false, extra = [] as any[] } = {}) {
+        const fetchMock = mockFetch([
+            ...extra,
+            { method: "GET", url: /\/access-grants$/, body: grants },
+            { method: "GET", url: /\/invitations$/, body: invites },
+            { method: "GET", url: /\/customers$/, body: customers },
+            ROSTER,
+        ]);
+        const view = <BuyersView product={product} onUpdate={vi.fn()} showToast={vi.fn()} communityTag="c" currentUserId="u-own" />;
+        renderWithConfig(readOnly ? <ManageAccessProvider canEdit={false}>{view}</ManageAccessProvider> : view);
+        return fetchMock;
+    }
+
+    it("uses the standard header: title, count, subtitle and every action", async () => {
+        renderTab({ customers: [SALE_ANA] });
+        await screen.findByText("Ana Neto");
+        const header = screen.getByTestId("manage-section-header");
+        expect(within(header).getByText("Buyers")).toBeInTheDocument();
+        expect(within(header).getByText("1")).toBeInTheDocument();
+        expect(within(header).getByText("Everyone who has this product. Open someone for their purchase and files.")).toBeInTheDocument();
+        for (const name of ["Export", "Add people", "Send a gift", "Invite to buy"]) {
+            expect(within(header).getByRole("button", { name })).toBeInTheDocument();
+        }
+    });
+
+    it("says course on a course", async () => {
+        renderTab({ customers: [SALE_ANA], product: { ...PRODUCT, productType: "COURSE" } });
+        expect(await screen.findByText("Everyone who has this course. Open someone for their purchase.")).toBeInTheDocument();
+    });
+
+    it("hides the actions from a read-only viewer, but still lets them export", async () => {
+        renderTab({ customers: [SALE_ANA], readOnly: true });
+        await screen.findByText("Ana Neto");
+        expect(screen.queryByRole("button", { name: "Add people" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Send a gift" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Invite to buy" })).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Export" })).toBeInTheDocument();
+    });
+
+    it("labels the columns Buyer, Option, Paid, Bought", async () => {
+        renderTab({ customers: [SALE_ANA] });
+        await screen.findByText("Ana Neto");
+        expect(screen.getByText("Buyer")).toBeInTheDocument();
+        expect(screen.getByText("Option")).toBeInTheDocument();
+        expect(screen.getByText("Paid")).toBeInTheDocument();
+        // "Bought" is the column and the switch's first list.
+        expect(screen.getAllByText("Bought").length).toBeGreaterThanOrEqual(2);
+    });
+
+    it("shows name, @usertag, option, paid and date on the row, and never the email", async () => {
+        renderTab({ customers: [SALE_ANA] });
+        const row = await screen.findByRole("button", { name: /Ana Neto/ });
+        expect(within(row).getByText("@ana-neto")).toBeInTheDocument();
+        expect(within(row).getByText("Standard")).toBeInTheDocument();
+        expect(within(row).getByText(/24\.00/)).toBeInTheDocument();
+        expect(within(row).getByText("1 Mar 2026")).toBeInTheDocument();
+        expect(screen.queryByText(/ana@example\.com/)).not.toBeInTheDocument();
+    });
+
+    it("opens the purchase from anywhere on the row", async () => {
+        const fetchMock = renderTab({
+            customers: [SALE_ANA],
+            extra: [{ method: "GET", url: /\/customers\/s1$/, body: { licenseTerms: null, downloads: [{ name: "Guide.pdf", used: 1, max: 3 }], linkOpens: [] } }],
+        });
+        const row = await screen.findByRole("button", { name: /Ana Neto/ });
+        await userEvent.click(within(row).getByText("Standard"));
+        expect((await screen.findAllByText("1 of 3 downloads"))[0]).toBeInTheDocument();
+        expect(fetchMock.mock.calls.some(([u]: any) => /\/customers\/s1$/.test(String(u)))).toBe(true);
+    });
+
+    it("searches the list by name, @usertag and email, without showing the email", async () => {
+        const user = userEvent.setup();
+        renderTab({ customers: [SALE_ANA, SALE_BO] });
+        await screen.findByText("Ana Neto");
+        const search = screen.getByRole("searchbox", { name: "Search this list" });
+
+        await user.type(search, "bo@example");
+        expect(screen.queryByText("Ana Neto")).not.toBeInTheDocument();
+        expect(screen.getByText("Bo Silva")).toBeInTheDocument();
+        expect(screen.queryByText(/bo@example\.com/)).not.toBeInTheDocument();
+
+        await user.clear(search);
+        await user.type(search, "@ana");
+        expect(screen.getByText("Ana Neto")).toBeInTheDocument();
+        expect(screen.queryByText("Bo Silva")).not.toBeInTheDocument();
+
+        await user.clear(search);
+        await user.type(search, "zzz");
+        expect(screen.getByText("No one here matches “zzz”.")).toBeInTheDocument();
+    });
+
+    it("switches between Bought, Added and gifted, and Invited", async () => {
+        const user = userEvent.setup();
+        renderTab({
+            customers: [SALE_ANA],
+            grants: [{ id: "g1", userId: "u-bo", kind: "GIFT", createdAt: "2026-11-13T10:00:00Z", openedAt: null, users: bo }],
+            invites: [{ id: "i1", email: "cy@example.com", status: "PENDING", sendCount: 1, invitedAt: "2026-11-13T10:00:00Z", users: null }],
+        });
+        await screen.findByText("Ana Neto");
+        expect(screen.getByRole("tab", { name: /^Bought/ })).toHaveAttribute("aria-selected", "true");
+        expect(screen.queryByText("Bo Silva")).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole("tab", { name: /^Added and gifted/ }));
+        expect(screen.getByText("Bo Silva")).toBeInTheDocument();
+        expect(screen.getByText("Gift · not opened yet")).toBeInTheDocument();
+        expect(screen.queryByText("Ana Neto")).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole("tab", { name: /^Invited/ }));
+        expect(screen.getAllByText("cy@example.com").length).toBeGreaterThan(0);
+        expect(screen.getByText("Pending")).toBeInTheDocument();
+    });
+
+    it("lands on the list that has people when nobody has bought yet", async () => {
+        renderTab({ grants: [{ id: "g1", userId: "u-bo", kind: "ADD", createdAt: "2026-11-13T10:00:00Z", openedAt: null, users: bo }] });
+        expect(await screen.findByText("Bo Silva")).toBeInTheDocument();
+        expect(screen.getByRole("tab", { name: /^Added and gifted/ })).toHaveAttribute("aria-selected", "true");
+    });
+
+    it("shows the shared empty state, and no switch, when nobody has it", async () => {
+        renderTab();
+        const empty = await screen.findByTestId("manage-empty-state");
+        expect(within(empty).getByText("Nobody has bought this yet")).toBeInTheDocument();
+        expect(within(empty).getByText("Purchases, gifts and invitations show up here as they come in.")).toBeInTheDocument();
+        expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    });
+
+    it("uses the shared empty state for an empty list behind the switch too", async () => {
+        const user = userEvent.setup();
+        renderTab({ customers: [SALE_ANA] });
+        await screen.findByText("Ana Neto");
+        await user.click(screen.getByRole("tab", { name: /^Invited/ }));
+        const empty = screen.getByTestId("manage-empty-state");
+        expect(within(empty).getByText("No invitations sent")).toBeInTheDocument();
+        expect(within(empty).queryByRole("button")).not.toBeInTheDocument();
     });
 });

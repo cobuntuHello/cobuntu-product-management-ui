@@ -70,13 +70,15 @@ const SECTIONS: Array<{ key: ProductViewKey; label: string }> = [
    */
   { key: "syllabus", label: "Syllabus" },
   /*
-   * Collaborators, THEN Ledger.
+   * THE PEOPLE, THEN THE MONEY (the manage-tabs redesign).
    *
-   * This used to read "LEDGER SITS AFTER DETAILS, always" and put Ledger
-   * first. Changed deliberately on 2026-11-01: the tabs now run from
-   * describing the thing (Overview, Details, Pricing, Syllabus) through the
-   * people attached to it (Collaborators, then Buyers) with the money in
-   * between, rather than interrupting the description with a financial view.
+   * Describing the thing (Overview, Details, Pricing, Syllabus), then the
+   * people attached to it in the order a seller meets them: Collaborators
+   * (who sells it), Buyers (who got it), Affiliates (who promotes it), Reviews
+   * (what those buyers said). Then the money and the record: Ledger, Activity.
+   * The event page runs the same order (Hosts, Attendees, Referrals, Reviews,
+   * then Agenda, Ledger, Activity), so moving between an event and a product
+   * finds every tab where it was.
    *
    * THIS list is the one that orders the tabs -- SectionsNav renders
    * SECTIONS.filter(visible), so the allowed-views array decides WHETHER a tab
@@ -85,37 +87,36 @@ const SECTIONS: Array<{ key: ProductViewKey; label: string }> = [
    */
   { key: "collaborators", label: "Collaborators" },
   /*
-   * Referrals sits between Collaborators and Ledger.
+   * Who HAS this product, and who was asked to buy it.
    *
-   * The run goes from describing the thing, through the PEOPLE attached to it,
-   * to the money. Collaborators is who SELLS it, Referrals is who PROMOTES it,
-   * Buyers is who GOT it -- so the three people tabs stay together rather than
-   * being split by a financial view.
+   * Events put both on Attendees; a product had nowhere for either to live,
+   * which is why giving one away and inviting somebody to buy one did not
+   * exist here at all.
+   */
+  { key: "buyers", label: "Buyers" },
+  /*
+   * Labelled "Affiliates" (the English is in messages.en under
+   * productSectionsNav.referrals); the KEY stays "referrals" because saved
+   * links and both host apps route on it.
    *
    * Like Ledger and Syllabus this is a host SLOT, so it appears only where the
    * host passes one. And like every key here it must ALSO be listed in
    * visibleProductViews: the nav renders the intersection, so a key in one and
    * not the other is silently dropped.
    */
-  { key: "referrals", label: "Referrals" },
-  { key: "ledger", label: "Ledger" },
-  /*
-   * Who HAS this product, and who was asked to buy it.
-   *
-   * Events put both on Attendees; a product had nowhere for either to live,
-   * which is why giving one away and inviting somebody to buy one did not
-   * exist here at all. Sits beside Collaborators because both answer "which
-   * people are attached to this thing" — Collaborators is who SELLS it, this
-   * is who GETS it.
-   */
-  { key: "buyers", label: "Buyers" },
+  { key: "referrals", label: "Affiliates" },
   /*
    * Reviews (unified reviews, backend docs/features/unified-reviews.md): what
-   * buyers said, with the seller's reply and hide-the-comment controls. Right
-   * after Buyers because it is what those buyers said. A host slot, like
-   * Ledger and Referrals, so the tab exists only when the host passes a panel.
+   * buyers said, with the seller's reply and hide-the-comment controls. A host
+   * slot, like Ledger and Referrals, so the tab exists only when the host
+   * passes a panel.
    */
   { key: "reviews", label: "Reviews" },
+  /*
+   * Ledger after the people: every money movement for this item. Still after
+   * Details, Pricing and Syllabus, which is the relation its tests pin.
+   */
+  { key: "ledger", label: "Ledger" },
   /*
    * "listings" is still a valid KEY -- a link or a saved URL may carry it, and
    * the host may still render that view -- but it is no longer a TAB.

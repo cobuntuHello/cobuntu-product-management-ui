@@ -8,10 +8,16 @@ import {
     PersonPickerModal, ResponsiveDrawer,
     userIdsOf, emailsOf, recipientsToApi, perRecipientMessages,
     ExportMenu, downloadTable,
+    ManageSectionHeader, EmptyState, PeopleIcon, InviteIcon,
     type Recipient, type PersonPickerTierStep, type ExportFormat,
 } from "@cobuntu/management-ui-shared";
 import { buyersExportTable } from "./buyersExport";
 import { ModalShell } from "../helpers";
+import {
+    TOKENS, ROW_HOVER, OUTLINE_BUTTON, OUTLINE_BUTTON_SMALL, PRIMARY_BUTTON_SMALL, PillButton,
+    TableCard, TableHead, TableRows, StatusWord, SearchField, Segments,
+    ChevronRightIcon, DownloadIcon as ExportIcon,
+} from "../../ui/manage-table";
 
 import { useProductT } from "../../i18n/productCopy";
 /**
@@ -36,6 +42,15 @@ import { useProductT } from "../../i18n/productCopy";
  * for the grant, a note and an email preview for the invitation. Four surfaces,
  * one component, which is the point: the previous co-seller modal was a
  * separate implementation and had never worked.
+ *
+ * ── The look (manage-tabs redesign, the Buyers and Attendees boards) ─────────
+ *
+ * The event Attendees system, applied here: the standard tab header with every
+ * action in it, a pill switch between the three lists (Bought, Added and
+ * gifted, Invited), a search over the one showing, and a table in a page-colour
+ * card. A buyer row is a whole button opening their purchase; it shows the
+ * person by name and @usertag, never their email (the search still finds by
+ * email, and the drawer and the export carry it).
  *
  *   GET    /products/:id/access-grants
  *   POST   /products/:id/access-grants        { userIds }
@@ -114,6 +129,21 @@ interface CustomerDetail {
     linkOpens: { name: string; opens: number }[];
 }
 
+/** The three lists behind the switch: who bought it, who was given it, who was asked. */
+type Segment = "bought" | "gifted" | "invited";
+
+/*
+ * Column templates as literals, shared by each table's header and its rows so
+ * the two cannot misalign, and spelled out whole so the host's Tailwind build
+ * finds them. Desktop only: on a phone every row is a single column.
+ */
+const BUYER_COLS = "md:grid-cols-[minmax(0,1fr)_150px_110px_140px_20px]";
+const GIFT_COLS = "md:grid-cols-[minmax(0,1fr)_minmax(0,260px)_auto]";
+/* A gift or invitation row: stacked on a phone (person, status, actions, each
+   under the name), the three columns from md up. Not a button: these rows
+   carry their own actions, and a row-sized button around buttons is invalid. */
+const GIFT_ROW = `flex flex-col gap-2 px-4 py-3 md:grid md:items-center md:gap-4 md:px-5 ${GIFT_COLS}`;
+
 export function BuyersView({
     product,
     onUpdate,
@@ -161,6 +191,9 @@ export function BuyersView({
     const [confirmRevoke, setConfirmRevoke] = React.useState<Grant | null>(null);
     const [busy, setBusy] = React.useState(false);
     const [error, setError] = React.useState<string | null>(null);
+    /** The list showing. Null until someone picks: see `active` below. */
+    const [segment, setSegment] = React.useState<Segment | null>(null);
+    const [query, setQuery] = React.useState("");
 
     /*
      * Both signals, and-ed — the same gate Collaborators uses. Giving a product
@@ -456,245 +489,320 @@ export function BuyersView({
         });
         downloadTable(table, format, `${product?.slug || product?.id || "item"}-buyers`);
     }
-    const hasPeople = (customers?.length ?? 0) + (grants?.length ?? 0) + pendingGrants.length > 0;
+    const giftedCount = (grants?.length ?? 0) + pendingGrants.length;
+    const hasPeople = (customers?.length ?? 0) + giftedCount > 0;
+    const loaded = customers !== null && grants !== null && invites !== null;
+    const nothingAtAll = loaded && !hasPeople && (invites?.length ?? 0) === 0;
+
+    /*
+     * Which list is showing. Until someone picks, it is the first one with
+     * anybody in it, so a product that has only ever been gifted does not open
+     * onto an empty "Bought" with the people one tap away and unannounced.
+     */
+    const active: Segment = segment
+        ?? (!loaded ? "bought"
+            : (customers?.length ?? 0) > 0 ? "bought"
+            : giftedCount > 0 ? "gifted"
+            : (invites?.length ?? 0) > 0 ? "invited"
+            : "bought");
+
+    /* Client-side: every list is already loaded whole, and a customer list
+       runs long. "@ana" finds a usertag the same way "ana" does. */
+    const q = query.trim().toLowerCase().replace(/^@/, "");
+    const hit = (...fields: Array<string | null | undefined>) =>
+        !q || fields.some((f) => !!f && f.toLowerCase().includes(q));
+    const shownCustomers = (customers ?? []).filter((c) => hit(c.user?.name, c.user?.usertag, c.user?.email, c.guestEmail));
+    const shownPending = pendingGrants.filter((p) => hit(p.name, p.email));
+    const shownGrants = (grants ?? []).filter((g) => hit(g.users?.name, g.users?.usertag, g.users?.email));
+    const shownInvites = (invites ?? []).filter((i) => hit(i.users?.name, i.users?.usertag, i.email));
+    const activeTotal = active === "bought" ? (customers?.length ?? 0) : active === "gifted" ? giftedCount : (invites?.length ?? 0);
+    const activeShown = active === "bought" ? shownCustomers.length : active === "gifted" ? shownPending.length + shownGrants.length : shownInvites.length;
 
     return (
         <div>
-            {hasPeople && (
-                <div className="flex justify-end mb-3">
-                    <ExportMenu
-                        label={tp("buyersView.export")}
-                        onExport={exportBuyers}
-                        data-testid="buyers-export"
-                        className="px-3 py-1.5 text-[12px] font-medium text-zinc-600 border border-zinc-200 rounded-lg hover:bg-zinc-50 cursor-pointer"
-                    />
-                </div>
-            )}
-            {/* No "Buyers" title/subtitle here — the tab itself is already
-                labelled "Buyers" in the nav, so a repeat heading right below
-                it said nothing new. Each action button now sits beside the
-                title of the section it actually acts on, rather than grouped
-                together above all three sections where neither read as
-                belonging to one in particular. */}
-            <Section title={tp("buyersView.customers")} count={customers?.length} subtitle={tp("buyersView.oneRowPerCheckoutFree")}>
-                {customers === null ? (
-                    <div className="rounded-2xl bg-white shadow-sm ring-1 ring-zinc-100 overflow-hidden"><p className="px-6 py-10 text-center text-[12px] text-zinc-400">{tp("common.loading")}</p></div>
-                ) : customers.length === 0 ? (
-                    <CompactEmptyRow
-                        icon={<PeopleIcon />}
-                        title={tp("buyersView.nobodyHasBoughtThisYet")}
-                        hint={tp("buyersView.freeOrPaidCheckoutsShow")}
-                    />
-                ) : (
-                    <div className="rounded-2xl bg-white shadow-sm ring-1 ring-zinc-100 overflow-hidden">
-                    <ul className="divide-y divide-zinc-100">
-                        {customers.map((c) => {
-                            const nth = checkoutNumber(customers, c);
-                            return (
-                            <li key={c.id}>
-                                <button
-                                    type="button"
-                                    onClick={() => void openCustomer(c)}
-                                    className="flex w-full items-center gap-3 px-5 py-3 text-left cursor-pointer hover:bg-zinc-50"
-                                >
-                                    <UserAvatar user={c.user ?? { id: c.guestEmail ?? c.id }} className="w-8 h-8 shrink-0" />
-                                    <div className="min-w-0 flex-1">
-                                        <p className="text-[13px] text-zinc-900 truncate">{c.user?.name || c.guestEmail || tp("common.unknown")}</p>
-                                        {c.user?.usertag ? (
-                                            <p className="text-[11px] text-zinc-400 truncate">@{c.user.usertag}</p>
-                                        ) : c.user?.name && c.guestEmail ? (
-                                            <p className="text-[11px] text-zinc-400 truncate">{c.guestEmail}</p>
-                                        ) : null}
-                                        <p className="text-[11px] text-zinc-400 truncate">
-                                            {shortDate(c.createdAt)}
-                                            {nth > 1 ? ` · Checkout #${nth} by this person` : ""}
-                                        </p>
-                                    </div>
-                                    <span className={`text-[12px] font-medium shrink-0 ${c.grossAmount > 0 ? "text-zinc-700" : "text-zinc-400"}`}>
-                                        {formatCustomerAmount(c.grossAmount, c.currency)}
-                                    </span>
-                                    <ChevronRightIcon className="shrink-0 text-zinc-300" />
-                                </button>
-                            </li>
-                            );
-                        })}
-                    </ul>
-                    </div>
-                )}
-            </Section>
-
-            <div className="mt-5">
-            <Section
-                title={tp("buyersView.addedAndGifted")}
-                count={grants === null ? undefined : grants.length + pendingGrants.length}
-                subtitle={tp("buyersView.givenFreeByYouOr")}
-                action={mayEdit ? (
-                    <div className="flex items-center gap-2 shrink-0">
-                        <button
-                            onClick={() => setMode("add")}
-                            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium bg-zinc-100 text-zinc-900 rounded-lg hover:bg-zinc-200 cursor-pointer"
-                        >
-                            {tp("common.addPeople")}
-                        </button>
-                        <button
-                            onClick={() => setMode("grant")}
-                            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium bg-zinc-900 text-white rounded-lg hover:bg-zinc-800 cursor-pointer"
-                        >
-                            <GiftIcon />
-                            {tp("common.sendAGift")}
-                        </button>
-                    </div>
+            {/*
+              * EVERY action lives in the header, whether the tab is empty or
+              * full, so none of them moves. They used to sit beside the
+              * section each acted on; with the three lists behind one switch,
+              * a button that vanished with its list would be a button that
+              * moves. Invite to buy is the primary, as on events.
+              */}
+            <ManageSectionHeader
+                title={tp("buyersView.title")}
+                count={loaded ? (customers?.length ?? 0) + giftedCount : null}
+                subtitle={tp("buyersView.subtitle", { kind: isCourse ? "course" : "product" })}
+                actions={hasPeople || mayEdit ? (
+                    <>
+                        {hasPeople && (
+                            <ExportMenu
+                                label={<><ExportIcon />{tp("buyersView.export")}</>}
+                                onExport={exportBuyers}
+                                data-testid="buyers-export"
+                                className={OUTLINE_BUTTON}
+                            />
+                        )}
+                        {mayEdit && (
+                            <PillButton onClick={() => setMode("add")}>{tp("common.addPeople")}</PillButton>
+                        )}
+                        {mayEdit && (
+                            <PillButton onClick={() => setMode("grant")}>
+                                <GiftIcon />
+                                {tp("common.sendAGift")}
+                            </PillButton>
+                        )}
+                        {mayEdit && (
+                            <PillButton variant="primary" onClick={() => setMode("invite")}>{tp("common.inviteToBuy")}</PillButton>
+                        )}
+                    </>
                 ) : undefined}
-            >
-                {grants === null ? (
-                    <div className="rounded-2xl bg-white shadow-sm ring-1 ring-zinc-100 overflow-hidden"><p className="px-6 py-10 text-center text-[12px] text-zinc-400">{tp("common.loading")}</p></div>
-                ) : grants.length === 0 && pendingGrants.length === 0 ? (
-                    <CompactEmptyRow
-                        icon={<PeopleIcon />}
-                        title={tp("buyersView.nobodyAddedYet")}
-                        hint={isCourse
-                            ? tp("buyersView.addSomebodyToThisCourse")
-                            : tp("buyersView.addSomebodyToThisProduct")}
-                    />
-                ) : (
-                    <div className="rounded-2xl bg-white shadow-sm ring-1 ring-zinc-100 overflow-hidden">
-                    <ul className="divide-y divide-zinc-100">
-                        {/* Given to an address that has no account yet. It is
-                            theirs the moment they join with that address. */}
-                        {pendingGrants.map((p) => (
-                            <li key={`pending-${p.id}`} className="flex items-center gap-3 px-5 py-3">
-                                <UserAvatar user={{ id: p.email, name: p.name ?? p.email }} className="w-8 h-8 shrink-0" />
-                                <div className="min-w-0 flex-1">
-                                    {renamingId === p.id ? (
-                                        <form
-                                            className="flex items-center gap-1.5"
-                                            onSubmit={(e) => { e.preventDefault(); void renamePending(p); }}
-                                        >
-                                            <input
-                                                autoFocus
-                                                value={nameDraft}
-                                                onChange={(e) => setNameDraft(e.target.value)}
-                                                maxLength={120}
-                                                aria-label={tp("common.theirName")}
-                                                placeholder={tp("common.theirName")}
-                                                className="min-w-0 flex-1 border border-zinc-200 rounded-lg px-2 py-1 text-[16px] sm:text-[13px] text-zinc-900 focus:outline-none focus:border-zinc-400"
-                                            />
-                                            <button type="submit" disabled={!nameDraft.trim()} className="px-2.5 py-1 text-[12px] font-medium bg-zinc-900 text-white rounded-lg cursor-pointer disabled:opacity-40">{tp("common.save")}</button>
-                                            <button type="button" onClick={() => setRenamingId(null)} className="px-2.5 py-1 text-[12px] rounded-lg cursor-pointer bg-zinc-100 text-zinc-900 hover:bg-zinc-200">{tp("common.cancel")}</button>
-                                        </form>
-                                    ) : (
-                                        <p className="text-[13px] text-zinc-900 truncate">{p.name || p.email}</p>
-                                    )}
-                                    <p className="text-[11px] text-zinc-400 truncate">
-                                        {p.saleId ? tp("common.boughtAsGift") : p.kind === "ADD" ? tp("common.added") : tp("common.gift")}{" · "}{p.name ? `${p.email} · ` : ""}{tp("buyersView.noAccountYet")}
-                                        {` · Emailed ${shortDate(p.lastSentAt || p.createdAt)}`}
-                                    </p>
-                                </div>
-                                {mayEdit && renamingId !== p.id && (
-                                    <button
-                                        onClick={() => { setNameDraft(p.name ?? ""); setRenamingId(p.id); }}
-                                        className="px-3 py-1.5 text-[12px] rounded-lg cursor-pointer bg-zinc-100 text-zinc-900 hover:bg-zinc-200 shrink-0"
-                                    >
-                                        {p.name ? tp("buyersView.editName") : tp("buyersView.addName")}
-                                    </button>
-                                )}
-                                {mayEdit && (
-                                    <button
-                                        onClick={() => resendPending(p)}
-                                        disabled={resendingId === p.id}
-                                        className="px-3 py-1.5 text-[12px] rounded-lg cursor-pointer bg-zinc-100 text-zinc-900 hover:bg-zinc-200 disabled:opacity-50 shrink-0"
-                                    >
-                                        {resendingId === p.id ? tp("common.sending") : tp("buyersView.sendAgain")}
-                                    </button>
-                                )}
-                                {mayEdit && (
-                                    <button
-                                        onClick={() => setConfirmRevokePending(p)}
-                                        className="px-3 py-1.5 text-[12px] rounded-lg cursor-pointer bg-zinc-100 text-zinc-900 hover:bg-zinc-200 shrink-0"
-                                    >
-                                        {tp("common.remove")}
-                                    </button>
-                                )}
-                            </li>
-                        ))}
-                        {grants.map((g) => (
-                            <li key={g.id} className="flex items-center gap-3 px-5 py-3">
-                                <UserAvatar user={g.users ?? { id: g.userId }} className="w-8 h-8 shrink-0" />
-                                <div className="min-w-0 flex-1">
-                                    <p className="text-[13px] text-zinc-900 truncate">{g.users?.name || tp("common.unknown")}</p>
-                                    {g.users?.usertag && (
-                                        <p className="text-[11px] text-zinc-400 truncate">@{g.users.usertag}</p>
-                                    )}
-                                </div>
-                                {/* Did the gift land? A muted word, not a coloured pill. */}
-                                <span className="text-[11.5px] text-zinc-400 shrink-0">
-                                    {/* A gift someone PAID for is a sale, not the host's gift. */}
-                                    {g.kind === "ADD" ? tp("common.added") : `${g.saleId ? tp("common.boughtAsGift") : tp("common.gift")} · ${g.openedAt ? `opened ${shortDate(g.openedAt)}` : "not opened yet"}`}
-                                </span>
-                                {mayEdit && (
-                                    <button
-                                        onClick={() => setConfirmRevoke(g)}
-                                        className="px-3 py-1.5 text-[12px] rounded-lg cursor-pointer bg-zinc-100 text-zinc-900 hover:bg-zinc-200 shrink-0"
-                                    >
-                                        {tp("common.remove")}
-                                    </button>
-                                )}
-                            </li>
-                        ))}
-                    </ul>
-                    </div>
-                )}
-            </Section>
-            </div>
+            />
 
-            <div className="mt-5">
-                <Section
-                    title={tp("buyersView.invited")}
-                    count={invites?.length}
-                    subtitle={tp("buyersView.askedToBuyItThey")}
-                    action={mayEdit ? (
-                        <button
-                            onClick={() => setMode("invite")}
-                            className="shrink-0 px-3 py-1.5 text-[12px] font-medium rounded-lg cursor-pointer bg-zinc-100 text-zinc-900 hover:bg-zinc-200"
-                        >
-                            {tp("common.inviteToBuy")}
-                        </button>
-                    ) : undefined}
-                >
-                    {invites === null ? (
-                        <div className="rounded-2xl bg-white shadow-sm ring-1 ring-zinc-100 overflow-hidden"><p className="px-6 py-10 text-center text-[12px] text-zinc-400">{tp("common.loading")}</p></div>
-                    ) : invites.length === 0 ? (
-                        <CompactEmptyRow
-                            icon={<PeopleIcon />}
-                            title={tp("buyersView.noInvitationsSent")}
-                            hint={tp("buyersView.theyGetAnEmailWith")}
+            {!loaded ? (
+                <TableCard>
+                    <p className="px-6 py-10 text-center text-[13px]" style={{ color: TOKENS.faint }}>{tp("common.loading")}</p>
+                </TableCard>
+            ) : nothingAtAll ? (
+                /* Nothing in any list: one calm card, no switch over three empties. */
+                <EmptyState
+                    icon={<PeopleIcon />}
+                    title={tp("buyersView.nobodyHasBoughtThisYet")}
+                    body={tp("buyersView.emptyBody")}
+                />
+            ) : (
+                <>
+                    <div className="mb-3 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                        <Segments<Segment>
+                            label={tp("buyersView.lists")}
+                            active={active}
+                            onChange={setSegment}
+                            items={[
+                                { key: "bought", label: tp("buyersView.bought"), count: customers?.length ?? 0 },
+                                { key: "gifted", label: tp("buyersView.addedAndGifted"), count: giftedCount },
+                                { key: "invited", label: tp("buyersView.invited"), count: invites?.length ?? 0 },
+                            ]}
                         />
-                    ) : (
-                        <div className="rounded-2xl bg-white shadow-sm ring-1 ring-zinc-100 overflow-hidden">
-                        <ul className="divide-y divide-zinc-100">
-                            {invites.map((i) => (
-                                <li key={i.id} className="flex items-center gap-3 px-5 py-3">
-                                    <UserAvatar user={i.users ?? { id: i.email }} className="w-8 h-8 shrink-0" />
-                                    <div className="min-w-0 flex-1">
-                                        <p className="text-[13px] text-zinc-900 truncate">{i.users?.name || i.email}</p>
-                                        <p className="text-[11px] text-zinc-400 truncate">
-                                            {i.email}
-                                            {i.sendCount > 1 && ` · sent ${i.sendCount} times`}
-                                        </p>
-                                    </div>
-                                    {/* Status as a muted word, not a coloured pill. */}
-                                    <span className="text-[11.5px] text-zinc-400 shrink-0">
-                                        {i.status === "ACCEPTED" ? tp("buyersView.accepted") : i.status === "CANCELLED" ? tp("buyersView.cancelled") : tp("buyersView.pending")}
-                                    </span>
-                                </li>
-                            ))}
-                        </ul>
-                        </div>
-                    )}
-                </Section>
-            </div>
+                        {activeTotal > 0 && (
+                            <SearchField
+                                value={query}
+                                onChange={setQuery}
+                                placeholder={tp("buyersView.findSomeone")}
+                                label={tp("buyersView.searchThisList")}
+                            />
+                        )}
+                    </div>
 
-            {error && <p className="mt-3 text-[12px] text-red-600">{error}</p>}
+                    {activeTotal === 0 ? (
+                        active === "bought" ? (
+                            <EmptyState icon={<PeopleIcon />} title={tp("buyersView.nobodyHasBoughtThisYet")} body={tp("buyersView.freeOrPaidCheckoutsShow")} />
+                        ) : active === "gifted" ? (
+                            <EmptyState
+                                icon={<PeopleIcon />}
+                                title={tp("buyersView.nobodyAddedYet")}
+                                body={isCourse ? tp("buyersView.addSomebodyToThisCourse") : tp("buyersView.addSomebodyToThisProduct")}
+                            />
+                        ) : (
+                            <EmptyState icon={<InviteIcon />} title={tp("buyersView.noInvitationsSent")} body={tp("buyersView.theyGetAnEmailWith")} />
+                        )
+                    ) : activeShown === 0 ? (
+                        <TableCard>
+                            <p className="px-6 py-8 text-center text-[13px]" style={{ color: TOKENS.muted }}>
+                                {tp("buyersView.noOneMatches", { query: query.trim() })}
+                            </p>
+                        </TableCard>
+                    ) : active === "bought" ? (
+                        <TableCard>
+                            <TableHead
+                                cols={BUYER_COLS}
+                                labels={[tp("buyersView.columnBuyer"), tp("buyersView.columnOption"), tp("buyersView.columnPaid"), tp("buyersView.columnBought"), ""]}
+                            />
+                            <TableRows>
+                                {shownCustomers.map((c) => {
+                                    const nth = checkoutNumber(customers ?? [], c);
+                                    return (
+                                        <button
+                                            key={c.id}
+                                            type="button"
+                                            onClick={() => void openCustomer(c)}
+                                            aria-haspopup="dialog"
+                                            className={`flex w-full min-h-[60px] cursor-pointer items-center gap-3 px-4 py-2.5 text-left md:grid md:gap-4 md:px-5 md:py-3 ${BUYER_COLS} ${ROW_HOVER}`}
+                                            style={{ color: TOKENS.text }}
+                                        >
+                                            <span className="flex min-w-0 flex-1 items-center gap-3">
+                                                <UserAvatar user={c.user ?? { id: c.guestEmail ?? c.id }} className="h-9 w-9 shrink-0" />
+                                                <span className="flex min-w-0 flex-col">
+                                                    {/* A guest has no name or handle: their address is the only thing that tells two of them apart. */}
+                                                    <span className="truncate text-[14px] font-semibold">
+                                                        {c.user ? (c.user.name || tp("common.unknown")) : (c.guestEmail || tp("common.unknown"))}
+                                                    </span>
+                                                    {c.user?.usertag ? (
+                                                        <span className="truncate text-[12.5px]" style={{ color: TOKENS.muted }}>@{c.user.usertag}</span>
+                                                    ) : !c.user ? (
+                                                        <span className="truncate text-[12.5px]" style={{ color: TOKENS.muted }}>{tp("buyersView.guestCheckout")}</span>
+                                                    ) : null}
+                                                </span>
+                                            </span>
+                                            {/* Option and date are desktop columns; on a phone the drawer carries them. */}
+                                            <span className="hidden truncate text-[13.5px] md:block">{c.tier?.name ?? ""}</span>
+                                            <span className="shrink-0 text-[13px] tabular-nums md:text-[13.5px]" style={{ color: TOKENS.muted }}>
+                                                {formatCustomerAmount(c.grossAmount, c.currency)}
+                                            </span>
+                                            <span className="hidden min-w-0 text-[13.5px] md:block" style={{ color: TOKENS.muted }}>
+                                                {longDate(c.createdAt)}
+                                                {nth > 1 && (
+                                                    <span className="block truncate text-[12px]" style={{ color: TOKENS.faint }}>
+                                                        {tp("buyersView.checkoutNumber", { n: nth })}
+                                                    </span>
+                                                )}
+                                            </span>
+                                            <ChevronRightIcon className="shrink-0 opacity-50" />
+                                        </button>
+                                    );
+                                })}
+                            </TableRows>
+                        </TableCard>
+                    ) : active === "gifted" ? (
+                        <TableCard>
+                            <TableHead cols={GIFT_COLS} labels={[tp("buyersView.columnPerson"), tp("buyersView.columnStatus"), ""]} />
+                            <TableRows>
+                                {/* Given to an address that has no account yet. It is
+                                    theirs the moment they join with that address. */}
+                                {shownPending.map((p) => (
+                                    <div key={`pending-${p.id}`} className={GIFT_ROW}>
+                                        <span className="flex min-w-0 flex-1 items-center gap-3">
+                                            <UserAvatar user={{ id: p.email, name: p.name ?? p.email }} className="h-9 w-9 shrink-0" />
+                                            <span className="flex min-w-0 flex-1 flex-col">
+                                                {renamingId === p.id ? (
+                                                    <form
+                                                        className="flex flex-wrap items-center gap-1.5"
+                                                        onSubmit={(e) => { e.preventDefault(); void renamePending(p); }}
+                                                    >
+                                                        <input
+                                                            autoFocus
+                                                            value={nameDraft}
+                                                            onChange={(e) => setNameDraft(e.target.value)}
+                                                            maxLength={120}
+                                                            aria-label={tp("common.theirName")}
+                                                            placeholder={tp("common.theirName")}
+                                                            className="h-11 min-w-0 flex-1 rounded-[var(--input-radius,10px)] border px-2.5 text-[16px] outline-none md:h-8 md:text-[13px]"
+                                                            style={{ borderColor: TOKENS.hairline, background: TOKENS.bg, color: TOKENS.text }}
+                                                        />
+                                                        <button type="submit" disabled={!nameDraft.trim()} className={PRIMARY_BUTTON_SMALL}>{tp("common.save")}</button>
+                                                        <button type="button" onClick={() => setRenamingId(null)} className={OUTLINE_BUTTON_SMALL}>{tp("common.cancel")}</button>
+                                                    </form>
+                                                ) : (
+                                                    <span className="truncate text-[14px] font-semibold">{p.name || p.email}</span>
+                                                )}
+                                                {/* The address the gift is waiting on: it is who this row IS until they join. */}
+                                                {p.name && renamingId !== p.id && (
+                                                    <span className="truncate text-[12.5px]" style={{ color: TOKENS.muted }}>{p.email}</span>
+                                                )}
+                                            </span>
+                                        </span>
+                                        <span className="min-w-0 pl-12 text-[13px] md:pl-0" style={{ color: TOKENS.muted }}>
+                                            <StatusWord tone="neutral">
+                                                {p.saleId ? tp("common.boughtAsGift") : p.kind === "ADD" ? tp("common.added") : tp("common.gift")}
+                                                {" · "}
+                                                {tp("buyersView.noAccountYet")}
+                                                {" · "}
+                                                {tp("buyersView.emailedOn", { date: shortDate(p.lastSentAt || p.createdAt) })}
+                                            </StatusWord>
+                                        </span>
+                                        {mayEdit && renamingId !== p.id ? (
+                                            <span className="flex flex-wrap items-center gap-1.5 pl-12 md:justify-end md:pl-0">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => { setNameDraft(p.name ?? ""); setRenamingId(p.id); }}
+                                                    className={OUTLINE_BUTTON_SMALL}
+                                                >
+                                                    {p.name ? tp("buyersView.editName") : tp("buyersView.addName")}
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => resendPending(p)}
+                                                    disabled={resendingId === p.id}
+                                                    className={OUTLINE_BUTTON_SMALL}
+                                                >
+                                                    {resendingId === p.id ? tp("common.sending") : tp("buyersView.sendAgain")}
+                                                </button>
+                                                <button type="button" onClick={() => setConfirmRevokePending(p)} className={OUTLINE_BUTTON_SMALL}>
+                                                    {tp("common.remove")}
+                                                </button>
+                                            </span>
+                                        ) : <span className="hidden md:block" />}
+                                    </div>
+                                ))}
+                                {shownGrants.map((g) => (
+                                    <div key={g.id} className={GIFT_ROW}>
+                                        <span className="flex min-w-0 flex-1 items-center gap-3">
+                                            <UserAvatar user={g.users ?? { id: g.userId }} className="h-9 w-9 shrink-0" />
+                                            <span className="flex min-w-0 flex-col">
+                                                <span className="truncate text-[14px] font-semibold">{g.users?.name || tp("common.unknown")}</span>
+                                                {g.users?.usertag && (
+                                                    <span className="truncate text-[12.5px]" style={{ color: TOKENS.muted }}>@{g.users.usertag}</span>
+                                                )}
+                                            </span>
+                                        </span>
+                                        {/* Did the gift land? A dot and a plain word. A gift
+                                            someone PAID for is a sale, not the host's gift. */}
+                                        <span className="min-w-0 pl-12 text-[13px] md:pl-0" style={{ color: TOKENS.muted }}>
+                                            <StatusWord tone={g.kind !== "ADD" && g.openedAt ? "on" : "neutral"}>
+                                                {g.kind === "ADD"
+                                                    ? tp("common.added")
+                                                    : `${g.saleId ? tp("common.boughtAsGift") : tp("common.gift")} · ${g.openedAt ? tp("buyersView.openedOn", { date: shortDate(g.openedAt) }) : tp("buyersView.notOpenedYet")}`}
+                                            </StatusWord>
+                                        </span>
+                                        {mayEdit ? (
+                                            <span className="flex items-center gap-1.5 pl-12 md:justify-end md:pl-0">
+                                                <button type="button" onClick={() => setConfirmRevoke(g)} className={OUTLINE_BUTTON_SMALL}>
+                                                    {tp("common.remove")}
+                                                </button>
+                                            </span>
+                                        ) : <span className="hidden md:block" />}
+                                    </div>
+                                ))}
+                            </TableRows>
+                        </TableCard>
+                    ) : (
+                        <TableCard>
+                            <TableHead cols={GIFT_COLS} labels={[tp("buyersView.columnPerson"), tp("buyersView.columnStatus"), ""]} />
+                            <TableRows>
+                                {shownInvites.map((i) => (
+                                    <div key={i.id} className={GIFT_ROW}>
+                                        <span className="flex min-w-0 flex-1 items-center gap-3">
+                                            <UserAvatar user={i.users ?? { id: i.email }} className="h-9 w-9 shrink-0" />
+                                            <span className="flex min-w-0 flex-col">
+                                                <span className="truncate text-[14px] font-semibold">{i.users?.name || i.email}</span>
+                                                {/* The address it went to: an invitation is to an address. */}
+                                                <span className="truncate text-[12.5px]" style={{ color: TOKENS.muted }}>
+                                                    {i.email}
+                                                    {i.sendCount > 1 && ` · ${tp("buyersView.sentTimes", { count: i.sendCount })}`}
+                                                </span>
+                                            </span>
+                                        </span>
+                                        <span className="pl-12 text-[13px] md:pl-0" style={{ color: TOKENS.text }}>
+                                            <StatusWord tone={i.status === "ACCEPTED" ? "on" : i.status === "CANCELLED" ? "off" : "neutral"}>
+                                                {i.status === "ACCEPTED" ? tp("buyersView.accepted") : i.status === "CANCELLED" ? tp("buyersView.cancelled") : tp("buyersView.pending")}
+                                            </StatusWord>
+                                        </span>
+                                        <span className="hidden md:block" />
+                                    </div>
+                                ))}
+                            </TableRows>
+                        </TableCard>
+                    )}
+
+                    {/* What this list is, in one line: the part that keeps a gift from reading as a sale. */}
+                    <p className="mt-2 text-[12.5px]" style={{ color: TOKENS.faint }}>
+                        {active === "bought"
+                            ? tp("buyersView.oneRowPerCheckoutFree")
+                            : active === "gifted"
+                                ? tp("buyersView.givenFreeByYouOr")
+                                : tp("buyersView.askedToBuyItThey")}
+                    </p>
+                </>
+            )}
+
+            {error && <p className="mt-3 text-[12px]" style={{ color: TOKENS.danger }}>{error}</p>}
 
             {/*
               * The identity (avatar, name, @usertag) is composed entirely
@@ -829,6 +937,8 @@ export function BuyersView({
                     onAdded={async () => {
                         const wasAdd = mode === "add";
                         setMode(null);
+                        // Show the list that just changed, not whichever was open.
+                        setSegment("gifted");
                         await load();
                         await onUpdate();
                         showToast(wasAdd ? tp("common.added") : tp("buyersView.giftSent"));
@@ -891,6 +1001,7 @@ export function BuyersView({
                     onConfirm={sendInvites}
                     onAdded={async () => {
                         setMode(null);
+                        setSegment("invited");
                         await load();
                         await onUpdate();
                         showToast(tp("buyersView.invitationsSent"));
@@ -975,63 +1086,6 @@ function baseCopy(tp: (key: string, values?: Record<string, string | number | Da
     };
 }
 
-function Section({
-    title, count, subtitle, action, children,
-}: { title: string; count?: number; subtitle: string; action?: React.ReactNode; children: React.ReactNode }) {
-    /* The card wrapper lives with the LIST now, not here: the compact empty
-       row renders on its own (no box-in-box), while a populated list still
-       gets its card. The caller decides which, so Section is just the
-       titled container. The count sits beside the title so you can tell at
-       a glance which of the three sections actually have anything in them,
-       instead of having to open each one to find out.
-
-       `action`, when given, sits on the SAME row as the title rather than
-       grouped with other sections' actions somewhere above the page —
-       "Give access" and "Invite to buy" used to sit together at the top,
-       where neither read as belonging to the section it actually acts on. */
-    return (
-        <div>
-            <div className="mb-2 flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                    <div className="flex items-baseline gap-1.5">
-                        <h3 className="text-[13px] font-semibold text-zinc-900">{title}</h3>
-                        {typeof count === "number" && (
-                            <span className="text-[11.5px] font-medium text-zinc-400 tabular-nums">· {count}</span>
-                        )}
-                    </div>
-                    <p className="text-[11.5px] text-zinc-400">{subtitle}</p>
-                </div>
-                {action}
-            </div>
-            {children}
-        </div>
-    );
-}
-
-/**
- * A single compact row in place of a 250px dashed box. Three of these
- * sections are very often empty (give-away and invite are opt-in actions,
- * not every product's default state), and a tall placeholder for each one
- * made the page mostly whitespace saying "nothing here" three times over.
- * This holds the same information at roughly the height of one populated
- * list row.
- *
- * No inline action: "Give access" and "Invite to buy" already sit in the
- * page header above every section, so a second copy of either button inside
- * its own empty row would be the exact same control twice on one screen —
- * confusing, and ambiguous for anything querying the page by that label.
- */
-function CompactEmptyRow({ icon, title, hint }: { icon: React.ReactNode; title: string; hint: string }) {
-    return (
-        <div className="flex items-center gap-3 rounded-2xl border border-dashed border-zinc-200 px-5 py-3.5">
-            <span className="shrink-0 text-zinc-300" aria-hidden="true">{icon}</span>
-            <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-medium text-zinc-900">{title}</p>
-                <p className="text-[11.5px] text-zinc-400 truncate">{hint}</p>
-            </div>
-        </div>
-    );
-}
 
 /**
  * The customer row's amount — the real price, zero included. A genuine $0
@@ -1113,6 +1167,15 @@ function shortDate(iso: string): string {
     }
 }
 
+/** "14 Nov 2026": the Bought column, where a purchase from last year must not read as this one. */
+function longDate(iso: string): string {
+    try {
+        return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    } catch {
+        return "";
+    }
+}
+
 /**
  * What the person receives: the gift email in miniature (badge, "A gift for
  * you", the item, the note as a gift tag, the button). No price: you do not
@@ -1165,26 +1228,6 @@ function GiftIcon({ size = 14 }: { size?: number }) {
     );
 }
 
-function PeopleIcon() {
-    return (
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-            <circle cx="9" cy="7" r="4" />
-            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-        </svg>
-    );
-}
-
-/** Row affordance for "opens a drawer" — a sideways chevron, not the
- *  downward one this used to use for in-place expand/collapse. */
-function ChevronRightIcon({ className = "" }: { className?: string }) {
-    return (
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-            <path d="m9 6 6 6-6 6" />
-        </svg>
-    );
-}
 
 /**
  * A customer's purchase amount/date, their download usage vs. cap, and the
@@ -1212,7 +1255,10 @@ function CustomerDownloadDetailPanel({
                 <p className="text-3xl font-semibold tabular-nums text-zinc-900">
                     {formatCustomerAmount(customer.grossAmount, customer.currency)}
                 </p>
-                <p className="mt-1 text-[13px] text-zinc-400">{purchasedAt}</p>
+                {/* The option too: on a phone the row has no Option column, so this is where it is read. */}
+                <p className="mt-1 text-[13px] text-zinc-400">
+                    {customer.tier?.name ? `${customer.tier.name} · ` : ""}{purchasedAt}
+                </p>
             </div>
 
             <div>
