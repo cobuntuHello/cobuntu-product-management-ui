@@ -17,23 +17,18 @@ const baseProps = (overrides: Record<string, unknown> = {}) => ({
 describe("ProductDistributionModal", () => {
   beforeEach(() => vi.restoreAllMocks());
 
-  it("initial featured state reflects the listing for this communityTag", () => {
+  it("has no Featured control: Featured is removed (T-444 decision 6)", () => {
     const product = {
       id: "p-1",
       name: "Cool product",
       externalDetailUrl: null,
-      listings: [
-        { communityTag: "orbis", featured: true },
-        { communityTag: "dimmo", featured: false },
-      ],
+      listings: [{ communityTag: "orbis", featured: true }],
     };
     renderWithConfig(<ProductDistributionModal {...baseProps({ product })} />);
-    expect(screen.getByLabelText(/Featured product/i)).toBeChecked();
-  });
-
-  it("featured defaults to false when no matching listing is featured", () => {
-    renderWithConfig(<ProductDistributionModal {...baseProps()} />);
-    expect(screen.getByLabelText(/Featured product/i)).not.toBeChecked();
+    expect(screen.queryByText(/featured/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    // Titled like the Settings row that opens it.
+    expect(screen.getByText("Landing page")).toBeInTheDocument();
   });
 
   it("landing radio starts NATIVE and reveals the URL input when switched to custom", async () => {
@@ -66,21 +61,14 @@ describe("ProductDistributionModal", () => {
     expect(screen.getByText(/valid https:\/\/ URL/i)).toBeInTheDocument();
   });
 
-  it("PUTs the featured flag to the per-listing endpoint when toggled", async () => {
+  it("saving with nothing changed writes nothing, featured endpoint included", async () => {
     const user = userEvent.setup();
-    const fetchMock = mockFetch([
-      { method: "PUT", url: "/api/listings/communities/orbis/products/p-1/featured", body: { ok: true } },
-    ]);
+    const fetchMock = mockFetch([]);
     const props = baseProps();
     renderWithConfig(<ProductDistributionModal {...props} />);
-
-    await user.click(screen.getByLabelText(/Featured product/i));
     await user.click(screen.getByRole("button", { name: /save/i }));
-
     await waitFor(() => expect(props.onSaved).toHaveBeenCalled());
-    const call = fetchMock.mock.calls.find((c) => String(c[0]).includes("/featured"));
-    expect(call).toBeTruthy();
-    expect(JSON.parse((call![1] as RequestInit).body as string)).toEqual({ featured: true });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("PATCHes externalDetailUrl on the product when a custom URL is saved", async () => {

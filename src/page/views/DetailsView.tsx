@@ -102,38 +102,27 @@ export interface DetailsViewProps {
   isOwnerView?: boolean;
 
   /**
-   * Whether this product can have COMMUNITY-SCOPED settings at all — who can
-   * see it, who can buy it, its landing page, its post-checkout behaviour.
-   *
-   * False for a USER-OWNED product, where none of them mean anything: there is
-   * no membership to gate against and no community storefront to redirect. The
-   * backend refuses all four with a 403.
-   *
-   * When false the Settings quick action is NOT RENDERED — not disabled. A
-   * disabled control advertises a capability this product cannot have.
+   * @deprecated Ignored. The Settings action and its drawer are there for
+   * every product and course now, member-owned included (T-444): the drawer
+   * decides its own rows from the product and the viewer.
    */
   canConfigureSettings?: boolean;
 
   /**
-   * After-checkout config (membership upsell / external redirect) is a LEADER
-   * capability — MARKETPLACE_CREATE — and the backend re-enforces it.
-   *
-   * Gating this on ownership instead, as an earlier pass did, is wrong in both
-   * directions: it offers the card to a member selling their own product (who
-   * gets a 403 on save) and hides it from the leader who is supposed to
-   * configure it. The host app resolves the permission and answers here.
+   * After-checkout config on a COMMUNITY's product is a leader capability
+   * (MARKETPLACE_CREATE), resolved by the host; false drops that row there.
+   * A member's own product ignores it: its after-checkout is the seller's.
    */
   canConfigureAfterCheckout?: boolean;
 
   /**
-   * Approval + escrow on this product's purchases.
-   *
-   * USER-OWNED products can be approval-gated too — this is not a
-   * community-owned-only setting. Omit `onSaveApproval` to hide the card
-   * entirely on a surface where the viewer may not change it.
+   * Approval + escrow on this product's purchases, on every ownership kind.
+   * Omit `onSaveApproval` to drop the Approval row on a surface where the
+   * viewer may not change it.
    */
   requiresApproval?: boolean;
   onSaveApproval?: (next: boolean) => void | Promise<void>;
+  /** @deprecated Ignored: the shared ApprovalModal has its own words. */
   approvalCopy?: { title: string; body: string };
 
   /** App-specific cards (sales, donations) rendered under the product card. */
@@ -161,11 +150,9 @@ export function DetailsView({
   setShowEditDrawer: setDrawerProp,
   showMemberPricing,
   isOwnerView,
-  canConfigureSettings = true,
   canConfigureAfterCheckout,
   requiresApproval,
   onSaveApproval,
-  approvalCopy,
   extras,
 }: DetailsViewProps) {
   const tp = useProductT("marketplaceUi.productUi");
@@ -266,7 +253,6 @@ export function DetailsView({
         isSellable={isPublished}
         onShare={() => setModal("share")}
         onSettings={() => setSettingsOpen(true)}
-        canConfigureSettings={canConfigureSettings}
         onDelete={() => setModal("delete")}
         readOnly={!canEdit}
       />
@@ -409,21 +395,18 @@ export function DetailsView({
         which is exactly how the event page is arranged. Same rule, same place.
       */}
 
-      {canConfigureSettings && (
-        <ProductSettingsDrawer
-          product={product}
-          communityTag={communityTag}
-          productId={productId}
-          isOpen={settingsOpen}
-          onClose={() => setSettingsOpen(false)}
-          onSaved={() => void onUpdate()}
-          showToast={showToast}
-          hideAfterCheckout={!canConfigureAfterCheckout}
-          requiresApproval={requiresApproval}
-          onSaveApproval={onSaveApproval}
-          approvalCopy={approvalCopy}
-        />
-      )}
+      <ProductSettingsDrawer
+        product={product}
+        communityTag={communityTag}
+        productId={productId}
+        isOpen={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        onSaved={() => void onUpdate()}
+        showToast={showToast}
+        hideAfterCheckout={!canConfigureAfterCheckout}
+        requiresApproval={requiresApproval}
+        onSaveApproval={onSaveApproval}
+      />
 
     </div>
   );
