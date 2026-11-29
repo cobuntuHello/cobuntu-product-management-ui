@@ -132,6 +132,9 @@ export function buildProductCreateFormData(input: ProductCreatePayloadInput): Fo
     if (hasTiers) {
         formData.append("price", "0");
         formData.append("tiers", JSON.stringify(draftTiersToCreatePayload(data.tiers)));
+        // T-421: the product's own sign-up form. Variants on it send no `form`
+        // of their own; the server copies this onto each (JSON, like `tiers`).
+        if (data.sharedForm?.fields?.length) formData.append("sharedForm", JSON.stringify(data.sharedForm));
     } else if (data.isPaid && data.price) {
         formData.append("price", String(parseFloat(data.price)));
         formData.append("currency", data.currency);

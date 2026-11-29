@@ -21,7 +21,7 @@ import { PriceEditModal } from "./PriceEditModal";
 import type { MemberPricingScope } from "./MemberPricingSection";
 import { ProductManagementConfigProvider } from "../config";
 import { type DraftTier, type DonationDraft } from "./PriceEditModal/types";
-import { blankTier, blankDonation } from "./PriceEditModal/helpers";
+import { blankTier, blankDonation, formSummary, tierFormMode } from "./PriceEditModal/helpers";
 import { DonationsField } from "./PriceEditModal/DonationsField";
 import { CategoryPickerRow, type CategoryOption } from "./CategoryPickerRow";
 import { WizardStepBanner, DismissibleTipBanner } from "./wizard-banners";
@@ -49,7 +49,7 @@ import {
 } from "@cobuntu/management-ui-shared";
 import {
   FileText, Tag as TagIcon,
-  Layers, MousePointerClick, ChevronRight,
+  Layers, MousePointerClick, ChevronRight, ClipboardList,
   Eye, EyeOff, UserCheck, Shield, ShieldCheck, Repeat,
   Image as ImageIcon, Plus, Check, X,
   PenLine, Wallet, Gift, CreditCard, AlertCircle, ListChecks, BadgePercent,
@@ -226,6 +226,12 @@ function defaultLabels(tp: (key: string) => string): typeof DEFAULT_LABELS {
 }
 
 export interface ProductFormData {
+  /**
+   * The product's (or course's) own sign-up form (T-421), set on the v2
+   * Variants & sign-up step: asked by every variant without its own, variants
+   * added later too. null = no questions. Emitted on the v2 slices only.
+   */
+  sharedForm?: { fields: any[]; stepLabels?: string[] } | null;
   name: string;
   description: string;
   tags: Tag[];
@@ -612,6 +618,9 @@ export function ProductForm({ communityTag, initialData, onChange, showErrors, s
   const [multiTier, setMultiTier] = useState(initialData?.tiers && initialData.tiers.length > 0);
   const [tiers, setTiers] = useState<DraftTier[]>(initialData?.tiers && initialData.tiers.length > 0 ? initialData.tiers : [blankTier({ currency })]);
   const [donation, setDonation] = useState<DonationDraft>(initialData?.donation || blankDonation(currency));
+  // The product's own sign-up form (T-421), edited inside the variant editor.
+  const [sharedForm, setSharedForm] = useState<{ fields: any[]; stepLabels?: string[] } | null>(initialData?.sharedForm ?? null);
+  const [productFormOpen, setProductFormOpen] = useState(false);
 
   /*
    * ── Pricing presets ("Free" / "Paid" / "Free with donations") ──────────
@@ -939,6 +948,7 @@ export function ProductForm({ communityTag, initialData, onChange, showErrors, s
   /** Shared by every path that closes the modal — commit or not. */
   const closeTierModal = () => {
     setShowTierModal(false);
+    setProductFormOpen(false);
     setPendingNewTier(null);
     setEditTierLocalId(undefined);
     setFocusMemberPricing(false);
@@ -1072,8 +1082,10 @@ export function ProductForm({ communityTag, initialData, onChange, showErrors, s
       tiers: named.map(withoutDigitalDelivery).map(withoutStrayMemberPricing),
       donation,
       memberPricingError,
+      // v2 slices only (T-421); the drawer and admin ("all") keep per-variant forms.
+      ...(page === "details" || page === "tickets" || page === "access" ? { sharedForm } : {}),
     });
-  }, [name, description, tags, categoryId, subCategoryId, mediaItems, currency, recurringInterval, ctaText, viewAccess, buyAccess, requiresApproval, refundPolicy, valueLines, allowRepeatPurchase, hideRepeatPurchase, tiers, donation, condition, parcelClass, isPhysical, memberPricingError]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [name, description, tags, categoryId, subCategoryId, mediaItems, currency, recurringInterval, ctaText, viewAccess, buyAccess, requiresApproval, refundPolicy, valueLines, allowRepeatPurchase, hideRepeatPurchase, tiers, donation, condition, parcelClass, isPhysical, memberPricingError, sharedForm]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Configured tiers drive the Pricing row summary + tier cards. A blank
   // seed tier ("Standard") counts once the user has named it.
@@ -1645,6 +1657,28 @@ export function ProductForm({ communityTag, initialData, onChange, showErrors, s
               control the manage page's refund modal uses (RefundPolicyField).
               Standard = platform default window; None = buyers contact the seller.
               Always on the settings page for every sellable artifact. */}
+          {/* The product's own sign-up form (T-421, v2 Variants & sign-up): asked by
+              every variant without one of its own. */}
+          {page === "tickets" && (() => {
+            const own = tiers.filter((t) => t.name.trim() && tierFormMode(t) === "own").map((t) => t.name.trim());
+            const asks = formSummary(sharedForm);
+            return (
+              <button type="button" data-testid="product-form-row"
+                onClick={() => { setEditTierLocalId(undefined); setProductFormOpen(true); setShowTierModal(true); }}
+                className="group w-full flex items-center gap-3 rounded-2xl bg-zinc-50 px-4 py-3 text-left transition-colors hover:bg-zinc-100 cursor-pointer">
+                <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full bg-indigo-100 text-indigo-700 shrink-0"><ClipboardList className="h-4 w-4" /></span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-sm font-medium text-zinc-800">{tp("sharedForm.row")}</span>
+                  <span className="block text-[12px] text-zinc-500 mt-0.5 truncate">
+                    {asks || tp("sharedForm.rowEmpty")}
+                    {own.length > 0 ? ` · ${tp("sharedForm.rowOwn", { tickets: own.join(", "), count: own.length })}` : ""}
+                  </span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-zinc-300 group-hover:translate-x-0.5" />
+              </button>
+            );
+          })()}
+
           {showRefunds && (multiTier ? formVariantsHavePaid(tiers) : Number(price) > 0) && (
           <div>
             <p className="text-[11px] font-medium text-zinc-400 uppercase tracking-wider mb-2">{tp("productForm.refunds")}</p>
@@ -1854,9 +1888,13 @@ export function ProductForm({ communityTag, initialData, onChange, showErrors, s
             productType={productType}
             openTierLocalId={editTierLocalId}
             focusMemberPricing={focusMemberPricing}
-            onDraftCommit={({ tiers: nextTiers, donation: nextDonation }) => {
+            // v2's variants step holds the product's own sign-up form (T-421).
+            {...(page === "tickets" ? { initialDraftSharedForm: sharedForm } : {})}
+            openProductForm={productFormOpen}
+            onDraftCommit={({ tiers: nextTiers, donation: nextDonation, sharedForm: nextShared }) => {
               setTiers(nextTiers);
               setDonation(nextDonation);
+              if (nextShared !== undefined) setSharedForm(nextShared);
               // Manual edit via the tier editor — the next preset tap must
               // confirm before it overwrites this.
               setPricingDirty(true);
