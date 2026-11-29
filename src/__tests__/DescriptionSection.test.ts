@@ -86,7 +86,8 @@ describe("it saves itself, and unsaved work survives a refetch", () => {
 describe("permissions and read-only", () => {
     it("uses the view's own permission hook, not a prop", () => {
         expect(section).toContain('from "../../lib/manageAccess"');
-        expect(section).toContain("const canEdit = useCanEdit();");
+        // Item roles: the description is the product's details.
+        expect(section).toContain('const canEdit = useCan("details");');
     });
 
     it("saves nothing and shows no status when the viewer cannot edit", () => {
