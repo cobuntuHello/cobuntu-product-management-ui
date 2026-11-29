@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useProductManagementConfig, useJsonHeaders } from "../../config";
 import { UserAvatarFallback } from "../../ui/user-avatar-fallback";
-import { useCanEdit } from "../../lib/manageAccess";
+import { useCan } from "../../lib/manageAccess";
 import {
   EmptyState, HostsIcon, ManageSectionHeader, PersonPickerModal, userIdsOf, type Recipient,
 } from "@cobuntu/management-ui-shared";
@@ -11,6 +11,7 @@ import {
   TOKENS, ROW_HOVER, PillButton, TableCard, TableHead, TableRows, ChevronRightIcon,
 } from "../../ui/manage-table";
 import { CollaboratorPanel } from "./CollaboratorPanel";
+import { collaboratorItemRole, roleKey, roleOptions, type AssignableProductRole } from "./productRoles";
 
 import { useProductT } from "../../i18n/productCopy";
 /**
@@ -57,6 +58,10 @@ interface Collaborator {
   user?: { id: string; name?: string | null; usertag?: string | null; profileImage?: string | null } | null;
   /** Set when this person has bought the product: removal demotes, not evicts. */
   hasPurchased?: boolean;
+  /** Item roles: OWNER, CO_HOST, EDITOR, PEOPLE or VIEWER. Absent on an older API. */
+  itemRole?: string | null;
+  /** What that role can change. Sent to the team only. */
+  capabilities?: string[];
 }
 
 /** One literal so the header and the rows share the same columns. */
@@ -71,7 +76,10 @@ export function CollaboratorsView({
   communityTag,
   onMessageCollaborator,
   collaboratorProfileHref,
+  rolesHelpHref,
 }: {
+  /** The "What each role can do" page in the host app. Absent: no link. */
+  rolesHelpHref?: string | null;
   product: any;
   onUpdate: () => void | Promise<void>;
   showToast: (msg: string) => void;
@@ -98,6 +106,8 @@ export function CollaboratorsView({
   const UserAvatar = ConfigAvatar ?? UserAvatarFallback;
 
   const [rows, setRows] = React.useState<Collaborator[] | null>(null);
+  // Item roles turn on when the API sends each row's role.
+  const supportsRoles = (rows ?? []).some((c) => c.itemRole !== undefined);
   const [addOpen, setAddOpenState] = React.useState(false);
   /** The collaborator open in the side panel. Opening is reading, so it is not gated. */
   const [openId, setOpenId] = React.useState<string | null>(null);
@@ -112,14 +122,25 @@ export function CollaboratorsView({
   // The hook is called UNCONDITIONALLY. Written as `canEdit && useCanEdit()`
   // it would be skipped whenever the prop is false -- a conditional hook, and
   // React tears the tree down with error #310 the moment the prop flips.
-  const pageAllowsEditing = useCanEdit();
+  const pageAllowsEditing = useCan("team"); // item roles: the Owner and Co-sellers change the team
   const mayEdit = canEdit && pageAllowsEditing;
   const setAddOpen = (v: boolean) => {
     if (!mayEdit && v !== false) return;
+    // Each add starts from Co-seller again.
+    if (v) setAddRole("CO_HOST");
     setAddOpenState(v);
   };
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  // Item roles: the role a new collaborator gets (Co-seller first, what "add" meant before roles).
+  const [addRole, setAddRole] = React.useState<AssignableProductRole>("CO_HOST");
+  // After a role change: "Jorge is now an Editor", with Undo.
+  const [roleToast, setRoleToast] = React.useState<{ text: string; undo?: () => void } | null>(null);
+  React.useEffect(() => {
+    if (!roleToast) return;
+    const id = window.setTimeout(() => setRoleToast(null), 6000);
+    return () => window.clearTimeout(id);
+  }, [roleToast]);
 
   /*
    * THE FIX. This posted `{ usertag }`, typed by hand into a bare text box.
@@ -137,7 +158,7 @@ export function CollaboratorsView({
     const res = await fetch(`${apiBaseUrl}/api/products/${product.id}/collaborators`, {
       method: "POST",
       headers: jsonHeaders(),
-      body: JSON.stringify({ userId }),
+      body: JSON.stringify(supportsRoles ? { userId, role: addRole } : { userId }),
     });
     if (res.ok) return;
     const body = await res.json().catch(() => null);
@@ -159,7 +180,9 @@ export function CollaboratorsView({
 
   async function remove(c: Collaborator) {
     // The panel only offers Remove when allowed; this is the second lock.
-    if (busy || !mayEdit) return;
+    // Anyone may take themselves off (item roles), the Owner excepted.
+    const self = !!currentUserId && c.userId === currentUserId;
+    if (busy || (!mayEdit && !self)) return;
     setBusy(true);
     setError(null);
     try {
@@ -182,15 +205,46 @@ export function CollaboratorsView({
   const ownerId = product?.ownerId ?? product?.owner?.id;
   const isCourse = product?.productType === "COURSE";
   const kind = isCourse ? "course" : "product";
-  const isOwnerRow = (c: Collaborator) => c.userId === ownerId || c.role === "OWNER";
+  const isOwnerRow = (c: Collaborator) => c.userId === ownerId || c.role === "OWNER" || c.itemRole === "OWNER";
   const open = openId ? (rows ?? []).find((c) => c.id === openId) ?? null : null;
+
+  async function changeRole(c: Collaborator, role: AssignableProductRole, opts: { isUndo?: boolean } = {}) {
+    const previous = collaboratorItemRole(c, ownerId);
+    const setRole = (r: string) => setRows((curr) => (curr ?? []).map((x) => (x.id === c.id ? { ...x, itemRole: r } : x)));
+    setError(null);
+    setRole(role); // optimistic; put back if the server says no
+    try {
+      const res = await fetch(`${apiBaseUrl}/api/products/${product.id}/collaborators/${c.userId}`, {
+        method: "PATCH",
+        headers: jsonHeaders(),
+        body: JSON.stringify({ role }),
+      });
+      if (!res.ok) {
+        setRole(previous);
+        const body = await res.json().catch(() => null);
+        setError(body?.code === "PRODUCT_OWNER_IMMUTABLE" ? tp("itemRoles.ownerImmutable") : tp("itemRoles.changeFailed"));
+        return;
+      }
+      const firstName = (c.user?.name || tp("common.unknown")).split(" ")[0];
+      setRoleToast({
+        text: tp(roleKey("toastNow", role), { name: firstName, kind }),
+        undo: opts.isUndo || previous === "OWNER" ? undefined : () => {
+          setRoleToast(null);
+          void changeRole({ ...c, itemRole: role }, previous as AssignableProductRole, { isUndo: true });
+        },
+      });
+    } catch {
+      setRole(previous);
+      setError(tp("itemRoles.changeFailed"));
+    }
+  }
 
   return (
     <section>
       <ManageSectionHeader
         title={tp("collaboratorsView.title")}
         count={rows?.length ?? null}
-        subtitle={tp("collaboratorsView.subtitle", { kind })}
+        subtitle={mayEdit && supportsRoles ? tp("itemRoles.subtitleChange", { kind }) : tp("collaboratorsView.subtitle", { kind })}
         actions={mayEdit ? (
           <PillButton variant="primary" onClick={() => setAddOpen(true)}>
             {tp("collaboratorsView.addCollaborator")}
@@ -223,6 +277,8 @@ export function CollaboratorsView({
                 isOwner={isOwnerRow(c)}
                 isSelf={!!currentUserId && c.userId === currentUserId}
                 UserAvatar={UserAvatar}
+                roleLabel={supportsRoles ? tp(roleKey("role", collaboratorItemRole(c, ownerId)), { kind }) : undefined}
+                roleSub={supportsRoles ? tp(roleKey("sub", collaboratorItemRole(c, ownerId)), { kind }) : undefined}
                 onOpen={() => { setError(null); setOpenId(c.id); }}
               />
             ))}
@@ -240,7 +296,15 @@ export function CollaboratorsView({
           isSelf={!!currentUserId && open.userId === currentUserId}
           isCourse={isCourse}
           isCommunityOwned={!!product?.communityId}
-          canRemove={mayEdit && !isOwnerRow(open)}
+          // The Owner and Co-sellers take anyone off; anyone may take
+          // themselves off; nobody removes the Owner.
+          canRemove={!isOwnerRow(open) && (mayEdit || (!!currentUserId && open.userId === currentUserId))}
+          itemRole={supportsRoles ? collaboratorItemRole(open, ownerId) : undefined}
+          roleOptions={roleOptions(tp, kind, "body")}
+          onChangeRole={mayEdit && supportsRoles && !isOwnerRow(open)
+            ? (role) => { if (role !== collaboratorItemRole(open, ownerId)) void changeRole(open, role); }
+            : undefined}
+          helpUrl={supportsRoles ? rolesHelpHref ?? null : null}
           removing={busy}
           error={error}
           onClose={() => { setOpenId(null); setError(null); }}
@@ -254,6 +318,27 @@ export function CollaboratorsView({
           profileHref={collaboratorProfileHref?.({ id: open.user?.id ?? open.userId, usertag: open.user?.usertag ?? null }) ?? null}
           UserAvatar={UserAvatar}
         />
+      )}
+
+      {roleToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-4 left-4 right-4 z-[130] flex items-center justify-between gap-3 rounded-[14px] py-2 pl-4 pr-2 text-[13.5px] shadow-lg md:right-auto md:max-w-[420px]"
+          style={{ background: "#0A0A0A", color: "#FFFFFF" }}
+        >
+          <span className="min-w-0">{roleToast.text}</span>
+          <span className="flex shrink-0 items-center gap-1">
+            {roleToast.undo && (
+              <button type="button" onClick={roleToast.undo} className="min-h-[44px] cursor-pointer rounded-full px-3 text-[13px] font-semibold hover:bg-white/10">
+                {tp("itemRoles.undo")}
+              </button>
+            )}
+            <button type="button" onClick={() => setRoleToast(null)} aria-label={tp("itemRoles.dismiss")} className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full hover:bg-white/10">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+            </button>
+          </span>
+        </div>
       )}
 
       {addOpen && (
@@ -279,7 +364,7 @@ export function CollaboratorsView({
             searchSubtitle: communityTag
               ? tp("collaboratorsView.searchMembersOfThisCommunity")
               : tp("collaboratorsView.searchPeopleOnCobuntuBy"),
-            pickedSubtitle: tp("collaboratorsView.theyLlAppearOnThe"),
+            pickedSubtitle: supportsRoles ? tp("itemRoles.pickedSubtitle") : tp("collaboratorsView.theyLlAppearOnThe"),
             searchPlaceholder: tp("collaboratorsView.searchByNameOrUsertag"),
             emptyHint: communityTag
               ? tp("common.noMembersToShow")
@@ -289,7 +374,7 @@ export function CollaboratorsView({
             unknown: tp("common.unknown"),
             consequencesTitle: tp("common.whatHappensNext"),
             stepOne: tp("collaboratorsView.chooseAPerson"),
-            stepTwo: tp("common.review"),
+            stepTwo: supportsRoles ? tp("itemRoles.stepRole") : tp("common.review"),
             back: tp("common.back"),
             cancel: tp("common.cancel"),
             confirm: tp("collaboratorsView.addCoSeller"),
@@ -305,13 +390,22 @@ export function CollaboratorsView({
             clearAll: tp("common.clear"),
             remove: (name: string) => tp("collaboratorsView.remove", { name: name }),
           }}
-          stepTwo={{
-            kind: "consequences",
-            items: [
-              tp("collaboratorsView.theyCanManageThisProduct"),
-              tp("collaboratorsView.payoutsStillGoToThe"),
-            ],
-          }}
+          stepTwo={supportsRoles
+            ? {
+              kind: "choice",
+              label: tp("itemRoles.whatCanTheyDo"),
+              options: roleOptions(tp, kind, "card"),
+              value: addRole,
+              onChange: (v) => setAddRole(v as AssignableProductRole),
+              confirmLabel: tp(roleKey("addAs", addRole), { kind }),
+            }
+            : {
+              kind: "consequences",
+              items: [
+                tp("collaboratorsView.theyCanManageThisProduct"),
+                tp("collaboratorsView.payoutsStillGoToThe"),
+              ],
+            }}
           onConfirm={addCoSeller}
           onAdded={async () => {
             setAddOpen(false);
@@ -344,12 +438,17 @@ function CollaboratorRow({
   isSelf,
   UserAvatar,
   onOpen,
+  roleLabel,
+  roleSub,
 }: {
   collaborator: Collaborator;
   isOwner: boolean;
   isSelf: boolean;
   UserAvatar: AvatarComponent;
   onOpen: () => void;
+  /** Item roles: their role ("Editor") and what it covers ("The product page"). Absent on an older API. */
+  roleLabel?: string;
+  roleSub?: string;
 }) {
   const tp = useProductT("marketplaceUi.productUi");
   return (
@@ -380,8 +479,9 @@ function CollaboratorRow({
           )}
         </span>
       </span>
-      <span className="shrink-0 text-[12.5px] md:text-[13.5px]" style={{ color: isOwner ? TOKENS.text : TOKENS.muted }}>
-        {isOwner ? tp("collaboratorsView.owner") : tp("collaboratorsView.roleCollaborator")}
+      <span className="flex shrink-0 flex-col text-[12.5px] md:text-[13.5px]" style={{ color: isOwner ? TOKENS.text : TOKENS.muted }}>
+        <span>{roleLabel ?? (isOwner ? tp("collaboratorsView.owner") : tp("collaboratorsView.roleCollaborator"))}</span>
+        {roleSub && <span className="hidden text-[12.5px] md:block" style={{ color: TOKENS.muted }}>{roleSub}</span>}
       </span>
       <ChevronRightIcon className="shrink-0 opacity-50" />
     </button>

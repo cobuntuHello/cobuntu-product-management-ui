@@ -39,12 +39,15 @@ interface Props {
    * not editing the product.
    */
   readOnly?: boolean;
+  /** Item roles: deleting is the Owner's alone. Absent = allowed. */
+  canDelete?: boolean;
 }
 
 export function OverviewActionCards({
   isSellable,
   onShare, onEdit, onSettings, onDelete,
   readOnly = false,
+  canDelete = true,
 }: Props) {
   const tp = useProductT("marketplaceUi.productUi");
   const cards: Card[] = [
@@ -112,7 +115,7 @@ export function OverviewActionCards({
       iconBg: "bg-red-50",
       iconColor: "text-red-500",
       destructive: true,
-      disabled: readOnly,
+      disabled: readOnly || !canDelete,
       onClick: onDelete,
     },
   ];

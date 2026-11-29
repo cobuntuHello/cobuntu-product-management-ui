@@ -170,6 +170,8 @@ export function renderProductActivitySentence(
         // Worth spelling out: the person keeps what they paid for. Read as a
         // bare "demoted", this entry looks like access was revoked.
         return { text: t("coSellerDemoted", { actor, target }), subjectName: target };
+      case "ROLE_CHANGED":
+        return { text: t("roleChanged", { actor, target }), subjectName: target };
       default:
         return { text: t("coSellersUpdated", { actor }), subjectName: target };
     }

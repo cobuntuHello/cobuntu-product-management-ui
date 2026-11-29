@@ -313,6 +313,11 @@ export interface ProductManagePageProps {
    */
   collaboratorProfileHref?: (user: { id: string; usertag?: string | null }) => string | null | undefined;
   /**
+   * Item roles: the host app's "What each role can do" page (the community
+   * app's /help/roles), linked from a collaborator's panel. Omitted: no link.
+   */
+  rolesHelpHref?: string | null;
+  /**
    * Where this product's PUBLIC page lives, e.g. "/learning/". Forwarded to
    * the Details tab's copy-link and its Share modal. Defaults to the marketplace.
    */
@@ -361,6 +366,7 @@ export function ProductManagePage({
   renderShareQr,
   onMessageCollaborator,
   collaboratorProfileHref,
+  rolesHelpHref,
   // Defaults true: every consumer that has not been taught about this renders
   // exactly as before, and read-only is opt-in by the page that knows it is
   // showing someone else's product.
@@ -409,6 +415,7 @@ export function ProductManagePage({
           communityTag={communityTag}
           onMessageCollaborator={onMessageCollaborator}
           collaboratorProfileHref={collaboratorProfileHref}
+          rolesHelpHref={rolesHelpHref}
         />
       );
       break;
@@ -539,7 +546,12 @@ export function ProductManagePage({
      * The nav sits outside the read-only effect on purpose: moving between
      * tabs is reading, and a read-only viewer is here precisely to look.
      */
-    <ManageAccessProvider canEdit={canEdit}>
+    /*
+     * Item roles: the payload's `viewerCapabilities` (the viewer's role on
+     * this product or course) decides what each surface lets them change.
+     * Absent on an older API: everything follows canEdit.
+     */
+    <ManageAccessProvider canEdit={canEdit} capabilities={Array.isArray(product?.viewerCapabilities) ? product.viewerCapabilities : null}>
     <div>
       {header ?? (headerProps ? <ProductManageHeader {...headerProps} /> : null)}
       {!canEdit && <ReadOnlyNotice product={product} />}

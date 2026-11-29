@@ -18,7 +18,7 @@ import { TagsEditModal } from "../../components/TagsEditModal";
 import { CategoryEditModal } from "../../components/CategoryEditModal";
 import { ValueLinesModal } from "@cobuntu/management-ui-shared";
 import type { CategoryOption } from "../../components/CategoryPickerRow";
-import { useCanEdit } from "../../lib/manageAccess";
+import { useCan } from "../../lib/manageAccess";
 
 import { useProductT } from "../../i18n/productCopy";
 /**
@@ -181,12 +181,15 @@ export function DetailsView({
    * Closing stays allowed. Read-only is about writing, and trapping somebody
    * in a dialog they cannot dismiss is a worse bug than the one being fixed.
    */
-  const canEdit = useCanEdit();
+  const canEdit = useCan("details");
+  // Item roles: deleting is the Owner's alone.
+  const canDelete = useCan("owner");
   const rawSetModal = setModalProp ?? setOwnModal;
   const setModal = (m: ProductModal) => {
     // "share" only shows the public link, so a read-only viewer may open it.
     // Every other modal here edits the product and stays shut.
     if (!canEdit && m !== null && m !== "share") return;
+    if (m === "delete" && !canDelete) return;
     rawSetModal(m);
   };
   const rawSetShowEditDrawer = setDrawerProp ?? setOwnDrawer;
@@ -255,6 +258,7 @@ export function DetailsView({
         onSettings={() => setSettingsOpen(true)}
         onDelete={() => setModal("delete")}
         readOnly={!canEdit}
+        canDelete={canDelete}
       />
 
       <ProductCard
