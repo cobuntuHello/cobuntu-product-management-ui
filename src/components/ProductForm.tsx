@@ -52,9 +52,12 @@ import {
   Layers, MousePointerClick, ChevronRight, ClipboardList,
   Eye, EyeOff, UserCheck, Shield, ShieldCheck, Repeat,
   Image as ImageIcon, Plus, Check, X,
-  PenLine, Wallet, Gift, CreditCard, AlertCircle, ListChecks, BadgePercent,
+  PenLine, Wallet, Gift, CreditCard, AlertCircle, ListChecks, BadgePercent, CircleCheck, Users,
 } from "lucide-react";
 import { ValueLinesModal, sumValueLines, formatMoney, useSharedT, type ValueLine, AccessSummaryCard } from "@cobuntu/management-ui-shared";
+import { NewChip, SectionLabel, V2AddButton, V2Row, V2TicketRow, V2ToggleRow, WizardMotionStyles } from "@cobuntu/management-ui-shared";
+import { StockWindow } from "./StockWindow";
+import { stockOutcome } from "./PriceEditModal/SharedStockCard";
 import { memberPricingSummary, variantTakesMemberPricing } from "./memberPricesRow";
 import { buildRowsFromOverrides, buildUpsertBody, type CommunitySegment, type MemberPricingRow } from "./PriceEditModal/member-pricing";
 import {
@@ -751,6 +754,7 @@ export function ProductForm({ communityTag, initialData, onChange, showErrors, s
   const [isTagsOpen, setIsTagsOpen] = useState(false);
   const [valueLines, setValueLines] = useState<ValueLine[]>(initialData?.valueLines ?? []);
   const [isValueLinesOpen, setIsValueLinesOpen] = useState(false);
+  const [isStockOpen, setIsStockOpen] = useState(false);
   const [isCtaOpen, setIsCtaOpen] = useState(false);
 
   /*
@@ -1303,7 +1307,204 @@ export function ProductForm({ communityTag, initialData, onChange, showErrors, s
       {/* The "Product Options" eyebrow was removed 2026-08-09 — the rows say
           what they are, and the label was the only thing separating this card
           from the detail rows above it. */}
-      {(showCommerce || showSettings || page === "access") && (showTiers || !hideVisibility || !hideApproval || !hideRepeatPurchase || page === "access") && (
+      {/* ─── Variants & sign-up (creation wizard v2) ──────────────────────────
+          Built to the approved playful board, the twin of the events Tickets &
+          sign-up step: the three entry cards; VARIANTS as slim rows with a dashed
+          "Add variant"; FOR THE WHOLE PRODUCT / COURSE (stock or places, the
+          sign-up form, approval); OPTIONAL (member prices, what buyers get,
+          donations). The expanded variant card with its fact strip, the pricing
+          banner, the tip and the separate approval card are not on this step.
+          Every other page keeps the layout below. */}
+      {page === "tickets" && showTiers && (() => {
+        const isCourse = productType === "COURSE";
+        const stockNum = stockLimit.trim() !== "" ? parseInt(stockLimit, 10) : null;
+        const hasStock = stockNum != null && Number.isFinite(stockNum);
+        const own = tiers.filter((t) => t.name.trim() && tierFormMode(t) === "own").map((t) => t.name.trim());
+        const asks = formSummary(sharedForm);
+        const formTitle = tp(isCourse ? "productForm.courseFormRow" : "productForm.productFormRow");
+        const stockSub = (() => {
+          if (!hasStock) return tp("productForm.stockOff");
+          const o = stockOutcome(stockNum as number, configuredTiers.map((t) => (t.capacity && parseInt(t.capacity, 10) > 0 ? parseInt(t.capacity, 10) : null)));
+          return o.kind === "over" ? tp("sharedStock.outcomeOver", { total: o.total, limit: o.limit })
+            : o.kind === "under" ? tp("sharedStock.outcomeUnder", { total: o.total, limit: o.limit })
+            : o.kind === "uncapped" ? tp("sharedStock.outcomeUncapped", { limit: o.limit })
+            : tp("sharedStock.hintSet");
+        })();
+        const presets = [
+          { kind: "free" as const, label: tp("common.free"), icon: <Gift size={20} strokeWidth={1.9} />, desc: tp("productForm.noPaymentRequiredToGet") },
+          { kind: "paid" as const, label: tp("productForm.paid"), icon: <Wallet size={20} strokeWidth={1.9} />, desc: tp("productForm.buyersPayToGetAccess") },
+          { kind: "donations" as const, label: tp("productForm.freeWithDonations"), icon: <CreditCard size={20} strokeWidth={1.9} />, desc: tp("productForm.freeWithAnOptionalTip") },
+        ];
+        return (
+          <div className="cw2 space-y-0" data-testid="variants-step-v2">
+            <WizardMotionStyles />
+            <div className="cw2-rows grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-stretch">
+              {presets.map(({ kind, label, icon, desc }) => {
+                const selected = activePricingPreset === kind;
+                const needsStripe = (kind === "paid" || kind === "donations") && !stripeStatus.connected;
+                return (
+                  <button
+                    key={kind}
+                    type="button"
+                    aria-label={label}
+                    aria-pressed={selected}
+                    onClick={() => {
+                      if (needsStripe) {
+                        if (stripeStatus.connectUrl) setConfirmingStripeLeave(true);
+                        return;
+                      }
+                      tapPricingPreset(kind);
+                    }}
+                    className={cn("cw2-pick h-full flex flex-col items-start gap-2 text-left cursor-pointer", needsStripe && "opacity-75")}
+                  >
+                    {selected && <span className="cw2-pickmark" aria-hidden><Check size={16} strokeWidth={3} /></span>}
+                    <span className="cw2-bub">{icon}</span>
+                    <span className="flex flex-col gap-0.5">
+                      <b className="text-[15px] font-semibold text-zinc-900">{label}</b>
+                      <span className="text-[12.5px] leading-snug text-zinc-500">{needsStripe ? tp("productForm.connectStripeToSellFor") : desc}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <SectionLabel className="mt-7">{tp("productForm.sectionVariants")}</SectionLabel>
+            <div className="cw2-rows mt-2.5 flex flex-col gap-2.5">
+              {configuredTiers.map((t) => {
+                const cap = parseInt(t.capacity, 10);
+                const hasCap = !!t.capacity && !Number.isNaN(cap) && cap > 0;
+                const limit = hasStock
+                  ? (hasCap ? tp("productForm.variantUpTo", { count: Math.min(cap, stockNum as number), total: stockNum as number }) : tp("productForm.variantAnyOf", { total: stockNum as number }))
+                  : hasCap ? tp("productForm.variantLimit", { count: cap }) : tp("productForm.variantUnlimited");
+                const form = tierFormMode(t) === "own" ? tp("productForm.variantOwnForm") : sharedForm ? formTitle : null;
+                const blank = (t.price ?? "").trim() === "";
+                const published = t.publishedAt !== null && t.publishedAt !== undefined;
+                return (
+                  <V2TicketRow
+                    key={t.localId}
+                    icon={<Layers size={19} strokeWidth={1.9} />}
+                    name={t.name.trim() || tp("productForm.unnamedVariant")}
+                    sub={[limit, form, published ? null : tp("productForm.variantDraft")].filter(Boolean).join(" · ")}
+                    price={variantPriceLabel(t)}
+                    priceNeeded={blank}
+                    onClick={() => openTierEditor(t.localId)}
+                  />
+                );
+              })}
+              <V2AddButton onClick={addAndEditTier}>{tp("common.addVariant")}</V2AddButton>
+            </div>
+
+            <SectionLabel className="mt-8">{tp(isCourse ? "productForm.sectionWholeCourse" : "productForm.sectionWholeProduct")}</SectionLabel>
+            <div className="cw2-rows mt-2.5 flex flex-col gap-2.5">
+              <V2Row
+                icon={<Users size={19} strokeWidth={1.9} />}
+                tint="indigo"
+                title={tp(isCourse ? "productForm.placesRowTitle" : "productForm.stockRowTitle")}
+                tag={<NewChip>{tp("productForm.newChip")}</NewChip>}
+                sub={stockSub}
+                value={hasStock ? tp(isCourse ? "productForm.placesCount" : "productForm.stockInTotal", { count: stockNum as number }) : undefined}
+                onClick={() => setIsStockOpen(true)}
+                testId="shared-stock-row"
+              />
+              <V2Row
+                icon={<ClipboardList size={19} strokeWidth={1.9} />}
+                tint="indigo"
+                title={formTitle}
+                tag={<NewChip>{tp("productForm.newChip")}</NewChip>}
+                sub={`${asks || tp("sharedForm.rowEmpty")}${own.length > 0 ? ` · ${tp("sharedForm.rowOwn", { tickets: own.join(", "), count: own.length })}` : ""}`}
+                onClick={() => { setEditTierLocalId(undefined); setProductFormOpen(true); setShowTierModal(true); }}
+                testId="product-form-row"
+              />
+              <V2ToggleRow
+                icon={<CircleCheck size={19} strokeWidth={1.9} />}
+                tint="plain"
+                title={tp("productForm.requireApprovalRow")}
+                sub={requiresApproval ? tp("productForm.buyersApplyAndYouApprove") : tp(isCourse ? "productForm.anyoneCanEnrol" : "productForm.anyoneCanBuyStraightAway")}
+                checked={requiresApproval}
+                onToggle={() => setRequiresApproval(!requiresApproval)}
+                testId="approval-row"
+              />
+            </div>
+
+            <SectionLabel className="mt-8">{tp("productForm.sectionOptional")}</SectionLabel>
+            <div className="cw2-rows mt-2.5 flex flex-col gap-2.5">
+              {showMemberPricesRow && memberPricedTiers.map((t) => {
+                const summary = memberPricingSummary(t, pricingSegments);
+                const title = memberPricedTiers.length > 1
+                  ? tp("productForm.memberPrices", { name: t.name.trim() })
+                  : summary ? tp("common.memberPrices") : tp("common.addMemberPrices");
+                return (
+                  <V2Row
+                    key={t.localId}
+                    icon={<BadgePercent size={19} strokeWidth={1.9} />}
+                    tint="amber"
+                    title={title}
+                    sub={summary ?? (effectiveMemberPricingScope === "seller" ? tp("productForm.optionalALowerPriceFor") : tp("productForm.memberPricesHintV2"))}
+                    onClick={() => openTierEditor(t.localId, true)}
+                  />
+                );
+              })}
+              <V2Row
+                icon={<ListChecks size={19} strokeWidth={1.9} />}
+                tint="green"
+                title={valueLines.length > 0 ? tp("productForm.whatBuyersGet") : tp(isCourse ? "productForm.addWhatLearnersGet" : "productForm.addWhatBuyersGet")}
+                sub={valueLines.length > 0
+                  ? `${valueLines.length} ${valueLines.length === 1 ? "line" : "lines"} · ${formatMoney(sumValueLines(valueLines), currency)} total value`
+                  : tp("productForm.listWhatSIncludedAnd")}
+                onClick={() => setIsValueLinesOpen(true)}
+                testId="what-buyers-get-row"
+              />
+              <div className="cw2-don">
+                <DonationsField
+                  donation={donation}
+                  onUpdate={(patch) => {
+                    setDonation((d) => ({ ...d, ...patch }));
+                    setPricingDirty(true);
+                  }}
+                  defaultCurrency={currency}
+                  stripeConnected={stripeStatus.connected}
+                  onNeedsStripe={() => {
+                    if (stripeStatus.connectUrl) setConfirmingStripeLeave(true);
+                  }}
+                />
+              </div>
+            </div>
+
+            {showRefunds && (multiTier ? formVariantsHavePaid(tiers) : Number(price) > 0) && (
+              <div className="mt-8">
+                <SectionLabel className="mb-2">{tp("productForm.refunds")}</SectionLabel>
+                <RefundPolicyField value={refundPolicy} onChange={setRefundPolicy} anchor="PURCHASE" />
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
+      {isStockOpen && (
+        <StockWindow
+          value={stockLimit}
+          taken={0}
+          isCourse={productType === "COURSE"}
+          variantCapacities={configuredTiers.map((t) => (t.capacity.trim() === "" ? null : parseInt(t.capacity, 10)))}
+          onSave={(next) => {
+            setStockLimit(next);
+            // No contradictions: lowering the shared limit below a variant's own
+            // brings that variant down to match.
+            const n = parseInt(next, 10);
+            if (Number.isFinite(n) && n > 0) {
+              setTiers((ts) => ts.map((t) => {
+                const ownCap = parseInt(t.capacity, 10);
+                return t.capacity.trim() !== "" && Number.isFinite(ownCap) && ownCap > n ? { ...t, capacity: String(n) } : t;
+              }));
+            }
+            setPricingDirty(true);
+            setIsStockOpen(false);
+          }}
+          onClose={() => setIsStockOpen(false)}
+        />
+      )}
+
+      {page !== "tickets" && (showCommerce || showSettings || page === "access") && (showTiers || !hideVisibility || !hideApproval || !hideRepeatPurchase || page === "access") && (
         <div className="space-y-6">
           {/*
             * ── Variants ──
@@ -1660,27 +1861,6 @@ export function ProductForm({ communityTag, initialData, onChange, showErrors, s
               control the manage page's refund modal uses (RefundPolicyField).
               Standard = platform default window; None = buyers contact the seller.
               Always on the settings page for every sellable artifact. */}
-          {/* The product's own sign-up form (T-421, v2 Variants & sign-up): asked by
-              every variant without one of its own. */}
-          {page === "tickets" && (() => {
-            const own = tiers.filter((t) => t.name.trim() && tierFormMode(t) === "own").map((t) => t.name.trim());
-            const asks = formSummary(sharedForm);
-            return (
-              <button type="button" data-testid="product-form-row"
-                onClick={() => { setEditTierLocalId(undefined); setProductFormOpen(true); setShowTierModal(true); }}
-                className="group w-full flex items-center gap-3 rounded-2xl bg-zinc-50 px-4 py-3 text-left transition-colors hover:bg-zinc-100 cursor-pointer">
-                <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full bg-indigo-100 text-indigo-700 shrink-0"><ClipboardList className="h-4 w-4" /></span>
-                <span className="flex-1 min-w-0">
-                  <span className="block text-sm font-medium text-zinc-800">{tp("sharedForm.row")}</span>
-                  <span className="block text-[12px] text-zinc-500 mt-0.5 truncate">
-                    {asks || tp("sharedForm.rowEmpty")}
-                    {own.length > 0 ? ` · ${tp("sharedForm.rowOwn", { tickets: own.join(", "), count: own.length })}` : ""}
-                  </span>
-                </span>
-                <ChevronRight className="h-4 w-4 shrink-0 text-zinc-300 group-hover:translate-x-0.5" />
-              </button>
-            );
-          })()}
 
           {showRefunds && (multiTier ? formVariantsHavePaid(tiers) : Number(price) > 0) && (
           <div>
