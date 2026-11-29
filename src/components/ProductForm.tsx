@@ -54,7 +54,7 @@ import {
   Image as ImageIcon, Plus, Check, X,
   PenLine, Wallet, Gift, CreditCard, AlertCircle, ListChecks, BadgePercent,
 } from "lucide-react";
-import { ValueLinesModal, sumValueLines, formatMoney, useSharedT, type ValueLine } from "@cobuntu/management-ui-shared";
+import { ValueLinesModal, sumValueLines, formatMoney, useSharedT, type ValueLine, AccessSummaryCard } from "@cobuntu/management-ui-shared";
 import { memberPricingSummary, variantTakesMemberPricing } from "./memberPricesRow";
 import { buildRowsFromOverrides, buildUpsertBody, type CommunitySegment, type MemberPricingRow } from "./PriceEditModal/member-pricing";
 import {
@@ -465,7 +465,14 @@ export interface ProductFormProps {
    * regardless of page, so opening a dialog on one page and switching pages
    * never loses its contents.
    */
-  page?: "listing" | "commerce" | "settings" | "members" | "all";
+  /**
+   * Creation wizard v2 (T-445) adds three slices: "details" (= listing),
+   * "tickets" (variants & sign-up: the variants, approval and refunds) and
+   * "access" (access & purchases: who can see it and buy it, the summary of
+   * what that adds up to, and repeat purchase). The older slices and "all"
+   * (manage drawer, admin) are unchanged.
+   */
+  page?: "listing" | "commerce" | "settings" | "members" | "all" | "details" | "tickets" | "access";
   /**
    * The create wizard has a "Member prices" step of its own (the shared
    * resolveCreateSteps' `withMembersStep`). On: `page="members"` renders it,
@@ -1089,9 +1096,17 @@ export function ProductForm({ communityTag, initialData, onChange, showErrors, s
   // pricing + donations) and "settings" ("Policies & access" — approval +
   // repeat-purchase). Explicit membership rather than `!== x` so a new page can
   // never silently fall into a block it does not own.
-  const showListing = page === "all" || page === "listing";
-  const showCommerce = page === "all" || page === "commerce";
+  const showListing = page === "all" || page === "listing" || page === "details";
+  const showCommerce = page === "all" || page === "commerce" || page === "tickets";
   const showSettings = page === "all" || page === "settings";
+  // v2 splits the settings slice the way it did for events: approval and
+  // refunds decide who gets in and on what terms, so they go with the
+  // variants; who can see it, who can buy it and repeat purchase are the
+  // access step ("Access & purchases" on the canvas).
+  const showApproval = showSettings || page === "tickets";
+  const showRefunds = showSettings || page === "tickets";
+  const showRepeat = showSettings || page === "access";
+  const showCommunityAccess = (page === "all" || page === "commerce" || page === "access") && !hideVisibility;
 
   return (
     <div className="space-y-6">
@@ -1273,7 +1288,7 @@ export function ProductForm({ communityTag, initialData, onChange, showErrors, s
       {/* The "Product Options" eyebrow was removed 2026-08-09 — the rows say
           what they are, and the label was the only thing separating this card
           from the detail rows above it. */}
-      {(showCommerce || showSettings) && (showTiers || !hideVisibility || !hideApproval || !hideRepeatPurchase) && (
+      {(showCommerce || showSettings || page === "access") && (showTiers || !hideVisibility || !hideApproval || !hideRepeatPurchase || page === "access") && (
         <div className="space-y-6">
           {/*
             * ── Variants ──
@@ -1524,7 +1539,7 @@ export function ProductForm({ communityTag, initialData, onChange, showErrors, s
               NOT community-scoped. requiresApproval is outside
               COMMUNITY_SCOPED_PRODUCT_FIELDS, so a member selling their own
               product may set it. Its own card, never the community one. */}
-          {showSettings && !hideApproval && (
+          {showApproval && !hideApproval && (
             <div>
               <p className="text-[11px] font-medium text-zinc-400 uppercase tracking-wider mb-2">{tp("productForm.approval")}</p>
               <div className="rounded-2xl bg-zinc-50 ring-1 ring-zinc-100/0 divide-y divide-zinc-100 overflow-hidden">
@@ -1583,7 +1598,7 @@ export function ProductForm({ communityTag, initialData, onChange, showErrors, s
               they already have. Hidden for a course (`hideRepeatPurchase`),
               which is always bought once; gated on `showSettings` so it rides
               the "Policies & access" step with Approval, not commerce. */}
-          {showSettings && !hideRepeatPurchase && (
+          {showRepeat && !hideRepeatPurchase && (
           <div>
             <p className="text-[11px] font-medium text-zinc-400 uppercase tracking-wider mb-2">{tp("productForm.purchases")}</p>
             <div className="rounded-2xl bg-zinc-50 ring-1 ring-zinc-100/0 divide-y divide-zinc-100 overflow-hidden">
@@ -1630,7 +1645,7 @@ export function ProductForm({ communityTag, initialData, onChange, showErrors, s
               control the manage page's refund modal uses (RefundPolicyField).
               Standard = platform default window; None = buyers contact the seller.
               Always on the settings page for every sellable artifact. */}
-          {showSettings && (multiTier ? formVariantsHavePaid(tiers) : Number(price) > 0) && (
+          {showRefunds && (multiTier ? formVariantsHavePaid(tiers) : Number(price) > 0) && (
           <div>
             <p className="text-[11px] font-medium text-zinc-400 uppercase tracking-wider mb-2">{tp("productForm.refunds")}</p>
             <RefundPolicyField value={refundPolicy} onChange={setRefundPolicy} anchor="PURCHASE" />
@@ -1648,7 +1663,7 @@ export function ProductForm({ communityTag, initialData, onChange, showErrors, s
               deliberately on 2026-08-09 because it was the only thing
               separating the card from the detail rows. These two are new
               groups, and the label IS the explanation. */}
-          {showCommerce && !hideVisibility && (
+          {showCommunityAccess && (
             <div>
               <p className="text-[11px] font-medium text-zinc-400 uppercase tracking-wider mb-2">{tp("productForm.communityAccess")}</p>
               <div className="rounded-2xl bg-zinc-50 ring-1 ring-zinc-100/0 divide-y divide-zinc-100 overflow-hidden">
@@ -1726,6 +1741,18 @@ export function ProductForm({ communityTag, initialData, onChange, showErrors, s
                 {tp("productForm.availableBecauseThisCommunityOwns")}
               </p>
             </div>
+          )}
+
+          {/* Creation wizard v2: what the two access answers add up to, as two
+              paths (members, everyone else). The access step only. A member's
+              own item is open to everyone: the community it is listed in
+              decides nothing here. */}
+          {page === "access" && (
+            <AccessSummaryCard
+              kind={productType === "COURSE" ? "course" : "product"}
+              see={!hideVisibility && viewAccess.mode !== "public" ? "members" : "everyone"}
+              act={!hideVisibility && buyAccess.mode !== "public" ? "members" : "anyone"}
+            />
           )}
 
         </div>
