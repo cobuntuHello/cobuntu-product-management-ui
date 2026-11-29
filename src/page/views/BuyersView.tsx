@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useProductManagementConfig, useJsonHeaders } from "../../config";
 import { UserAvatarFallback } from "../../ui/user-avatar-fallback";
-import { useCanEdit } from "../../lib/manageAccess";
+import { useCan } from "../../lib/manageAccess";
 import {
     PersonPickerModal, ResponsiveDrawer,
     userIdsOf, emailsOf, recipientsToApi, perRecipientMessages,
@@ -200,7 +200,7 @@ export function BuyersView({
      * away changes who has it without anyone paying, so a leader of a community
      * that merely CARRIES this product does not get to decide it.
      */
-    const pageAllowsEditing = useCanEdit();
+    const pageAllowsEditing = useCan("people"); // item roles: the buyers side
     const mayEdit = canEdit && pageAllowsEditing;
 
     const load = React.useCallback(async () => {

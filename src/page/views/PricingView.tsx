@@ -13,7 +13,7 @@ import {
 import { DonationsHeading, DonationsSection } from "../../components/PriceEditModal/DonationsSection";
 import type { DonationDraft } from "../../components/PriceEditModal/types";
 import { useProductManagementConfig, useJsonHeaders } from "../../config";
-import { useCanEdit } from "../../lib/manageAccess";
+import { useCan } from "../../lib/manageAccess";
 import type { MemberPricingScope } from "../../components/MemberPricingSection";
 
 import { useProductT, getProductT } from "../../i18n/productCopy";
@@ -136,7 +136,7 @@ export function PricingView({
    * opener is blocked and the Add affordance is withheld, rather than opening
    * an editor whose Save the API would refuse.
    */
-  const canEdit = useCanEdit();
+  const canEdit = useCan("pricing");
   const openTier = (key: string) => {
     if (!canEdit) return;
     setEditingTier(key);

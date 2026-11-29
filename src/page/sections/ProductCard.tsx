@@ -6,7 +6,7 @@ import { useState } from "react";
 import { PencilIcon } from "../helpers";
 import { useProductManagementConfig } from "../../config";
 import { UserAvatarFallback } from "../../ui/user-avatar-fallback";
-import { useCanEdit } from "../../lib/manageAccess";
+import { useCan } from "../../lib/manageAccess";
 
 import { useProductT } from "../../i18n/productCopy";
 interface Props {
@@ -60,7 +60,7 @@ export function ProductCard({
    * fully readable: reading is what this viewer is here for. Mirrors the
    * event card's `readOnly`.
    */
-  const canEdit = useCanEdit();
+  const canEdit = useCan("details");
   const edit = (fn?: () => void) => (canEdit ? fn : undefined);
   /*
    * NO MEASUREMENT. The media column used to size itself from the RIGHT
