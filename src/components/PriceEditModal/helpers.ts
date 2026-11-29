@@ -412,7 +412,9 @@ export function draftTiersToCreatePayload(drafts: DraftTier[]): Record<string, u
       // for the tier endpoints on a SAVED product, where a form is managed
       // through its own endpoint and this key would be dead weight. Only the
       // create payload can carry a form for a tier that has no id yet.
-      if (t.draftForm && t.draftForm.fields?.length) body.form = t.draftForm;
+      // Only a form of the variant's OWN (T-421): one on the product's form gets
+      // it from the create body's `sharedForm`, server-side.
+      if (tierFormMode(t) === "own" && t.draftForm && t.draftForm.fields?.length) body.form = t.draftForm;
       // Member (tier) pricing staged during create — same rationale as the
       // form above: only the create payload can carry per-segment overrides
       // for a tier that has no id yet. The backend creates each atomically
@@ -500,4 +502,27 @@ export function findTiersWithMaterialChanges(
       || (orig.currency || "") !== (t.currency || "");
     return nameChanged || priceChanged;
   });
+}
+
+/** A sign-up form as the builder stores it. */
+export type SignupForm = { fields: any[]; stepLabels?: string[] };
+
+/** What a variant asks (T-421). An explicit choice wins; a variant from before
+ *  the product form existed asks its own staged form, else the product's. */
+export function tierFormMode(t: Pick<DraftTier, "formMode" | "draftForm">): "shared" | "own" {
+  if (t.formMode) return t.formMode;
+  return t.draftForm?.fields?.length ? "own" : "shared";
+}
+
+/** "Name, Email, Size": the questions a form asks, for a row's summary. */
+export function formSummary(form: SignupForm | null | undefined): string {
+  return (form?.fields ?? [])
+    .filter((f) => f && f.type !== "SEPARATOR" && typeof f.label === "string" && f.label.trim())
+    .map((f) => f.label.trim())
+    .join(", ");
+}
+
+/** A form with at least one question, or null: an empty form asks nothing. */
+export function nonEmptyForm(form: SignupForm | null | undefined): SignupForm | null {
+  return form && Array.isArray(form.fields) && form.fields.length > 0 ? form : null;
 }

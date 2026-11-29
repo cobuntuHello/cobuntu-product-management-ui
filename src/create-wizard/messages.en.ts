@@ -685,6 +685,25 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
         "notSpecified": "Not specified",
         "parcelSize": "Parcel size"
       },
+      "sharedForm": {
+        "row": "Registration form",
+        "rowEmpty": "No questions yet. Every variant asks it.",
+        "rowOwn": "{count, plural, one {{tickets} has its own} other {{tickets} have their own}}",
+        "title": "Registration form",
+        "subtitle": "We'll ask buyers these questions when they sign up.",
+        "askedBy": "Asked by {tickets} and variants you add later.",
+        "askedByLater": "Asked by the variants you add.",
+        "hasOwn": "{count, plural, one {{tickets} has its own form.} other {{tickets} have their own form.}}",
+        "and": "and",
+        "signupForm": "Sign-up form",
+        "signupFormHelp": "What this variant asks when someone signs up. The product's form is asked by every variant that has none of its own.",
+        "variantAsks": "This variant asks",
+        "productsForm": "The product's form",
+        "ownForm": "Its own form",
+        "questions": "Questions",
+        "noQuestions": "No questions yet",
+        "modeFailed": "Could not change this variant's form. Try again."
+      },
       "priceEditModal": {
         "addPricing": "Add pricing",
         "breadcrumb": "Breadcrumb",

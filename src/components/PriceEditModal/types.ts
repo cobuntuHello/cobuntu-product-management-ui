@@ -138,6 +138,11 @@ export interface DraftTier {
    * describe the server's copy and this stays undefined.
    */
   draftForm?: { fields: any[]; stepLabels?: string[] } | null;
+  /** What the variant asks (T-421): "event"-style shared = the product's form, "own" = its own.
+   *  Read through tierFormMode(): a variant with a staged draftForm and no choice is "own". */
+  formMode?: "shared" | "own";
+  /** A SAVED variant's form as the server has it (manage only), for its row's summary. */
+  savedForm?: { fields: any[]; stepLabels?: string[] } | null;
   /**
    * Draft-mode member (tier) pricing, held locally until the tier exists.
    *
