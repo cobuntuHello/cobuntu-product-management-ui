@@ -52,6 +52,11 @@ export interface FormStepProps {
    */
   draftMode?: boolean;
   onDraftFormChange?: (form: { fields: any[]; stepLabels?: string[] } | null) => void;
+  /** Where this form loads from and saves to, when it is not the variant's own
+   *  (/tiers/:id/form). The product's form (T-421) passes its shared-form endpoint. */
+  formUrl?: string | null;
+  /** Called after each successful save, with what was saved. */
+  onSaved?: (form: { fields: any[]; stepLabels?: string[] }) => void;
 }
 
 type SubView =
@@ -81,10 +86,13 @@ type SubView =
  * step views inside the FormStep rather than overlay modals — per the
  * user's redesign feedback ("Add a question should open its own step").
  */
-export function FormStep({ t, communityTag, showToast, draftMode, onDraftFormChange }: FormStepProps) {
+export function FormStep({ t, communityTag, showToast, draftMode, onDraftFormChange, formUrl: formUrlProp, onSaved }: FormStepProps) {
   const tp = useProductT("marketplaceUi.productUi");
   const { apiBaseUrl, authHeaders } = useProductManagementConfig();
   const jsonHeaders = useJsonHeaders();
+  const formUrl = formUrlProp !== undefined
+    ? formUrlProp
+    : t.id ? `${apiBaseUrl}/api/communities/${communityTag}/tiers/${t.id}/form` : null;
   // The form builder's primary actions live in the modal footer, not in
   // the body — portaled into this slot. See ../footer-slot.tsx.
   const footerSlot = useContext(FooterSlotContext);
@@ -146,14 +154,11 @@ export function FormStep({ t, communityTag, showToast, draftMode, onDraftFormCha
       setStep0Label(s0);
       return;
     }
-    if (!t.id) return;
+    if (!formUrl) return;
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch(
-          `${apiBaseUrl}/api/communities/${communityTag}/tiers/${t.id}/form`,
-          { headers: authHeaders() },
-        );
+        const res = await fetch(formUrl, { headers: authHeaders() });
         if (cancelled) return;
         if (res.ok) {
           const formData = await res.json().catch(() => null);
@@ -174,10 +179,18 @@ export function FormStep({ t, communityTag, showToast, draftMode, onDraftFormCha
     })();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [t.id, communityTag, apiBaseUrl]);
+  }, [formUrl]);
 
   async function persist(nextItems: Item[], nextStep0Label: string) {
-    if (!t.id) return;
+    // Draft mode FIRST. An unsaved variant has no id by design, and this used
+    // to return on `!t.id` before reaching the draft branch, so in the create
+    // wizard every question added to a variant's form was dropped silently.
+    if (draftMode) {
+      const { fields, stepLabels } = itemsToPayload(nextItems, nextStep0Label);
+      onDraftFormChange?.(fields.length > 0 ? { fields, stepLabels } : null);
+      return;
+    }
+    if (!formUrl) return;
     // If a save is already in flight, stash the latest snapshot and
     // bail. The in-flight call will replay the stashed snapshot in
     // its finally block, so the most recent user intent always wins.
@@ -187,26 +200,16 @@ export function FormStep({ t, communityTag, showToast, draftMode, onDraftFormCha
     }
     const { fields, stepLabels } = itemsToPayload(nextItems, nextStep0Label);
 
-    // Draft mode: no tier to PUT against. Hand the payload up and let the
-    // create request carry it. Synchronous, so none of the in-flight
-    // coalescing below applies — there is no request to race.
-    if (draftMode) {
-      onDraftFormChange?.(fields.length > 0 ? { fields, stepLabels } : null);
-      return;
-    }
-
     inFlightRef.current = true;
     setSaving(true);
     try {
-      const res = await fetch(
-        `${apiBaseUrl}/api/communities/${communityTag}/tiers/${t.id}/form`,
-        {
-          method: "PUT",
-          headers: jsonHeaders(),
-          body: JSON.stringify({ fields, stepLabels }),
-        },
-      );
+      const res = await fetch(formUrl, {
+        method: "PUT",
+        headers: jsonHeaders(),
+        body: JSON.stringify({ fields, stepLabels }),
+      });
       if (!res.ok) showToast(tp("common.failedToSaveForm"));
+      else onSaved?.({ fields, stepLabels });
     } catch {
       showToast(tp("common.failedToSaveForm"));
     } finally {
@@ -299,7 +302,7 @@ export function FormStep({ t, communityTag, showToast, draftMode, onDraftFormCha
   // the builder still refused to draw and the row above it led to a dead end.
   // Reported 2026-08-09: "I am still unable to create a form on the standard
   // tier."
-  if (!t.id && !draftMode) {
+  if (!formUrl && !draftMode) {
     return (
       <div className="px-4 py-6 rounded-lg border border-dashed border-zinc-300 text-center">
         <p className="text-[12px] font-medium text-zinc-700">{tp("common.saveTierFirst")}</p>

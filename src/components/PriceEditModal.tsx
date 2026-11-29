@@ -43,10 +43,15 @@ import {
   fromSmallestUnit,
   isTierLocked,
   loadDonationFromProduct,
+  nonEmptyForm,
+  tierFormMode,
   toDisplay,
   validateDonation,
   validateTier,
+  type SignupForm,
 } from "./PriceEditModal/helpers";
+import { SharedStockCard } from "./PriceEditModal/SharedStockCard";
+import { ProductFormRow, ProductFormView, productFormCoverage } from "./PriceEditModal/ProductFormSection";
 import { SortableTierRow } from "./PriceEditModal/TierRow";
 import { StepFade } from "./PriceEditModal/_primitives";
 import { VariantEditView } from "./PriceEditModal/VariantEditView";
@@ -165,7 +170,21 @@ export interface PriceEditModalProps {
   initialDraftDonation?: DonationDraft;
   /** Called on Save in draftMode. Parent persists the result in its own
    *  form state. Modal then closes via onSaved. */
-  onDraftCommit?: (payload: { tiers: DraftTier[]; donation: DonationDraft }) => void;
+  onDraftCommit?: (payload: { tiers: DraftTier[]; donation: DonationDraft; sharedForm?: SignupForm | null; stockLimit?: string }) => void;
+  /**
+   * draftMode only: the units / seats every variant shares, as the create wizard
+   * holds them (T-442; "" = none). Present shows the shared-limit card while
+   * creating and returns the value through onDraftCommit; absent hides it (v1).
+   */
+  initialDraftStockLimit?: string;
+  /**
+   * draftMode only: the product's own sign-up form as the create wizard holds
+   * it (T-421; null = none yet). Present turns the product form on while
+   * creating; absent keeps every form per variant (v1, Embed).
+   */
+  initialDraftSharedForm?: SignupForm | null;
+  /** Open straight on the product's own sign-up form (the form's row). */
+  openProductForm?: boolean;
   /**
    * Open the modal straight on a tier's EDIT screen (Level 2), skipping the
    * list — the tier list now lives inline in the form. Pass the tapped tier's
@@ -232,7 +251,7 @@ function stripeNotConnectedMessage(e: unknown): string | null {
   return null;
 }
 
-export function PriceEditModal({ product, communityTag, productId, onClose, onSaved, showToast, manageDetailsUrl, showMemberPricing, memberPricingScope = "community", draftMode, initialDraftTiers, initialDraftDonation, onDraftCommit, openTierLocalId, openNewTier, focusMemberPricing, productType = "DIGITAL", ownerType = "community" }: PriceEditModalProps) {
+export function PriceEditModal({ product, communityTag, productId, onClose, onSaved, showToast, manageDetailsUrl, showMemberPricing, memberPricingScope = "community", draftMode, initialDraftTiers, initialDraftDonation, initialDraftSharedForm, initialDraftStockLimit, openProductForm, onDraftCommit, openTierLocalId, openNewTier, focusMemberPricing, productType = "DIGITAL", ownerType = "community" }: PriceEditModalProps) {
   const tp = useProductT("marketplaceUi.productUi");
   const isDigital = productType !== "PHYSICAL";
   const { apiBaseUrl, authHeaders } = useProductManagementConfig();
@@ -256,6 +275,12 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
   const [publishToggling, setPublishToggling] = useState(false);
   const [donation, setDonation] = useState<DonationDraft>(() => draftMode && initialDraftDonation ? initialDraftDonation : loadDonationFromProduct(product));
   const [donationDirty, setDonationDirty] = useState(false);
+  // The units / seats all variants share (T-442). null = not offered here (v1,
+  // or an older core): the card is hidden and nothing is saved.
+  const [stock, setStock] = useState<{ value: string; taken: number } | null>(
+    draftMode && initialDraftStockLimit !== undefined ? { value: initialDraftStockLimit, taken: 0 } : null,
+  );
+  const [stockDirty, setStockDirty] = useState(false);
 
   // Two-level navigation state (feat/product-variants-editor):
   //   activeTier=null    → Level 1 (variant list)
@@ -264,6 +289,16 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
   // is one scroll now. State lives at the modal level so siblings, Add
   // Variant, and Donations disappear when the user opens a variant.
   const [activeTier, setActiveTier] = useState<string | null>(null);
+
+  // The product's own sign-up form (T-421): every variant asks it unless it has
+  // its own. On = offered here (the wizard passes its value, or a saved product's
+  // endpoint answers); an older core 404s it and every form stays per variant.
+  const [productForm, setProductForm] = useState<SignupForm | null>(draftMode ? nonEmptyForm(initialDraftSharedForm) : null);
+  const [productFormOn, setProductFormOn] = useState<boolean>(!!draftMode && initialDraftSharedForm !== undefined);
+  const [productFormView, setProductFormView] = useState(false);
+  const sharedFormUrl = !draftMode && productId
+    ? `${apiBaseUrl}/api/communities/${communityTag}/products/${productId}/shared-form`
+    : null;
 
   // Drill-in sub-step within the variant editor. When set (alongside
   // activeTier), the modal swaps the single-scroll VariantEditView for a
@@ -283,7 +318,7 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
   // (edit screen) once drafts have loaded, once. `openedDirect` also tells the
   // Level-2 back action to CLOSE the modal (the list lives in the form) rather
   // than pop to the in-modal list.
-  const openedDirect = !!openTierLocalId || !!openNewTier;
+  const openedDirect = !!openTierLocalId || !!openNewTier || !!openProductForm;
   const jumpedRef = useRef(false);
   useEffect(() => {
     if (openTierLocalId && !loading && !jumpedRef.current) {
@@ -291,6 +326,14 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
       setActiveTier(openTierLocalId);
     }
   }, [openTierLocalId, loading]);
+
+  // Same jump, for the product's own form.
+  useEffect(() => {
+    if (openProductForm && !loading && productFormOn && !jumpedRef.current) {
+      jumpedRef.current = true;
+      setProductFormView(true);
+    }
+  }, [openProductForm, loading, productFormOn]);
 
   // Same jump, for a variant that does not exist yet. Guarded by the SAME
   // jumpedRef as above so the two can never both fire, and so a re-render
@@ -408,6 +451,21 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
           // linked, 200 with null body = no form. Mirrors the event
           // package's load flow exactly so the footer badge says the same
           // thing on both surfaces.
+          // The shared limit (T-442). A failure hides the card, like the form.
+          const stockJson: { stockLimit: number | null; taken: number } | null = await fetch(
+            `${apiBaseUrl}/api/communities/${communityTag}/products/${productId}/stock-limit`, { headers: authHeaders() },
+          ).then(async (r) => (r.ok ? await r.json().catch(() => null) : null)).catch(() => null);
+          if (stockJson && typeof stockJson === "object" && "stockLimit" in stockJson) {
+            setStock({ value: stockJson.stockLimit == null ? "" : String(stockJson.stockLimit), taken: stockJson.taken ?? 0 });
+          }
+          // The product's own form (T-421). A failure keeps every form per variant.
+          const sharedJson: { formData: SignupForm | null } | null = await fetch(
+            `${apiBaseUrl}/api/communities/${communityTag}/products/${productId}/shared-form`, { headers: authHeaders() },
+          ).then(async (r) => (r.ok ? await r.json().catch(() => null) : null)).catch(() => null);
+          if (sharedJson && typeof sharedJson === "object" && "formData" in sharedJson) {
+            setProductFormOn(true);
+            setProductForm(nonEmptyForm(sharedJson.formData));
+          }
           const formChecks = await Promise.all(
             tiers.map(t => fetch(`${apiBaseUrl}/api/communities/${communityTag}/tiers/${t.id}/form`, { headers: authHeaders() })
               .then(async r => r.ok ? await r.json().catch(() => null) : null)
@@ -443,6 +501,9 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
               originalVatCategory: t.products.vatCategory ?? null,
               hasForm: fields.length > 0,
               formFieldCount: fields.length,
+              // T-421: a copy of the product's form, or a form of its own.
+              formMode: formChecks[i]?.followsShared === true || fields.length === 0 ? "shared" : "own",
+              savedForm: fields.length > 0 ? { fields, stepLabels: formChecks[i]?.formData?.stepLabels || [] } : null,
               expanded: false,
               // Publish + auto-schedule. Saved tiers preserve their existing
               // publishedAt timestamp so unrelated edits don't overwrite the
@@ -875,7 +936,11 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
             .map((r) => buildUpsertBody(r, d.currency, d.isRecurring));
           return { ...d, draftMemberPricing: memberPricing.length ? memberPricing : null };
         });
-        onDraftCommit?.({ tiers: foldedDrafts, donation });
+        onDraftCommit?.({
+          tiers: foldedDrafts, donation,
+          ...(initialDraftSharedForm !== undefined ? { sharedForm: productForm } : {}),
+          ...(initialDraftStockLimit !== undefined && stock ? { stockLimit: stock.value } : {}),
+        });
         showToast(tp("priceEditModal.pricingSaved"));
         onSaved();
         return;
@@ -1008,6 +1073,18 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
         }
       }
 
+      // The shared limit, its own PUT like donations (T-442).
+      if (stockDirty && stock) {
+        const n = stock.value.trim() === "" ? null : Number(stock.value);
+        const res = await fetch(`${apiBaseUrl}/api/communities/${communityTag}/products/${productId}/stock-limit`, {
+          method: "PUT", headers: jsonHeaders(), body: JSON.stringify({ stockLimit: n }),
+        });
+        if (!res.ok) {
+          const e = await res.json().catch(() => ({}));
+          throw new Error(e.error || tp("sharedStock.saveFailed"));
+        }
+      }
+
       showToast(sentForReview
         ? tp("priceEditModal.pricingUpdatedYourListingIs")
         : tp("priceEditModal.pricingUpdated"));
@@ -1038,6 +1115,58 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
     return idx >= 0 ? idx : null;
   }
 
+  // ─── The product's own form (T-421) ────────────────────────────────
+  const [productFormFrom, setProductFormFrom] = useState<string | null>(null);
+  function openProductFormView(fromTier: string | null) {
+    setProductFormFrom(fromTier);
+    setActiveStep(null);
+    setActiveTier(null);
+    setProductFormView(true);
+  }
+  function closeProductFormView() {
+    setProductFormView(false);
+    if (openProductForm) { onClose(); return; }
+    if (productFormFrom) setActiveTier(productFormFrom);
+    setProductFormFrom(null);
+  }
+  /** The product's form changed: variants that ask it now ask the new one. */
+  function onProductFormChange(next: SignupForm | null) {
+    const form = nonEmptyForm(next);
+    setProductForm(form);
+    if (!draftMode) {
+      setDrafts((ds) => ds.map((d) => (d.id && tierFormMode(d) === "shared"
+        ? { ...d, hasForm: !!form, formFieldCount: form?.fields.length ?? 0, savedForm: form }
+        : d)));
+    }
+  }
+  /** "This variant asks": the product's form, or one of its own (a copy to start). */
+  async function chooseFormMode(localId: string, mode: "shared" | "own") {
+    const d = drafts.find((x) => x.localId === localId);
+    if (!d || tierFormMode(d) === mode) return;
+    const copy = productForm ? { fields: productForm.fields.map((f) => ({ ...f })), stepLabels: productForm.stepLabels ?? [] } : null;
+    const patch = (p: Partial<DraftTier>) => setDrafts((ds) => ds.map((x) => (x.localId === localId ? { ...x, ...p } : x)));
+    if (draftMode || !d.id) {
+      patch(mode === "own"
+        ? { formMode: "own", draftForm: d.draftForm?.fields?.length ? d.draftForm : copy }
+        : { formMode: "shared" });
+      return;
+    }
+    try {
+      const res = mode === "shared"
+        ? await fetch(`${apiBaseUrl}/api/communities/${communityTag}/tiers/${d.id}/form/follow-shared`, { method: "PUT", headers: jsonHeaders() })
+        : copy
+          ? await fetch(`${apiBaseUrl}/api/communities/${communityTag}/tiers/${d.id}/form`, { method: "PUT", headers: jsonHeaders(), body: JSON.stringify(copy) })
+          : null;
+      if (res && !res.ok) throw new Error(String(res.status));
+      patch(mode === "shared"
+        ? { formMode: "shared", hasForm: !!productForm, formFieldCount: productForm?.fields.length ?? 0, savedForm: productForm }
+        : { formMode: "own", hasForm: !!copy, formFieldCount: copy?.fields.length ?? 0, savedForm: copy });
+    } catch {
+      showToast(tp("sharedForm.modeFailed"));
+    }
+  }
+  const coverage = productFormCoverage(visible, tierFormMode);
+
   // ─── Header model — ONE title + ONE subtitle per level, plus a
   // breadcrumb trail so the user always knows where they are and can hop
   // back. Two levels now:
@@ -1046,8 +1175,9 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
   //   Variant editor:    breadcrumb [Pricing tiers] (unless opened direct) ·
   //                      title = variant name · "Buyers pick one at checkout."
   const tierName = activeDraft?.name?.trim() || tp("priceEditModal.untitledVariant");
-  const title =
-    activeDraft && activeStep
+  const title = productFormView
+    ? tp("sharedForm.title")
+    : activeDraft && activeStep
       ? tp(`priceEditModal.steps.${activeStep}.title`)
       : activeDraft
         ? tierName
@@ -1056,8 +1186,9 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
           : visible.length === 1
             ? tp("priceEditModal.editPricing")
             : tp("priceEditModal.pricingTiers");
-  const subtitle =
-    activeDraft && activeStep
+  const subtitle = productFormView
+    ? tp("sharedForm.subtitle")
+    : activeDraft && activeStep
       ? tp(`priceEditModal.steps.${activeStep}.subtitle`)
       : activeDraft
         ? tp("priceEditModal.buyersPickOneAtCheckout")
@@ -1068,6 +1199,10 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
   // return to). From a drill-in sub-step, the variant-name crumb returns to
   // the variant editor.
   const crumbs: Array<{ label: string; onClick?: () => void }> = [];
+  if (productFormView && !openProductForm) {
+    const from = productFormFrom ? drafts.find((d) => d.localId === productFormFrom) : null;
+    crumbs.push({ label: from ? (from.name.trim() || tp("priceEditModal.untitledVariant")) : tp("priceEditModal.pricingTiers"), onClick: closeProductFormView });
+  }
   if (activeDraft) {
     if (!openedDirect) {
       crumbs.push({
@@ -1157,9 +1292,20 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
       <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
       {/* Cross-fade between levels/steps. Keyed on the current view so
           each navigation re-mounts and animates in (see StepFade). */}
-      <StepFade stepKey={`${activeTier ?? "list"}:${activeStep ?? "editor"}:${loading ? "loading" : "ready"}`}>
+      <StepFade stepKey={`${productFormView ? "product-form" : activeTier ?? "list"}:${activeStep ?? "editor"}:${loading ? "loading" : "ready"}`}>
       {loading ? (
         <div className="py-12 text-center text-[13px] text-zinc-400">{tp("common.loading")}</div>
+      ) : productFormView ? (
+        <ProductFormView
+          form={productForm}
+          following={coverage.following}
+          own={coverage.own}
+          communityTag={communityTag}
+          showToast={showToast}
+          draftMode={!!draftMode}
+          formUrl={sharedFormUrl}
+          onChange={onProductFormChange}
+        />
       ) : activeDraft && activeStep ? (
         // Drill-in sub-step: a focused sub-screen (Sales window / Registration
         // form) INSIDE the modal, swapped in for the variant editor. Edits the
@@ -1211,6 +1357,13 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
           }}
           publishToggling={publishToggling}
           onOpenStep={setActiveStep}
+          sharedStockLimit={stock && stock.value.trim() !== "" ? parseInt(stock.value, 10) : null}
+          productForm={productFormOn && (draftMode || activeDraft.id) ? {
+            form: productForm,
+            mode: tierFormMode(activeDraft),
+            onChooseMode: (mode) => { void chooseFormMode(activeDraft.localId, mode); },
+            onOpenProductForm: () => openProductFormView(activeDraft.localId),
+          } : null}
         />
       ) : (
         // L1: default tier list. Add tier + Donations + Save.
@@ -1226,6 +1379,36 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
               ))}
             </SortableContext>
           </DndContext>
+
+          {/* The product's own sign-up form (T-421): asked by every variant that
+              has none of its own. */}
+          {productFormOn && (
+            <ProductFormRow form={productForm} ownNames={coverage.own} onOpen={() => openProductFormView(null)} />
+          )}
+
+          {/* The units / seats all variants share (T-442): whichever fills first
+              stops sales. Whole-product, so it lives here, not in a variant. */}
+          {stock && (
+            <SharedStockCard
+              value={stock.value}
+              taken={stock.taken}
+              isCourse={productType === "COURSE"}
+              variantCapacities={visible.map((d) => (d.capacity.trim() === "" ? null : parseInt(d.capacity, 10)))}
+              onChange={(next) => {
+                setStock((c) => (c ? { ...c, value: next } : c));
+                setStockDirty(true);
+                // No contradictions (approved 28 Nov): lowering the shared limit
+                // below a variant's own lowers that variant to match.
+                const n = parseInt(next, 10);
+                if (Number.isFinite(n) && n > 0) {
+                  setDrafts((ds) => ds.map((d) => {
+                    const own = parseInt(d.capacity, 10);
+                    return d.capacity.trim() !== "" && Number.isFinite(own) && own > n ? { ...d, capacity: String(n) } : d;
+                  }));
+                }
+              }}
+            />
+          )}
 
           <div className="flex items-center justify-between pt-1">
             {/* Add tier — appends a draft AND auto-navigates into its
@@ -1297,7 +1480,7 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
           {saveError}
         </div>
       )}
-      {activeDraft && activeStep ? (
+      {productFormView || (activeDraft && activeStep) ? (
         // Drill-in sub-step footer: Back returns to the variant editor (not the
         // list / close). Save still commits the whole tier — the sub-step edits
         // the same draft. The footer slot stays so FormStep's "+ Question"
@@ -1309,7 +1492,7 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
           <div className="flex-1" />
           <button
             type="button"
-            onClick={() => setActiveStep(null)}
+            onClick={() => (productFormView ? closeProductFormView() : setActiveStep(null))}
             className="px-4 py-2 text-[13px] font-medium text-zinc-700 bg-zinc-100 rounded-lg hover:bg-zinc-200 cursor-pointer transition-colors"
           >
             {tp("common.back")}

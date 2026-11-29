@@ -17,7 +17,7 @@ import {
   VARIANT_CONDITIONS, VARIANT_PARCELS, VARIANT_ATTR_KEYS,
   type DraftTier, type TierFile,
 } from "./types";
-import { isTierLocked } from "./helpers";
+import { isTierLocked, formSummary, type SignupForm } from "./helpers";
 import type { MemberPricingRow, MemberPricingTierState } from "./member-pricing";
 
 import { useProductT } from "../../i18n/productCopy";
@@ -88,6 +88,19 @@ export interface VariantEditViewProps {
    * the step body via StepView and owns the header/footer navigation.
    */
   onOpenStep: (step: "config" | "form") => void;
+  /**
+   * The product's own sign-up form (T-421), when there is one to offer: the
+   * variant then asks either it or a form of its own. Absent keeps the
+   * per-variant "Registration form" row.
+   */
+  /** The product's shared limit (T-442), when set: a variant cannot ask for more. */
+  sharedStockLimit?: number | null;
+  productForm?: {
+    form: SignupForm | null;
+    mode: "shared" | "own";
+    onChooseMode: (mode: "shared" | "own") => void;
+    onOpenProductForm: () => void;
+  } | null;
   /** Seller VAT options for this product: undefined = loading, null = not offered. */
   vatOptions?: VatOptions | null;
 }
@@ -110,6 +123,8 @@ export function VariantEditView({
   vatOptions,
   publishToggling,
   onOpenStep,
+  productForm,
+  sharedStockLimit,
 }: VariantEditViewProps) {
   const tp = useProductT("marketplaceUi.productUi");
   const locked = isTierLocked(t);
@@ -183,6 +198,7 @@ export function VariantEditView({
             onChange={(v) => onUpdate({ capacity: v })}
             placeholder={tp("common.unlimited")}
             min={isTierLocked(t) ? t.salesCount : 0}
+            max={sharedStockLimit ?? undefined}
             ariaLabel={isDigital ? tp("common.capacity") : tp("common.stock")}
           />
         </div>
@@ -277,14 +293,45 @@ export function VariantEditView({
             onClick={() => onOpenStep("config")}
           />
 
+          {!productForm && (
           <AdvancedRow
             icon={<ClipboardList className="h-[17px] w-[17px]" />}
             label={tp("common.registrationForm")}
             value={formVal}
             onClick={() => onOpenStep("form")}
           />
+          )}
         </div>
       </div>
+
+      {/* Sign-up form (T-421): this variant asks the product's form, or one of
+          its own that replaces it for this variant only. */}
+      {productForm && (
+        <div>
+          <Eyebrow>{tp("sharedForm.signupForm")}</Eyebrow>
+          <div className="mt-1.5 space-y-2">
+            <div className="w-full flex items-center gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-2.5">
+              <ClipboardList className="h-[17px] w-[17px] text-zinc-400 shrink-0" />
+              <span className="text-sm flex-1 text-zinc-700">{tp("sharedForm.variantAsks")}</span>
+              <select
+                value={productForm.mode}
+                onChange={(e) => productForm.onChooseMode(e.target.value === "own" ? "own" : "shared")}
+                aria-label={tp("sharedForm.variantAsks")}
+                className="h-11 rounded-lg bg-zinc-100 px-3 text-[13.5px] font-medium text-zinc-800 cursor-pointer border-0 outline-none focus-visible:ring-2 focus-visible:ring-zinc-300"
+              >
+                <option value="shared">{tp("sharedForm.productsForm")}</option>
+                <option value="own">{tp("sharedForm.ownForm")}</option>
+              </select>
+            </div>
+            <AdvancedRow
+              icon={<ClipboardList className="h-[17px] w-[17px]" />}
+              label={tp("sharedForm.questions")}
+              value={formSummary(productForm.mode === "own" ? (t.id ? t.savedForm : t.draftForm) : productForm.form) || tp("sharedForm.noQuestions")}
+              onClick={() => (productForm.mode === "own" ? onOpenStep("form") : productForm.onOpenProductForm())}
+            />
+          </div>
+        </div>
+      )}
 
       {/* 8 · Availability — the Published card + info note. */}
       {onTogglePublish && (

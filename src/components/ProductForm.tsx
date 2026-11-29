@@ -21,7 +21,7 @@ import { PriceEditModal } from "./PriceEditModal";
 import type { MemberPricingScope } from "./MemberPricingSection";
 import { ProductManagementConfigProvider } from "../config";
 import { type DraftTier, type DonationDraft } from "./PriceEditModal/types";
-import { blankTier, blankDonation } from "./PriceEditModal/helpers";
+import { blankTier, blankDonation, formSummary, tierFormMode } from "./PriceEditModal/helpers";
 import { DonationsField } from "./PriceEditModal/DonationsField";
 import { CategoryPickerRow, type CategoryOption } from "./CategoryPickerRow";
 import { WizardStepBanner, DismissibleTipBanner } from "./wizard-banners";
@@ -49,12 +49,12 @@ import {
 } from "@cobuntu/management-ui-shared";
 import {
   FileText, Tag as TagIcon,
-  Layers, MousePointerClick, ChevronRight,
+  Layers, MousePointerClick, ChevronRight, ClipboardList,
   Eye, EyeOff, UserCheck, Shield, ShieldCheck, Repeat,
   Image as ImageIcon, Plus, Check, X,
   PenLine, Wallet, Gift, CreditCard, AlertCircle, ListChecks, BadgePercent,
 } from "lucide-react";
-import { ValueLinesModal, sumValueLines, formatMoney, useSharedT, type ValueLine } from "@cobuntu/management-ui-shared";
+import { ValueLinesModal, sumValueLines, formatMoney, useSharedT, type ValueLine, AccessSummaryCard } from "@cobuntu/management-ui-shared";
 import { memberPricingSummary, variantTakesMemberPricing } from "./memberPricesRow";
 import { buildRowsFromOverrides, buildUpsertBody, type CommunitySegment, type MemberPricingRow } from "./PriceEditModal/member-pricing";
 import {
@@ -226,6 +226,14 @@ function defaultLabels(tp: (key: string) => string): typeof DEFAULT_LABELS {
 }
 
 export interface ProductFormData {
+  /**
+   * The product's (or course's) own sign-up form (T-421), set on the v2
+   * Variants & sign-up step: asked by every variant without its own, variants
+   * added later too. null = no questions. Emitted on the v2 slices only.
+   */
+  sharedForm?: { fields: any[]; stepLabels?: string[] } | null;
+  /** The units / seats all variants share (T-442), "" = none. v2 slices only. */
+  stockLimit?: string;
   name: string;
   description: string;
   tags: Tag[];
@@ -465,7 +473,14 @@ export interface ProductFormProps {
    * regardless of page, so opening a dialog on one page and switching pages
    * never loses its contents.
    */
-  page?: "listing" | "commerce" | "settings" | "members" | "all";
+  /**
+   * Creation wizard v2 (T-445) adds three slices: "details" (= listing),
+   * "tickets" (variants & sign-up: the variants, approval and refunds) and
+   * "access" (access & purchases: who can see it and buy it, the summary of
+   * what that adds up to, and repeat purchase). The older slices and "all"
+   * (manage drawer, admin) are unchanged.
+   */
+  page?: "listing" | "commerce" | "settings" | "members" | "all" | "details" | "tickets" | "access";
   /**
    * The create wizard has a "Member prices" step of its own (the shared
    * resolveCreateSteps' `withMembersStep`). On: `page="members"` renders it,
@@ -605,6 +620,10 @@ export function ProductForm({ communityTag, initialData, onChange, showErrors, s
   const [multiTier, setMultiTier] = useState(initialData?.tiers && initialData.tiers.length > 0);
   const [tiers, setTiers] = useState<DraftTier[]>(initialData?.tiers && initialData.tiers.length > 0 ? initialData.tiers : [blankTier({ currency })]);
   const [donation, setDonation] = useState<DonationDraft>(initialData?.donation || blankDonation(currency));
+  // The product's own sign-up form (T-421), edited inside the variant editor.
+  const [sharedForm, setSharedForm] = useState<{ fields: any[]; stepLabels?: string[] } | null>(initialData?.sharedForm ?? null);
+  const [productFormOpen, setProductFormOpen] = useState(false);
+  const [stockLimit, setStockLimit] = useState<string>(initialData?.stockLimit ?? "");
 
   /*
    * ── Pricing presets ("Free" / "Paid" / "Free with donations") ──────────
@@ -932,6 +951,7 @@ export function ProductForm({ communityTag, initialData, onChange, showErrors, s
   /** Shared by every path that closes the modal — commit or not. */
   const closeTierModal = () => {
     setShowTierModal(false);
+    setProductFormOpen(false);
     setPendingNewTier(null);
     setEditTierLocalId(undefined);
     setFocusMemberPricing(false);
@@ -1065,8 +1085,10 @@ export function ProductForm({ communityTag, initialData, onChange, showErrors, s
       tiers: named.map(withoutDigitalDelivery).map(withoutStrayMemberPricing),
       donation,
       memberPricingError,
+      // v2 slices only (T-421); the drawer and admin ("all") keep per-variant forms.
+      ...(page === "details" || page === "tickets" || page === "access" ? { sharedForm, stockLimit } : {}),
     });
-  }, [name, description, tags, categoryId, subCategoryId, mediaItems, currency, recurringInterval, ctaText, viewAccess, buyAccess, requiresApproval, refundPolicy, valueLines, allowRepeatPurchase, hideRepeatPurchase, tiers, donation, condition, parcelClass, isPhysical, memberPricingError]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [name, description, tags, categoryId, subCategoryId, mediaItems, currency, recurringInterval, ctaText, viewAccess, buyAccess, requiresApproval, refundPolicy, valueLines, allowRepeatPurchase, hideRepeatPurchase, tiers, donation, condition, parcelClass, isPhysical, memberPricingError, sharedForm, stockLimit]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Configured tiers drive the Pricing row summary + tier cards. A blank
   // seed tier ("Standard") counts once the user has named it.
@@ -1089,9 +1111,17 @@ export function ProductForm({ communityTag, initialData, onChange, showErrors, s
   // pricing + donations) and "settings" ("Policies & access" — approval +
   // repeat-purchase). Explicit membership rather than `!== x` so a new page can
   // never silently fall into a block it does not own.
-  const showListing = page === "all" || page === "listing";
-  const showCommerce = page === "all" || page === "commerce";
+  const showListing = page === "all" || page === "listing" || page === "details";
+  const showCommerce = page === "all" || page === "commerce" || page === "tickets";
   const showSettings = page === "all" || page === "settings";
+  // v2 splits the settings slice the way it did for events: approval and
+  // refunds decide who gets in and on what terms, so they go with the
+  // variants; who can see it, who can buy it and repeat purchase are the
+  // access step ("Access & purchases" on the canvas).
+  const showApproval = showSettings || page === "tickets";
+  const showRefunds = showSettings || page === "tickets";
+  const showRepeat = showSettings || page === "access";
+  const showCommunityAccess = (page === "all" || page === "commerce" || page === "access") && !hideVisibility;
 
   return (
     <div className="space-y-6">
@@ -1273,7 +1303,7 @@ export function ProductForm({ communityTag, initialData, onChange, showErrors, s
       {/* The "Product Options" eyebrow was removed 2026-08-09 — the rows say
           what they are, and the label was the only thing separating this card
           from the detail rows above it. */}
-      {(showCommerce || showSettings) && (showTiers || !hideVisibility || !hideApproval || !hideRepeatPurchase) && (
+      {(showCommerce || showSettings || page === "access") && (showTiers || !hideVisibility || !hideApproval || !hideRepeatPurchase || page === "access") && (
         <div className="space-y-6">
           {/*
             * ── Variants ──
@@ -1524,7 +1554,7 @@ export function ProductForm({ communityTag, initialData, onChange, showErrors, s
               NOT community-scoped. requiresApproval is outside
               COMMUNITY_SCOPED_PRODUCT_FIELDS, so a member selling their own
               product may set it. Its own card, never the community one. */}
-          {showSettings && !hideApproval && (
+          {showApproval && !hideApproval && (
             <div>
               <p className="text-[11px] font-medium text-zinc-400 uppercase tracking-wider mb-2">{tp("productForm.approval")}</p>
               <div className="rounded-2xl bg-zinc-50 ring-1 ring-zinc-100/0 divide-y divide-zinc-100 overflow-hidden">
@@ -1583,7 +1613,7 @@ export function ProductForm({ communityTag, initialData, onChange, showErrors, s
               they already have. Hidden for a course (`hideRepeatPurchase`),
               which is always bought once; gated on `showSettings` so it rides
               the "Policies & access" step with Approval, not commerce. */}
-          {showSettings && !hideRepeatPurchase && (
+          {showRepeat && !hideRepeatPurchase && (
           <div>
             <p className="text-[11px] font-medium text-zinc-400 uppercase tracking-wider mb-2">{tp("productForm.purchases")}</p>
             <div className="rounded-2xl bg-zinc-50 ring-1 ring-zinc-100/0 divide-y divide-zinc-100 overflow-hidden">
@@ -1630,7 +1660,29 @@ export function ProductForm({ communityTag, initialData, onChange, showErrors, s
               control the manage page's refund modal uses (RefundPolicyField).
               Standard = platform default window; None = buyers contact the seller.
               Always on the settings page for every sellable artifact. */}
-          {showSettings && (multiTier ? formVariantsHavePaid(tiers) : Number(price) > 0) && (
+          {/* The product's own sign-up form (T-421, v2 Variants & sign-up): asked by
+              every variant without one of its own. */}
+          {page === "tickets" && (() => {
+            const own = tiers.filter((t) => t.name.trim() && tierFormMode(t) === "own").map((t) => t.name.trim());
+            const asks = formSummary(sharedForm);
+            return (
+              <button type="button" data-testid="product-form-row"
+                onClick={() => { setEditTierLocalId(undefined); setProductFormOpen(true); setShowTierModal(true); }}
+                className="group w-full flex items-center gap-3 rounded-2xl bg-zinc-50 px-4 py-3 text-left transition-colors hover:bg-zinc-100 cursor-pointer">
+                <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full bg-indigo-100 text-indigo-700 shrink-0"><ClipboardList className="h-4 w-4" /></span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-sm font-medium text-zinc-800">{tp("sharedForm.row")}</span>
+                  <span className="block text-[12px] text-zinc-500 mt-0.5 truncate">
+                    {asks || tp("sharedForm.rowEmpty")}
+                    {own.length > 0 ? ` · ${tp("sharedForm.rowOwn", { tickets: own.join(", "), count: own.length })}` : ""}
+                  </span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-zinc-300 group-hover:translate-x-0.5" />
+              </button>
+            );
+          })()}
+
+          {showRefunds && (multiTier ? formVariantsHavePaid(tiers) : Number(price) > 0) && (
           <div>
             <p className="text-[11px] font-medium text-zinc-400 uppercase tracking-wider mb-2">{tp("productForm.refunds")}</p>
             <RefundPolicyField value={refundPolicy} onChange={setRefundPolicy} anchor="PURCHASE" />
@@ -1648,7 +1700,7 @@ export function ProductForm({ communityTag, initialData, onChange, showErrors, s
               deliberately on 2026-08-09 because it was the only thing
               separating the card from the detail rows. These two are new
               groups, and the label IS the explanation. */}
-          {showCommerce && !hideVisibility && (
+          {showCommunityAccess && (
             <div>
               <p className="text-[11px] font-medium text-zinc-400 uppercase tracking-wider mb-2">{tp("productForm.communityAccess")}</p>
               <div className="rounded-2xl bg-zinc-50 ring-1 ring-zinc-100/0 divide-y divide-zinc-100 overflow-hidden">
@@ -1726,6 +1778,18 @@ export function ProductForm({ communityTag, initialData, onChange, showErrors, s
                 {tp("productForm.availableBecauseThisCommunityOwns")}
               </p>
             </div>
+          )}
+
+          {/* Creation wizard v2: what the two access answers add up to, as two
+              paths (members, everyone else). The access step only. A member's
+              own item is open to everyone: the community it is listed in
+              decides nothing here. */}
+          {page === "access" && (
+            <AccessSummaryCard
+              kind={productType === "COURSE" ? "course" : "product"}
+              see={!hideVisibility && viewAccess.mode !== "public" ? "members" : "everyone"}
+              act={!hideVisibility && buyAccess.mode !== "public" ? "members" : "anyone"}
+            />
           )}
 
         </div>
@@ -1827,9 +1891,14 @@ export function ProductForm({ communityTag, initialData, onChange, showErrors, s
             productType={productType}
             openTierLocalId={editTierLocalId}
             focusMemberPricing={focusMemberPricing}
-            onDraftCommit={({ tiers: nextTiers, donation: nextDonation }) => {
+            // v2's variants step holds the product's own sign-up form (T-421).
+            {...(page === "tickets" ? { initialDraftSharedForm: sharedForm, initialDraftStockLimit: stockLimit } : {})}
+            openProductForm={productFormOpen}
+            onDraftCommit={({ tiers: nextTiers, donation: nextDonation, sharedForm: nextShared, stockLimit: nextStock }) => {
+              if (nextStock !== undefined) setStockLimit(nextStock);
               setTiers(nextTiers);
               setDonation(nextDonation);
+              if (nextShared !== undefined) setSharedForm(nextShared);
               // Manual edit via the tier editor — the next preset tap must
               // confirm before it overwrites this.
               setPricingDirty(true);
