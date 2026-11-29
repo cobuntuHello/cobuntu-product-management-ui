@@ -70,6 +70,21 @@ export {
   type ProductCreateOwnership,
   type ResolvedAccess,
 } from "./lib/productCreatePayload";
+export {
+  createFilesOf,
+  fetchStagedUploadTransport,
+  MULTIPART_BUDGET_BYTES,
+  needsStaging,
+  stageCreateFiles,
+} from "./lib/stagedCreateUploads";
+export type {
+  CreateFile,
+  StageProgress,
+  StagedFile,
+  StagedFiles,
+  StagedSession,
+  StagedUploadTransport,
+} from "./lib/stagedCreateUploads";
 export { EditProductDrawer } from "./components/EditProductDrawer";
 
 /*

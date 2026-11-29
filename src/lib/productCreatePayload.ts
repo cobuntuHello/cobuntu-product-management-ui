@@ -1,6 +1,7 @@
 import type { ProductFormData } from "../components/ProductForm";
 import { draftTiersToCreatePayload, tierFileUploads } from "../components/PriceEditModal/helpers";
 import { donationDraftToPayload } from "../components/ProductTiersAndDonations";
+import { createFilesOf, type StagedFiles } from "./stagedCreateUploads";
 
 /**
  * The multipart body a create-product wizard sends to `/products/upload/start`.
@@ -91,6 +92,13 @@ export interface ProductCreatePayloadInput {
     };
     /** Which button they pressed. Absent for a draft save. */
     action?: { publish?: boolean; requestListing?: boolean };
+    /**
+     * Files already uploaded to staging (see stagedCreateUploads.ts), keyed by
+     * the File. Each one is left out of the multipart body and named in a
+     * `stagedFiles` field instead, so a Create with a large file is a small
+     * request. Absent or empty: every file travels as bytes, exactly as before.
+     */
+    staged?: StagedFiles;
 }
 
 /**
@@ -101,7 +109,7 @@ export interface ProductCreatePayloadInput {
  * the comment is the only thing standing between it and being fixed again.
  */
 export function buildProductCreateFormData(input: ProductCreatePayloadInput): FormData {
-    const { data, productType, communityTag, ownership, packageId, access, draft, action } = input;
+    const { data, productType, communityTag, ownership, packageId, access, draft, action, staged } = input;
     const { asDraft, draftId, savedDraftId, step } = draft;
 
     const formData = new FormData();
@@ -286,7 +294,8 @@ export function buildProductCreateFormData(input: ProductCreatePayloadInput): Fo
     formData.append("publish", action?.publish === true ? "true" : "false");
 
     for (const item of data.mediaItems) {
-        if (item.file) formData.append("media", item.file);
+        // A staged file is already in the bucket; it is named below, not re-sent.
+        if (item.file && !staged?.has(item.file)) formData.append("media", item.file);
     }
     /*
      * Per-variant deliverables. Each variant's file bytes go over the
@@ -300,7 +309,24 @@ export function buildProductCreateFormData(input: ProductCreatePayloadInput): Fo
      * product; the save succeeds) is one copy too many.
      */
     for (const { field, file } of tierFileUploads(data.tiers ?? [])) {
-        formData.append(field, file);
+        if (!staged?.has(file)) formData.append(field, file);
+    }
+
+    /*
+     * The files that did not travel in this request, by reference.
+     *
+     * Listed in the same order and under the same field names the loops above
+     * use (createFilesOf is the one source of both), so a staged file lands on
+     * the same variant it would have as bytes. The backend checks that each path
+     * is this user's own and counts these with any multipart files against the
+     * same caps.
+     */
+    if (staged && staged.size > 0) {
+        const refs = createFilesOf(data).flatMap(({ field, file }) => {
+            const s = staged.get(file);
+            return s ? [{ field, stagedPath: s.stagedPath, originalName: s.originalName }] : [];
+        });
+        if (refs.length > 0) formData.append("stagedFiles", JSON.stringify(refs));
     }
 
     return formData;
