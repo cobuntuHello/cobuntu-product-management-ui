@@ -685,6 +685,21 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
         "notSpecified": "Not specified",
         "parcelSize": "Parcel size"
       },
+      "sharedStock": {
+        "labelUnits": "Shared stock (optional)",
+        "labelSeats": "Shared seats (optional)",
+        "helpUnits": "The units all of this product's variants share. Each variant's own stock still applies, and whichever fills first stops sales.",
+        "helpSeats": "The seats all of this course's variants share. Each variant's own limit still applies, and whichever fills first stops sales.",
+        "notSet": "Not set",
+        "status": "{taken} of {limit} taken, {left} left",
+        "statusFull": "{taken} of {limit} taken, full",
+        "hintSet": "Every variant sells from these in any mix, and sales stop when they are gone.",
+        "hintNotSet": "Not set, so each variant sells up to its own limit. Set a number when variants share the same stock or seats.",
+        "outcomeOver": "Your variants add up to {total}. Sales stop when {limit} are sold, whichever variant they are.",
+        "outcomeUnder": "Your variants add up to {total}, so the shared {limit} is never reached.",
+        "outcomeUncapped": "A variant has no limit of its own, so sales stop at the shared {limit}.",
+        "saveFailed": "Could not save the shared limit."
+      },
       "sharedForm": {
         "row": "Registration form",
         "rowEmpty": "No questions yet. Every variant asks it.",

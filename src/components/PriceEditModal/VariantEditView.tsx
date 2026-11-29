@@ -93,6 +93,8 @@ export interface VariantEditViewProps {
    * variant then asks either it or a form of its own. Absent keeps the
    * per-variant "Registration form" row.
    */
+  /** The product's shared limit (T-442), when set: a variant cannot ask for more. */
+  sharedStockLimit?: number | null;
   productForm?: {
     form: SignupForm | null;
     mode: "shared" | "own";
@@ -122,6 +124,7 @@ export function VariantEditView({
   publishToggling,
   onOpenStep,
   productForm,
+  sharedStockLimit,
 }: VariantEditViewProps) {
   const tp = useProductT("marketplaceUi.productUi");
   const locked = isTierLocked(t);
@@ -195,6 +198,7 @@ export function VariantEditView({
             onChange={(v) => onUpdate({ capacity: v })}
             placeholder={tp("common.unlimited")}
             min={isTierLocked(t) ? t.salesCount : 0}
+            max={sharedStockLimit ?? undefined}
             ariaLabel={isDigital ? tp("common.capacity") : tp("common.stock")}
           />
         </div>

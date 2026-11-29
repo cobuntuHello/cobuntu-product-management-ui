@@ -50,6 +50,7 @@ import {
   validateTier,
   type SignupForm,
 } from "./PriceEditModal/helpers";
+import { SharedStockCard } from "./PriceEditModal/SharedStockCard";
 import { ProductFormRow, ProductFormView, productFormCoverage } from "./PriceEditModal/ProductFormSection";
 import { SortableTierRow } from "./PriceEditModal/TierRow";
 import { StepFade } from "./PriceEditModal/_primitives";
@@ -169,7 +170,13 @@ export interface PriceEditModalProps {
   initialDraftDonation?: DonationDraft;
   /** Called on Save in draftMode. Parent persists the result in its own
    *  form state. Modal then closes via onSaved. */
-  onDraftCommit?: (payload: { tiers: DraftTier[]; donation: DonationDraft; sharedForm?: SignupForm | null }) => void;
+  onDraftCommit?: (payload: { tiers: DraftTier[]; donation: DonationDraft; sharedForm?: SignupForm | null; stockLimit?: string }) => void;
+  /**
+   * draftMode only: the units / seats every variant shares, as the create wizard
+   * holds them (T-442; "" = none). Present shows the shared-limit card while
+   * creating and returns the value through onDraftCommit; absent hides it (v1).
+   */
+  initialDraftStockLimit?: string;
   /**
    * draftMode only: the product's own sign-up form as the create wizard holds
    * it (T-421; null = none yet). Present turns the product form on while
@@ -244,7 +251,7 @@ function stripeNotConnectedMessage(e: unknown): string | null {
   return null;
 }
 
-export function PriceEditModal({ product, communityTag, productId, onClose, onSaved, showToast, manageDetailsUrl, showMemberPricing, memberPricingScope = "community", draftMode, initialDraftTiers, initialDraftDonation, initialDraftSharedForm, openProductForm, onDraftCommit, openTierLocalId, openNewTier, focusMemberPricing, productType = "DIGITAL", ownerType = "community" }: PriceEditModalProps) {
+export function PriceEditModal({ product, communityTag, productId, onClose, onSaved, showToast, manageDetailsUrl, showMemberPricing, memberPricingScope = "community", draftMode, initialDraftTiers, initialDraftDonation, initialDraftSharedForm, initialDraftStockLimit, openProductForm, onDraftCommit, openTierLocalId, openNewTier, focusMemberPricing, productType = "DIGITAL", ownerType = "community" }: PriceEditModalProps) {
   const tp = useProductT("marketplaceUi.productUi");
   const isDigital = productType !== "PHYSICAL";
   const { apiBaseUrl, authHeaders } = useProductManagementConfig();
@@ -268,6 +275,12 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
   const [publishToggling, setPublishToggling] = useState(false);
   const [donation, setDonation] = useState<DonationDraft>(() => draftMode && initialDraftDonation ? initialDraftDonation : loadDonationFromProduct(product));
   const [donationDirty, setDonationDirty] = useState(false);
+  // The units / seats all variants share (T-442). null = not offered here (v1,
+  // or an older core): the card is hidden and nothing is saved.
+  const [stock, setStock] = useState<{ value: string; taken: number } | null>(
+    draftMode && initialDraftStockLimit !== undefined ? { value: initialDraftStockLimit, taken: 0 } : null,
+  );
+  const [stockDirty, setStockDirty] = useState(false);
 
   // Two-level navigation state (feat/product-variants-editor):
   //   activeTier=null    → Level 1 (variant list)
@@ -438,6 +451,13 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
           // linked, 200 with null body = no form. Mirrors the event
           // package's load flow exactly so the footer badge says the same
           // thing on both surfaces.
+          // The shared limit (T-442). A failure hides the card, like the form.
+          const stockJson: { stockLimit: number | null; taken: number } | null = await fetch(
+            `${apiBaseUrl}/api/communities/${communityTag}/products/${productId}/stock-limit`, { headers: authHeaders() },
+          ).then(async (r) => (r.ok ? await r.json().catch(() => null) : null)).catch(() => null);
+          if (stockJson && typeof stockJson === "object" && "stockLimit" in stockJson) {
+            setStock({ value: stockJson.stockLimit == null ? "" : String(stockJson.stockLimit), taken: stockJson.taken ?? 0 });
+          }
           // The product's own form (T-421). A failure keeps every form per variant.
           const sharedJson: { formData: SignupForm | null } | null = await fetch(
             `${apiBaseUrl}/api/communities/${communityTag}/products/${productId}/shared-form`, { headers: authHeaders() },
@@ -919,6 +939,7 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
         onDraftCommit?.({
           tiers: foldedDrafts, donation,
           ...(initialDraftSharedForm !== undefined ? { sharedForm: productForm } : {}),
+          ...(initialDraftStockLimit !== undefined && stock ? { stockLimit: stock.value } : {}),
         });
         showToast(tp("priceEditModal.pricingSaved"));
         onSaved();
@@ -1049,6 +1070,18 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
         if (!res.ok) {
           const e = await res.json().catch(() => ({}));
           throw new Error(stripeNotConnectedMessage(e) || e.error || "Failed to save donation settings");
+        }
+      }
+
+      // The shared limit, its own PUT like donations (T-442).
+      if (stockDirty && stock) {
+        const n = stock.value.trim() === "" ? null : Number(stock.value);
+        const res = await fetch(`${apiBaseUrl}/api/communities/${communityTag}/products/${productId}/stock-limit`, {
+          method: "PUT", headers: jsonHeaders(), body: JSON.stringify({ stockLimit: n }),
+        });
+        if (!res.ok) {
+          const e = await res.json().catch(() => ({}));
+          throw new Error(e.error || tp("sharedStock.saveFailed"));
         }
       }
 
@@ -1324,6 +1357,7 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
           }}
           publishToggling={publishToggling}
           onOpenStep={setActiveStep}
+          sharedStockLimit={stock && stock.value.trim() !== "" ? parseInt(stock.value, 10) : null}
           productForm={productFormOn && (draftMode || activeDraft.id) ? {
             form: productForm,
             mode: tierFormMode(activeDraft),
@@ -1350,6 +1384,30 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
               has none of its own. */}
           {productFormOn && (
             <ProductFormRow form={productForm} ownNames={coverage.own} onOpen={() => openProductFormView(null)} />
+          )}
+
+          {/* The units / seats all variants share (T-442): whichever fills first
+              stops sales. Whole-product, so it lives here, not in a variant. */}
+          {stock && (
+            <SharedStockCard
+              value={stock.value}
+              taken={stock.taken}
+              isCourse={productType === "COURSE"}
+              variantCapacities={visible.map((d) => (d.capacity.trim() === "" ? null : parseInt(d.capacity, 10)))}
+              onChange={(next) => {
+                setStock((c) => (c ? { ...c, value: next } : c));
+                setStockDirty(true);
+                // No contradictions (approved 28 Nov): lowering the shared limit
+                // below a variant's own lowers that variant to match.
+                const n = parseInt(next, 10);
+                if (Number.isFinite(n) && n > 0) {
+                  setDrafts((ds) => ds.map((d) => {
+                    const own = parseInt(d.capacity, 10);
+                    return d.capacity.trim() !== "" && Number.isFinite(own) && own > n ? { ...d, capacity: String(n) } : d;
+                  }));
+                }
+              }}
+            />
           )}
 
           <div className="flex items-center justify-between pt-1">
