@@ -232,6 +232,8 @@ export interface ProductFormData {
    * added later too. null = no questions. Emitted on the v2 slices only.
    */
   sharedForm?: { fields: any[]; stepLabels?: string[] } | null;
+  /** The units / seats all variants share (T-442), "" = none. v2 slices only. */
+  stockLimit?: string;
   name: string;
   description: string;
   tags: Tag[];
@@ -621,6 +623,7 @@ export function ProductForm({ communityTag, initialData, onChange, showErrors, s
   // The product's own sign-up form (T-421), edited inside the variant editor.
   const [sharedForm, setSharedForm] = useState<{ fields: any[]; stepLabels?: string[] } | null>(initialData?.sharedForm ?? null);
   const [productFormOpen, setProductFormOpen] = useState(false);
+  const [stockLimit, setStockLimit] = useState<string>(initialData?.stockLimit ?? "");
 
   /*
    * ── Pricing presets ("Free" / "Paid" / "Free with donations") ──────────
@@ -1083,9 +1086,9 @@ export function ProductForm({ communityTag, initialData, onChange, showErrors, s
       donation,
       memberPricingError,
       // v2 slices only (T-421); the drawer and admin ("all") keep per-variant forms.
-      ...(page === "details" || page === "tickets" || page === "access" ? { sharedForm } : {}),
+      ...(page === "details" || page === "tickets" || page === "access" ? { sharedForm, stockLimit } : {}),
     });
-  }, [name, description, tags, categoryId, subCategoryId, mediaItems, currency, recurringInterval, ctaText, viewAccess, buyAccess, requiresApproval, refundPolicy, valueLines, allowRepeatPurchase, hideRepeatPurchase, tiers, donation, condition, parcelClass, isPhysical, memberPricingError, sharedForm]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [name, description, tags, categoryId, subCategoryId, mediaItems, currency, recurringInterval, ctaText, viewAccess, buyAccess, requiresApproval, refundPolicy, valueLines, allowRepeatPurchase, hideRepeatPurchase, tiers, donation, condition, parcelClass, isPhysical, memberPricingError, sharedForm, stockLimit]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Configured tiers drive the Pricing row summary + tier cards. A blank
   // seed tier ("Standard") counts once the user has named it.
@@ -1889,9 +1892,10 @@ export function ProductForm({ communityTag, initialData, onChange, showErrors, s
             openTierLocalId={editTierLocalId}
             focusMemberPricing={focusMemberPricing}
             // v2's variants step holds the product's own sign-up form (T-421).
-            {...(page === "tickets" ? { initialDraftSharedForm: sharedForm } : {})}
+            {...(page === "tickets" ? { initialDraftSharedForm: sharedForm, initialDraftStockLimit: stockLimit } : {})}
             openProductForm={productFormOpen}
-            onDraftCommit={({ tiers: nextTiers, donation: nextDonation, sharedForm: nextShared }) => {
+            onDraftCommit={({ tiers: nextTiers, donation: nextDonation, sharedForm: nextShared, stockLimit: nextStock }) => {
+              if (nextStock !== undefined) setStockLimit(nextStock);
               setTiers(nextTiers);
               setDonation(nextDonation);
               if (nextShared !== undefined) setSharedForm(nextShared);
