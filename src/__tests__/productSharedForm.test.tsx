@@ -41,7 +41,7 @@ describe("what a variant asks", () => {
   });
   it("the product's form rides the multipart create as JSON, only with variants", () => {
     const data: any = {
-      name: "Tee", description: "", tags: [], categoryId: null, subCategoryId: null, mediaItems: [], isPaid: true, price: "",
+      name: "Tee", description: "", ctaText: "", tags: [], categoryId: null, subCategoryId: null, mediaItems: [], isPaid: true, price: "",
       currency: "EUR", viewability: "PUBLIC", accessibility: "PUBLIC", viewTierIds: [], buyTierIds: [],
       tiers: [{ ...blankTier({ currency: "EUR" }), name: "Standard", price: "10" }], sharedForm: SIZE,
     };
