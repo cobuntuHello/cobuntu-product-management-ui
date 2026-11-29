@@ -32,21 +32,52 @@ import React, { createContext, useContext } from "react";
  * read-only is opt-in by the page that knows it is showing someone else's
  * product.
  */
-const ManageAccessContext = createContext<{ canEdit: boolean }>({ canEdit: true });
+/*
+ * ── Item roles: WHAT they may change ────────────────────────────────────────
+ *
+ * Under item roles (backend docs/features/item-roles.md) everyone on a
+ * product's or course's team opens every tab, and their role decides what
+ * they change: an Editor the page, pricing and syllabus; Buyers and gifts the
+ * buyers; a Viewer nothing. The detail payload carries `viewerCapabilities`
+ * (the backend's own map), and each surface asks for the one it writes with
+ * `useCan`.
+ *
+ * `capabilities` null = the backend did not say (older API, or a host that
+ * has not passed it): every capability follows `canEdit`, exactly as before.
+ */
+export type ProductCapability =
+  | "details" | "pricing" | "syllabus" | "people" | "gifts" | "affiliates"
+  | "reviews" | "refunds" | "team" | "listings" | "owner";
+
+const ManageAccessContext = createContext<{ canEdit: boolean; capabilities: ReadonlySet<string> | null }>({
+  canEdit: true,
+  capabilities: null,
+});
 
 export function ManageAccessProvider({
   canEdit,
+  capabilities,
   children,
 }: {
   canEdit: boolean;
+  /** The viewer's capabilities on this product (`product.viewerCapabilities`); omit for "follow canEdit". */
+  capabilities?: readonly string[] | null;
   children: React.ReactNode;
 }) {
+  const set = React.useMemo(() => (Array.isArray(capabilities) ? new Set(capabilities) : null), [capabilities]);
   return (
-    <ManageAccessContext.Provider value={{ canEdit }}>{children}</ManageAccessContext.Provider>
+    <ManageAccessContext.Provider value={{ canEdit, capabilities: set }}>{children}</ManageAccessContext.Provider>
   );
 }
 
-/** True when the viewer may change this product. */
+/** True when the viewer may change this product at all (any capability, and not read-only). */
 export function useCanEdit(): boolean {
   return useContext(ManageAccessContext).canEdit;
+}
+
+/** May the viewer do THIS on the product? Their role decides, and read-only still wins. */
+export function useCan(capability: ProductCapability): boolean {
+  const { canEdit, capabilities } = useContext(ManageAccessContext);
+  if (!canEdit) return false;
+  return capabilities === null || capabilities.has(capability);
 }

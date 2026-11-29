@@ -2,9 +2,10 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { usePortalTarget } from "@cobuntu/management-ui-shared";
+import { usePortalTarget, ItemRoleCapabilityList, ItemRoleRadioList, type ItemRoleOption } from "@cobuntu/management-ui-shared";
 import { TOKENS, OUTLINE_BUTTON, PRIMARY_BUTTON } from "../../ui/manage-table";
 import { useProductT } from "../../i18n/productCopy";
+import { capabilityLists, roleKey, type AssignableProductRole, type ProductItemRole } from "./productRoles";
 
 /**
  * One collaborator, opened (the approved "Host open, v2" board, adapted).
@@ -53,6 +54,10 @@ export function CollaboratorPanel({
   onMessage,
   profileHref,
   UserAvatar,
+  itemRole,
+  roleOptions,
+  onChangeRole,
+  helpUrl,
 }: {
   collaborator: PanelCollaborator;
   /** The owner row: locked, and its access card says so. */
@@ -73,6 +78,14 @@ export function CollaboratorPanel({
   /** Absent = the host has no profile page to send them to, so no link. */
   profileHref?: string | null;
   UserAvatar: AvatarComponent;
+  /** Item roles: their role here. Absent on an older API, which shows the old Access card. */
+  itemRole?: ProductItemRole;
+  /** The four roles, worded for this product or course. */
+  roleOptions?: ItemRoleOption[];
+  /** Change their role. Absent: the role shows, read-only (only the Owner and Co-sellers change roles). */
+  onChangeRole?: (role: AssignableProductRole) => void;
+  /** The "What each role can do" help page. */
+  helpUrl?: string | null;
 }) {
   const tp = useProductT("marketplaceUi.productUi");
   const portalTarget = usePortalTarget();
@@ -220,7 +233,11 @@ export function CollaboratorPanel({
             <h2 id={titleId} className="text-[21px] font-bold leading-tight tracking-[-0.01em]">{name}</h2>
             <p className="text-[13.5px]" style={{ color: TOKENS.muted }}>
               {collaborator.user?.usertag ? `@${collaborator.user.usertag} · ` : ""}
-              {isOwner ? tp("collaboratorsView.owner") : tp("collaboratorsView.roleOnThis", { kind })}
+              {isOwner
+                ? tp("collaboratorsView.owner")
+                : itemRole
+                  ? tp("itemRoles.roleOnItem", { role: tp(roleKey("role", itemRole), { kind }), kind })
+                  : tp("collaboratorsView.roleOnThis", { kind })}
             </p>
           </div>
 
@@ -228,6 +245,44 @@ export function CollaboratorPanel({
             <div className={`grid gap-2 ${actions.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>{actions}</div>
           )}
 
+          {itemRole ? (
+            /* Item roles: the role (changeable by the Owner and Co-sellers),
+               what it changes, and that everyone on the team sees every tab. */
+            <div className="flex flex-col gap-4">
+              {isOwner ? (
+                <p className="text-[13px] leading-relaxed" style={{ color: TOKENS.muted }}>{tp("itemRoles.ownerEverything", { kind })}</p>
+              ) : (
+                <>
+                  {roleOptions && (
+                    <ItemRoleRadioList
+                      label={tp("itemRoles.roleLabel")}
+                      options={roleOptions}
+                      value={itemRole}
+                      disabled={!onChangeRole || removing}
+                      onChange={(v) => onChangeRole?.(v as AssignableProductRole)}
+                    />
+                  )}
+                  {(() => {
+                    const lists = capabilityLists(tp, itemRole, kind);
+                    return (
+                      <ItemRoleCapabilityList
+                        title={tp("itemRoles.canTitle")}
+                        can={lists.can}
+                        cannot={lists.cannot}
+                        cannotLabel={tp("itemRoles.cannotLabel")}
+                        note={tp("itemRoles.seesEverything")}
+                      />
+                    );
+                  })()}
+                </>
+              )}
+              {helpUrl && (
+                <a href={helpUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center text-[13px] font-semibold underline-offset-2 hover:underline" style={{ color: TOKENS.brand }}>
+                  {tp("itemRoles.whatEachRoleDoes")}
+                </a>
+              )}
+            </div>
+          ) : (
           <section
             aria-label={tp("collaboratorsView.access")}
             className="overflow-hidden rounded-2xl border"
@@ -264,6 +319,7 @@ export function CollaboratorPanel({
               </p>
             )}
           </section>
+          )}
 
           {canRemove && (
             <div className="mt-auto flex flex-col gap-1.5">
