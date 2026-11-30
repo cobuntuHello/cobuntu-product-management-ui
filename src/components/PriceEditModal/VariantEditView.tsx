@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useV2Window } from "@cobuntu/management-ui-shared";
 import {
   ChevronRight, Calendar, ClipboardList, Eye, EyeOff, Info,
   File as FileIcon, Upload, Link as LinkIcon, X, Plus, Lock,
@@ -127,6 +128,8 @@ export function VariantEditView({
   sharedStockLimit,
 }: VariantEditViewProps) {
   const tp = useProductT("marketplaceUi.productUi");
+  const v2 = useV2Window();
+  const [morePricing, setMorePricing] = useState(false);
   const locked = isTierLocked(t);
 
   const attrs = t.attrs ?? [];
@@ -156,6 +159,44 @@ export function VariantEditView({
         </div>
       )}
 
+      {v2 ? (
+        /* The Playful "Opening a ticket" card, for a variant: name and
+           description on the left, torn off from the price on the right. */
+        <div className="relative flex min-h-[118px] rounded-[18px] bg-white shadow-sm" data-testid="variant-card-v2">
+          <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 px-[22px] py-[18px]">
+            <label htmlFor="variant-v2-name" className="text-[11px] font-semibold uppercase tracking-[.08em] text-[#8a6a52]">{tp("variantEditView.variantNameV2")}</label>
+            <input
+              id="variant-v2-name" value={t.name} maxLength={TIER_NAME_MAX}
+              onChange={(e) => onUpdate({ name: e.target.value })}
+              placeholder={tp("variantEditView.eGBlueMOr")}
+              className="border-0 bg-transparent p-0 text-[21px] font-semibold text-zinc-900 outline-none"
+            />
+            <input
+              aria-label={tp("variantEditView.descriptionMarkdownOptional")} value={t.description} maxLength={TIER_DESCRIPTION_MAX}
+              onChange={(e) => onUpdate({ description: e.target.value })}
+              placeholder={tp("variantEditView.descriptionPlaceholderV2")}
+              className="border-0 bg-transparent p-0 text-[13px] text-zinc-900 outline-none"
+            />
+          </div>
+          <span aria-hidden className="relative my-3.5 w-0 border-l-2 border-dashed border-[#e7e2dc]" />
+          <div className="flex w-[150px] flex-none flex-col items-center justify-center gap-0.5 p-[18px]">
+            <label htmlFor="variant-v2-price" className="text-[11px] font-semibold uppercase tracking-[.08em] text-[#8a6a52]">{tp("variantEditView.priceV2")}</label>
+            {t.priceMode === "pwyw" ? (
+              <span className="text-[18px] font-bold text-zinc-900">{tp("variantEditView.anyAmountV2")}</span>
+            ) : (
+              <span className="flex items-baseline gap-0.5 text-[30px] font-bold text-zinc-900">
+                <span>{currencySymbolV2(t.currency)}</span>
+                <input
+                  id="variant-v2-price" value={t.price} inputMode="decimal" placeholder="0" disabled={locked}
+                  onChange={(e) => onUpdate({ price: e.target.value.replace(/[^0-9.,]/g, "") })}
+                  className="w-[58px] border-0 bg-transparent p-0 text-[30px] font-bold text-zinc-900 outline-none"
+                />
+              </span>
+            )}
+          </div>
+        </div>
+      ) : (
+        <>
       {/* 1 · Variant name */}
       <div>
         <Eyebrow count={t.name.length} max={TIER_NAME_MAX}
@@ -181,6 +222,9 @@ export function VariantEditView({
             placeholder={tp("variantEditView.whatThisVariantIsBold")} rows={3} />
         </div>
       </div>
+
+        </>
+      )}
 
       {/* 3 · Capacity / Stock — lifted directly under Description (was at the
           end of the shape core) to match the event tier editor: the cap is a
@@ -261,9 +305,16 @@ export function VariantEditView({
       </div>
 
       {/* 5 + 6 · Pricing + Billing mode — the existing pricing surface. */}
-      <div>
-        <Eyebrow>{tp("common.pricing")}</Eyebrow>
-        <div className="mt-2">
+      <div className={v2 ? "cw2-morepricing rounded-xl bg-white" : undefined}>
+        {v2 ? (
+          <button type="button" className="flex min-h-[48px] w-full items-center justify-between px-4 text-sm text-zinc-700" aria-expanded={morePricing} onClick={() => setMorePricing((x) => !x)}>
+            {tp("variantEditView.morePricingV2")}
+            <ChevronRight className={`h-4 w-4 text-zinc-400 transition-transform ${morePricing ? "rotate-90" : ""}`} />
+          </button>
+        ) : (
+          <Eyebrow>{tp("common.pricing")}</Eyebrow>
+        )}
+        <div className={v2 ? (morePricing ? "px-4 pb-4 pt-1" : "hidden") : "mt-2"}>
           <BasicsStep
             t={t}
             onUpdate={onUpdate}
@@ -587,4 +638,15 @@ function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
       <Plus className="h-4 w-4" /> {label}
     </button>
   );
+}
+
+/** Currency symbol for a code ("EUR" -> "€"); falls back to the code. */
+function currencySymbolV2(code: string): string {
+  try {
+    const part = new Intl.NumberFormat("en", { style: "currency", currency: code || "EUR" })
+      .formatToParts(0).find((x) => x.type === "currency");
+    return part?.value ?? code;
+  } catch {
+    return code;
+  }
 }
