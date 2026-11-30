@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Plus, X } from "lucide-react";
+import { Copy, Package, Plus, Trash2, X } from "lucide-react";
+import { ModalShell as SharedModalShell, useV2Window } from "@cobuntu/management-ui-shared";
 import {
   DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors,
   type DragEndEvent,
@@ -1249,22 +1250,53 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
   // server enforces exactly that, at listing time, where it can see the rate.
   // A 0%-commission community carrying paid member listings is legitimate.
 
+  // The v2 creation wizard's variant editor is the "Edit ticket" board for
+  // products: the shared Playful shell supplies the badge, title and footer.
+  const v2 = useV2Window();
+  const v2Edit = v2 && !!activeDraft && !activeStep && !productFormView;
+  const deleteActive = () => {
+    if (!activeDraft) return;
+    if (isTierLocked(activeDraft)) { showToast(tp("priceEditModal.refundAllSalesBeforeDeleting")); return; }
+    const idx = activeIdx();
+    if (idx != null) { removeTier(idx); setActiveTier(null); }
+  };
+  const v2Footer = (
+    <div className="flex items-center gap-1">
+      {activeDraft?.id && (
+        <button type="button" className="cw2-gbtn" onClick={() => { const idx = activeIdx(); if (idx != null) void duplicateTier(idx); }}>
+          <Copy size={16} />{tp("priceEditModal.v2Duplicate")}
+        </button>
+      )}
+      {visible.length > 1 && (
+        <button type="button" className="cw2-gbtn" data-danger="" onClick={deleteActive}><Trash2 size={16} />{tp("common.delete")}</button>
+      )}
+      <span className="flex-1" />
+      <button type="button" className="cw2-pribtn" onClick={save} disabled={saving || loading || memberPricingPending}>
+        {saving ? tp("common.saving") : tp("common.save")}
+      </button>
+    </div>
+  );
+  const Shell = v2Edit ? SharedModalShell : ModalShell;
+  const shellProps = v2Edit
+    ? { title: tp("priceEditModal.v2EditVariant"), subtitle: tp("priceEditModal.v2EditVariantSub"), icon: <Package size={26} />, footer: v2Footer, maxHeight: "90vh" }
+    : {};
+
   return (
-    <ModalShell onClose={onClose} width="w-[600px]">
+    <Shell onClose={onClose} width="w-[600px]" {...shellProps}>
       <MemberPricingScopeContext.Provider value={memberPricingScope}>
       <FooterSlotContext.Provider value={footerSlot}>
       <div className="relative flex flex-col max-h-[78vh]">
       {/* Circular close — muted bg, top-right of the modal. */}
-      <button
+      {!v2Edit && <button
         type="button"
         onClick={onClose}
         aria-label={tp("common.close")}
         className="absolute -top-1 -right-1 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-zinc-100 text-zinc-500 hover:bg-zinc-200 transition-colors cursor-pointer"
       >
         <X className="h-[18px] w-[18px]" />
-      </button>
+      </button>}
       {/* ─── Header ─── ONE breadcrumb + ONE title + ONE subtitle. */}
-      <div className="shrink-0 mb-4 pr-9">
+      {!v2Edit && <div className="shrink-0 mb-4 pr-9">
         {crumbs.length > 0 && (
           <nav className="flex items-center flex-wrap gap-1 mb-1.5 text-[12px]" aria-label={tp("priceEditModal.breadcrumb")}>
             {crumbs.map((c, i) => (
@@ -1285,7 +1317,7 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
         {subtitle && (
           <p className="text-[12px] text-zinc-500 mt-0.5">{subtitle}</p>
         )}
-      </div>
+      </div>}
 
       {/* Body — the sole flexible region; scrolls when a level's content
           is taller than the fixed column. */}
@@ -1480,7 +1512,7 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
           {saveError}
         </div>
       )}
-      {productFormView || (activeDraft && activeStep) ? (
+      {v2Edit ? null : productFormView || (activeDraft && activeStep) ? (
         // Drill-in sub-step footer: Back returns to the variant editor (not the
         // list / close). Save still commits the whole tier — the sub-step edits
         // the same draft. The footer slot stays so FormStep's "+ Question"
@@ -1576,6 +1608,6 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
       </div>
       </FooterSlotContext.Provider>
       </MemberPricingScopeContext.Provider>
-    </ModalShell>
+    </Shell>
   );
 }

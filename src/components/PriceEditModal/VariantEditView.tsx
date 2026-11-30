@@ -162,23 +162,23 @@ export function VariantEditView({
       {v2 ? (
         /* The Playful "Opening a ticket" card, for a variant: name and
            description on the left, torn off from the price on the right. */
-        <div className="relative flex min-h-[118px] rounded-[18px] bg-white shadow-sm" data-testid="variant-card-v2">
+        <div className="cw2-ticketcard cw2-wrise" data-testid="variant-card-v2">
           <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 px-[22px] py-[18px]">
             <label htmlFor="variant-v2-name" className="text-[11px] font-semibold uppercase tracking-[.08em] text-[#8a6a52]">{tp("variantEditView.variantNameV2")}</label>
             <input
               id="variant-v2-name" value={t.name} maxLength={TIER_NAME_MAX}
               onChange={(e) => onUpdate({ name: e.target.value })}
               placeholder={tp("variantEditView.eGBlueMOr")}
-              className="!border-0 !bg-transparent !shadow-none !rounded-none !h-auto !min-h-0 !ring-0 !px-0 p-0 text-[21px] font-semibold text-zinc-900 outline-none"
+              className="cw2-bare p-0 text-[21px] font-semibold text-zinc-900 outline-none"
             />
             <input
               aria-label={tp("variantEditView.descriptionMarkdownOptional")} value={t.description} maxLength={TIER_DESCRIPTION_MAX}
               onChange={(e) => onUpdate({ description: e.target.value })}
               placeholder={tp("variantEditView.descriptionPlaceholderV2")}
-              className="!border-0 !bg-transparent !shadow-none !rounded-none !h-auto !min-h-0 !ring-0 !px-0 p-0 text-[13px] text-zinc-900 outline-none"
+              className="cw2-bare p-0 text-[13px] text-zinc-900 outline-none"
             />
           </div>
-          <span aria-hidden className="relative my-3.5 w-0 border-l-2 border-dashed border-[#e7e2dc]" />
+          <span aria-hidden className="cw2-tear" />
           <div className="flex w-[150px] flex-none flex-col items-center justify-center gap-0.5 p-[18px]">
             <label htmlFor="variant-v2-price" className="text-[11px] font-semibold uppercase tracking-[.08em] text-[#8a6a52]">{tp("variantEditView.priceV2")}</label>
             {t.priceMode === "pwyw" ? (
@@ -189,7 +189,7 @@ export function VariantEditView({
                 <input
                   id="variant-v2-price" value={t.price} inputMode="decimal" placeholder="0" disabled={locked}
                   onChange={(e) => onUpdate({ price: e.target.value.replace(/[^0-9.,]/g, "") })}
-                  className="!border-0 !bg-transparent !shadow-none !rounded-none !h-auto !min-h-0 !ring-0 !px-0 w-[58px] p-0 text-[30px] font-bold text-zinc-900 outline-none"
+                  className="cw2-bare w-[58px] p-0 text-[30px] font-bold text-zinc-900 outline-none"
                 />
               </span>
             )}
@@ -305,16 +305,16 @@ export function VariantEditView({
       </div>
 
       {/* 5 + 6 · Pricing + Billing mode — the existing pricing surface. */}
-      <div className={v2 ? "cw2-morepricing rounded-xl bg-white" : undefined}>
+      <div className={v2 ? "cw2-morepricing" : undefined}>
         {v2 ? (
-          <button type="button" className="flex min-h-[48px] w-full items-center justify-between px-4 text-sm text-zinc-700" aria-expanded={morePricing} onClick={() => setMorePricing((x) => !x)}>
-            {tp("variantEditView.morePricingV2")}
+          <button type="button" className="cw2-tile" aria-expanded={morePricing} onClick={() => setMorePricing((x) => !x)}>
+            <span className="cw2-tt"><b>{tp("variantEditView.morePricingV2")}</b></span>
             <ChevronRight className={`h-4 w-4 text-zinc-400 transition-transform ${morePricing ? "rotate-90" : ""}`} />
           </button>
         ) : (
           <Eyebrow>{tp("common.pricing")}</Eyebrow>
         )}
-        <div className={v2 ? (morePricing ? "px-4 pb-4 pt-1" : "hidden") : "mt-2"}>
+        <div className={v2 ? (morePricing ? "mt-3 rounded-2xl bg-[#fff] p-4" : "hidden") : "mt-2"}>
           <BasicsStep
             t={t}
             onUpdate={onUpdate}

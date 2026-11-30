@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Users } from "lucide-react";
-import { ModalShell } from "../ui/modal-shell";
+import { ModalShell as SharedModalShell } from "@cobuntu/management-ui-shared";
 import { useProductT } from "../i18n/productCopy";
 import { SharedStockCard } from "./PriceEditModal/SharedStockCard";
 
@@ -26,32 +26,20 @@ export function StockWindow({
   const tp = useProductT("marketplaceUi.productUi");
   const [draft, setDraft] = React.useState(value);
   return (
-    <ModalShell onClose={onClose} width="w-full sm:w-[520px]">
-      <div className="px-5 pb-1 pt-6">
-        <span className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-zinc-100 text-zinc-700" aria-hidden>
-          <Users size={22} strokeWidth={1.75} />
-        </span>
-        <h3 className="mt-4 text-[22px] font-bold tracking-tight text-zinc-900">
-          {tp(isCourse ? "productForm.placesRowTitle" : "productForm.stockRowTitle")}
-        </h3>
-        <p className="mt-1.5 text-[14px] leading-relaxed text-zinc-600">
-          {tp(isCourse ? "sharedStock.helpSeats" : "sharedStock.helpUnits")}
-        </p>
-        <div className="mt-5">
-          <SharedStockCard value={draft} onChange={setDraft} taken={taken} isCourse={isCourse} variantCapacities={variantCapacities} />
+    <SharedModalShell
+      onClose={onClose} width="w-full sm:w-[520px]" maxHeight="90vh" icon={<Users />}
+      title={tp(isCourse ? "productForm.placesRowTitle" : "productForm.stockRowTitle")}
+      subtitle={tp(isCourse ? "sharedStock.helpSeats" : "sharedStock.helpUnits")}
+      footer={
+        <div className="flex items-center gap-3">
+          <span className="flex-1 text-xs text-zinc-500">{tp("productForm.stockWindowFoot")}</span>
+          <button type="button" onClick={() => onSave(draft)} className="cw2-pribtn">{tp("productForm.save")}</button>
         </div>
+      }
+    >
+      <div className="cw2-wrise">
+        <SharedStockCard value={draft} onChange={setDraft} taken={taken} isCourse={isCourse} variantCapacities={variantCapacities} />
       </div>
-      <div className="mt-6 flex items-center justify-between gap-3 border-t border-zinc-200/70 px-5 py-4">
-        <span className="text-[12px] text-zinc-500">{tp("productForm.stockWindowFoot")}</span>
-        <button
-          type="button"
-          onClick={() => onSave(draft)}
-          className="rounded-[10px] px-6 py-2.5 text-[15px] font-semibold"
-          style={{ background: "var(--primary-btn-bg, var(--brand-color, #cc8450))", color: "var(--brand-contrast, #fff)" }}
-        >
-          {tp("productForm.save")}
-        </button>
-      </div>
-    </ModalShell>
+    </SharedModalShell>
   );
 }
