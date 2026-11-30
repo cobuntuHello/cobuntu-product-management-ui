@@ -6,6 +6,7 @@ import { X } from "lucide-react";
 import { cn } from "./utils";
 
 import { getProductT } from "../i18n/productCopy";
+import { useV2Window } from "@cobuntu/management-ui-shared";
 const Dialog = DialogPrimitive.Root;
 const DialogTrigger = DialogPrimitive.Trigger;
 const DialogPortal = DialogPrimitive.Portal;
@@ -26,13 +27,17 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 const DialogContent = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { hideClose?: boolean }
->(({ className, children, hideClose, style, ...props }, ref) => (
+>(({ className, children, hideClose, style, ...props }, ref) => {
+  // Inside a v2 create wizard every window takes the playful look.
+  const v2 = useV2Window();
+  return (
   <DialogPortal>
     <DialogOverlay />
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
         "fixed left-[50%] top-[50%] z-[130] grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border p-6 shadow-lg rounded-xl",
+        v2 && "cw2-window",
         className
       )}
       // Theme-aware: community-app sets --bg-color/--text-color per community; the
@@ -56,7 +61,8 @@ const DialogContent = React.forwardRef<
       )}
     </DialogPrimitive.Content>
   </DialogPortal>
-));
+  );
+});
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
 const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (

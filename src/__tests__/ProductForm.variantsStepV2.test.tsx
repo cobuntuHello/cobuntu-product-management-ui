@@ -55,7 +55,7 @@ describe("Variants & sign-up step", () => {
     render();
     const stock = await screen.findByTestId("shared-stock-row");
     expect(stock.textContent).toContain("Stock");
-    expect(stock.textContent).toContain("New");
+    expect(stock.textContent).not.toContain("New");
     expect(stock.textContent).toContain("100 in total");
     expect(screen.getByTestId("product-form-row").textContent).toContain("Product form");
     expect(screen.getByTestId("approval-row").textContent).toContain("Require approval");
@@ -77,12 +77,12 @@ describe("Variants & sign-up step", () => {
     expect(stock.textContent).toContain("Off. Each variant stops at its own limit.");
   });
 
-  it("Require approval is a switch that flips", async () => {
+  it("Require approval is one switch: pressing anywhere on the row flips it", async () => {
     render();
-    const sw = within(await screen.findByTestId("approval-row")).getByRole("switch");
+    const sw = await screen.findByRole("switch", { name: "Require approval" });
     expect(sw.getAttribute("aria-checked")).toBe("false");
-    fireEvent.click(sw);
-    await waitFor(() => expect(within(screen.getByTestId("approval-row")).getByRole("switch").getAttribute("aria-checked")).toBe("true"));
+    fireEvent.click(within(sw).getByText("Require approval"));
+    await waitFor(() => expect(screen.getByRole("switch", { name: "Require approval" }).getAttribute("aria-checked")).toBe("true"));
   });
 
   it("holds what buyers get and Donations under 'Optional'", async () => {

@@ -55,7 +55,7 @@ import {
   PenLine, Wallet, Gift, CreditCard, AlertCircle, ListChecks, BadgePercent, CircleCheck, Users,
 } from "lucide-react";
 import { ValueLinesModal, sumValueLines, formatMoney, useSharedT, type ValueLine, AccessSummaryCard } from "@cobuntu/management-ui-shared";
-import { NewChip, SectionLabel, V2AddButton, V2Row, V2TicketRow, V2ToggleRow, WizardMotionStyles } from "@cobuntu/management-ui-shared";
+import { SectionLabel, V2AddButton, V2Row, V2TicketRow, V2ToggleRow, V2WindowProvider, WizardMotionStyles } from "@cobuntu/management-ui-shared";
 import { StockWindow } from "./StockWindow";
 import { stockOutcome } from "./PriceEditModal/SharedStockCard";
 import { memberPricingSummary, variantTakesMemberPricing } from "./memberPricesRow";
@@ -516,7 +516,21 @@ export interface ProductFormProps {
 
 // ─── Component ─────────────────────────────────────────────────
 
-export function ProductForm({ communityTag, initialData, onChange, showErrors, showTiers, hideVisibility, hideApproval, hideRepeatPurchase, categories, membershipTiers = [], initialViewTierIds, initialBuyTierIds, productType = "DIGITAL", showLinkDeliverables = true, page = "all", showMemberPricing = false, memberPricingScope, memberPricesStep = false, labels, stripeStatusOverride, ownership = "community" }: ProductFormProps) {
+/**
+ * The form, with every dialog opened from it taking the playful window look when
+ * it is one of the wizard's slices (V2WindowProvider crosses portals). On the
+ * single-page form and in the manage drawer it is off.
+ */
+export function ProductForm(props: ProductFormProps) {
+  const inWizard = props.page === "details" || props.page === "tickets" || props.page === "access";
+  return (
+    <V2WindowProvider on={inWizard}>
+      <ProductFormInner {...props} />
+    </V2WindowProvider>
+  );
+}
+
+function ProductFormInner({ communityTag, initialData, onChange, showErrors, showTiers, hideVisibility, hideApproval, hideRepeatPurchase, categories, membershipTiers = [], initialViewTierIds, initialBuyTierIds, productType = "DIGITAL", showLinkDeliverables = true, page = "all", showMemberPricing = false, memberPricingScope, memberPricesStep = false, labels, stripeStatusOverride, ownership = "community" }: ProductFormProps) {
   const tp = useProductT("marketplaceUi.productUi");
   /* Merged once rather than at each use, so a partial override cannot leave
    * one string reading "course" beside another still reading "product". */
@@ -1400,7 +1414,6 @@ export function ProductForm({ communityTag, initialData, onChange, showErrors, s
                 icon={<Users size={19} strokeWidth={1.9} />}
                 tint="indigo"
                 title={tp(isCourse ? "productForm.placesRowTitle" : "productForm.stockRowTitle")}
-                tag={<NewChip>{tp("productForm.newChip")}</NewChip>}
                 sub={stockSub}
                 value={hasStock ? tp(isCourse ? "productForm.placesCount" : "productForm.stockInTotal", { count: stockNum as number }) : undefined}
                 onClick={() => setIsStockOpen(true)}
@@ -1410,7 +1423,6 @@ export function ProductForm({ communityTag, initialData, onChange, showErrors, s
                 icon={<ClipboardList size={19} strokeWidth={1.9} />}
                 tint="indigo"
                 title={formTitle}
-                tag={<NewChip>{tp("productForm.newChip")}</NewChip>}
                 sub={`${asks || tp("sharedForm.rowEmpty")}${own.length > 0 ? ` · ${tp("sharedForm.rowOwn", { tickets: own.join(", "), count: own.length })}` : ""}`}
                 onClick={() => { setEditTierLocalId(undefined); setProductFormOpen(true); setShowTierModal(true); }}
                 testId="product-form-row"
