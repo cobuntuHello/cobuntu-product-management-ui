@@ -1164,6 +1164,11 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
         "Weight": "Weight"
       },
       "variantEditView": {
+        "variantNameV2": "Variant",
+        "priceV2": "Price",
+        "anyAmountV2": "Any amount",
+        "morePricingV2": "More pricing options",
+        "descriptionPlaceholderV2": "Add what's included (optional)",
         "addAttribute": "Add attribute",
         "anythingHostedElsewhereTheBuyer": "Anything hosted elsewhere the buyer should reach, like a Notion doc, a video, or a Drive folder. Handed over as-is after purchase; accesses aren't tracked or limited.",
         "attribute": "Attribute…",
