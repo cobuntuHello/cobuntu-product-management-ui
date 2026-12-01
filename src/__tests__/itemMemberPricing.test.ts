@@ -15,6 +15,10 @@ import {
   loadItemMemberPricing,
   tierMemberPricingSource,
   inheritedFreeMemberships,
+  inheritedAmountOffCheck,
+  inheritedOverPriceErrors,
+  firstInheritedOverPriceError,
+  itemMemberPricesNotListedCopy,
   ownDraftRows,
   ownRowErrors,
   ownRowPatch,
@@ -170,14 +174,40 @@ describe("an inherited amount off that makes a variant free", () => {
     { segmentId: "seg-creators", mode: "FLAT_OFF", value: 1000 },
   ];
 
-  it("names each membership whose amount off is at least the variant's price, in the community's order", () => {
+  it("EQUAL to the price is a warning: names each membership it makes the variant free for, in the community's order", () => {
     expect(inheritedFreeMemberships(FLAT, SEGMENTS, tier({ price: "30" }))).toEqual(["Pathseekers Coach"]);
-    expect(inheritedFreeMemberships(FLAT, SEGMENTS, tier({ price: "10" }))).toEqual(["Creators membership", "Pathseekers Coach"]);
     expect(inheritedFreeMemberships(FLAT, SEGMENTS, tier({ price: "40" }))).toEqual([]);
+    expect(inheritedOverPriceErrors(FLAT, SEGMENTS, tier({ price: "30" }))).toEqual([]);
+  });
+
+  it("MORE than the price is an error naming the membership, the amount, the variant and its price (the backend refuses it)", () => {
+    const t = tier({ name: "Standard", price: "10" });
+    // €10 off a €10 variant: free (warning). €30 off it: more than it costs (error).
+    expect(inheritedAmountOffCheck(FLAT, SEGMENTS, t)).toEqual({
+      free: ["Creators membership"],
+      errors: ["Pathseekers Coach gets €30 off, more than Standard costs (€10). Lower the amount off or give this variant its own member prices."],
+      rowErrors: ["Pathseekers Coach gets €30 off, more than this variant costs"],
+    });
+    expect(inheritedFreeMemberships(FLAT, SEGMENTS, t)).toEqual(["Creators membership"]);
   });
 
   it("a variant added or re-priced later is checked against the same prices", () => {
-    expect(inheritedFreeMemberships(FLAT, SEGMENTS, tier({ name: "Early bird", price: "25" }))).toEqual(["Pathseekers Coach"]);
+    expect(inheritedOverPriceErrors(FLAT, SEGMENTS, tier({ name: "Early bird", price: "25" }))).toEqual([
+      "Pathseekers Coach gets €30 off, more than Early bird costs (€25). Lower the amount off or give this variant its own member prices.",
+    ]);
+  });
+
+  it("firstInheritedOverPriceError finds the first live, named variant it applies to", () => {
+    const tiers = [
+      tier({ name: "Dear", price: "50" }),
+      tier({ name: "Gone", price: "5", deleted: true }),
+      tier({ name: "Own", price: "5", memberPricingSource: "OWN" }),
+      tier({ name: "Cheap", price: "20", localId: "cheap" }),
+    ];
+    const hit = firstInheritedOverPriceError(tiers, FLAT, SEGMENTS);
+    expect(hit?.tier.name).toBe("Cheap");
+    expect(hit?.message).toMatch(/^Pathseekers Coach gets €30 off, more than Cheap costs \(€20\)\./);
+    expect(firstInheritedOverPriceError([tier({ price: "30" })], FLAT, SEGMENTS)).toBeNull();
   });
 
   it("only an inherited amount off counts: OWN prices, FREE, 100% off and free or unpriced variants do not", () => {
@@ -226,6 +256,19 @@ describe("a variant's own prices in the shared list", () => {
     expect(ownRowsFirstError(ok, vip)).toBeNull();
   });
 
+  it("Save judges EDITED rows only: a variant re-priced below a saved amount off shows the error on that row, but does not block", () => {
+    const rows = buildRowsFromOverrides(SEGS, [{ id: "o1", segmentId: "seg-creators", mode: "FLAT_OFF", value: 5000 }], "EUR");
+    const cheaper = { ...vip, price: "40" }; // €50 off, the variant now €40
+    expect(ownRowErrors(rows, cheaper)[0]).toBe("VIP is €40, so the discount can go up to €40.");
+    expect(ownRowsFirstError(rows, cheaper)).toBeNull();
+    // Editing that row makes it count.
+    const edited = rows.map((r, i) => (i === 0 ? { ...r, value: "45" } : r));
+    expect(ownRowsFirstError(edited, cheaper)).toBe("VIP is €40, so the discount can go up to €40.");
+    // A row switched on with nothing typed is not a price yet.
+    const blank = rows.map((r, i) => (i === 1 ? { ...r, enabled: true, mode: "PERCENT_OFF" as const, value: "" } : r));
+    expect(ownRowsFirstError(blank, cheaper)).toBe("Enter a discount above 0.");
+  });
+
   it("a percent saves rounded, as the result line showed it", () => {
     const [row] = buildRowsFromOverrides(SEGS, [], "EUR");
     expect(buildUpsertBody({ ...row, enabled: true, mode: "PERCENT_OFF", value: "12.5" }, "EUR", false).value).toBe(13);
@@ -246,6 +289,18 @@ describe("the 'member prices not saved' notice for a host that just created the 
     expect(await trySaveItemMemberPricing(e(f), [], [{ segmentId: "s", mode: "PERCENT_OFF", value: 10 }]))
       .toEqual({ saved: false, error: "Nope" });
     expect(itemMemberPricesNotSavedMessage()).toBe("It was created, but its member prices did not save. Set them again on its Pricing tab.");
+  });
+});
+
+describe("the 'not listed yet' notice for a member's own product or course", () => {
+  it("says the prices only apply once it is listed, with the product's or the course's word", () => {
+    expect(itemMemberPricesNotListedCopy("product")).toEqual({
+      title: "Member prices not saved yet",
+      body: "Member prices only apply once your product is listed in a community. Send the listing request and set them again on its Pricing tab.",
+    });
+    expect(itemMemberPricesNotListedCopy("course").body).toBe(
+      "Member prices only apply once your course is listed in a community. Send the listing request and set them again on its Pricing tab.",
+    );
   });
 });
 

@@ -18,10 +18,11 @@ import type { MemberPricingScope } from "../../components/MemberPricingSection";
 import type { CommunitySegment } from "../../components/PriceEditModal/member-pricing";
 import { ItemMemberPricesModal, type ItemPricesTier } from "../../components/ItemMemberPricesModal";
 import {
-  inheritedFreeMemberships,
+  inheritedAmountOffCheck,
   itemMemberPricingSummary,
   loadItemMemberPricing,
   saveItemMemberPricing,
+  type InheritedAmountOffCheck,
   type ItemMemberPrice,
 } from "../../components/itemMemberPricing";
 
@@ -268,11 +269,15 @@ export function PricingView({
     };
   });
   const anyPaid = pricedTiers.some((t) => parseFloat(t.price) > 0);
-  // "Creators membership would get this variant free": the product's amount
-  // off is at least this variant's price (added or re-priced after it was set).
-  const freeWarnings = (tierId: string): string[] => {
+  // The product's amount off against this variant's price (added or re-priced
+  // after it was set): exactly the price makes it free for those members (a
+  // warning); more than the price is an error the backend refuses, and the
+  // variant editor's Save refuses it until it is fixed.
+  const amountOff = (tierId: string): InheritedAmountOffCheck => {
     const pt = pricedTiers.find((x) => x.key === tierId);
-    return memberPricesOn && segments.length > 0 && pt ? inheritedFreeMemberships(itemPrices, segments, pt, tp) : [];
+    return memberPricesOn && segments.length > 0 && pt
+      ? inheritedAmountOffCheck(itemPrices, segments, pt, tp)
+      : { free: [], errors: [], rowErrors: [] };
   };
   const itemSummary = itemMemberPricingSummary(itemPrices, segments, currency, tp);
   const saveItemPrices = async (next: ItemMemberPrice[]) => {
@@ -332,7 +337,10 @@ export function PricingView({
                           && t?.memberPricingSource === "OWN"
                           ? ` · ${tp("itemMemberPrices.ownRowSub")}` : ""}
                       </p>
-                      {freeWarnings(t.id).map((name) => (
+                      {amountOff(t.id).rowErrors.map((line) => (
+                        <MemberPriceError key={line} row testId="pricing-variant-over-price-error">{line}</MemberPriceError>
+                      ))}
+                      {amountOff(t.id).free.map((name) => (
                         <MemberPriceError key={name} row testId="pricing-variant-free-warning">
                           {tp("itemMemberPrices.wouldBeFreeRow", { name })}
                         </MemberPriceError>

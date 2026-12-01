@@ -125,10 +125,17 @@ export interface VariantEditViewProps {
     /** The community's memberships, for the OWN list's names and free/paid line. */
     segments?: CommunitySegment[];
     /**
-     * Memberships the product's amount off makes this variant free for (see
-     * inheritedFreeMemberships); each gets the board's error line.
+     * Memberships the product's amount off makes this variant free for (an
+     * amount off exactly its price, see inheritedAmountOffCheck): a warning,
+     * in the board's error line.
      */
     freeWarnings?: string[];
+    /**
+     * The product's amounts off that are MORE than this variant costs, as full
+     * lines ("VIPs gets €50 off, more than Standard costs (€40). ..."). An
+     * error: Save refuses while there is one, as the backend does.
+     */
+    overPriceErrors?: string[];
   } | null;
 }
 
@@ -465,8 +472,12 @@ export function VariantEditView({
                 draftMode={draftMode}
               />
             )}
-            {/* An inherited amount off as large as this variant's price makes it
-                free for those members; say so where it can be fixed. */}
+            {/* An inherited amount off above this variant's price is an error
+                (Save refuses it); one exactly its price makes it free for those
+                members, a warning. Both said where they can be fixed. */}
+            {memberPrices.source === "ITEM" && (memberPrices.overPriceErrors ?? []).map((line) => (
+              <MemberPriceError key={line} testId="variant-over-price-error">{line}</MemberPriceError>
+            ))}
             {memberPrices.source === "ITEM" && (memberPrices.freeWarnings ?? []).map((name) => (
               <MemberPriceError key={name} testId="variant-free-warning">
                 {tp("itemMemberPrices.wouldBeFree", { name })}

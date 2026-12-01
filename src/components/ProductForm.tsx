@@ -62,7 +62,7 @@ import { stockOutcome } from "./PriceEditModal/SharedStockCard";
 import { variantTakesMemberPricing } from "./memberPricesRow";
 import type { CommunitySegment } from "./PriceEditModal/member-pricing";
 import { ItemMemberPricesModal } from "./ItemMemberPricesModal";
-import { inheritedFreeMemberships, itemMemberPricingSummary, tierMemberPricingSource, type ItemMemberPrice } from "./itemMemberPricing";
+import { firstInheritedOverPriceError, inheritedAmountOffCheck, itemMemberPricingSummary, tierMemberPricingSource, type ItemMemberPrice } from "./itemMemberPricing";
 import { MemberPriceError } from "./MemberPriceList";
 
 import { useProductT, getProductT } from "../i18n/productCopy";
@@ -926,8 +926,19 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
     () => (Array.isArray(initialData?.itemMemberPricing) ? initialData!.itemMemberPricing! : []),
   );
   const [isItemPricesOpen, setIsItemPricesOpen] = useState(false);
-  // The old step's error. Nothing produces one now (see ProductFormData).
-  const memberPricingError: string | null = null;
+  /*
+   * The product's amount off above a variant that inherits it (T-448): the
+   * backend refuses it, so the wizard does not move on. Emitted as
+   * memberPricingError, which the hosts' Next and final commit already refuse
+   * on and show; the variant's row says it too. An amount off EQUAL to the
+   * price is allowed (a warning, freeWarningLines).
+   */
+  const memberPricingError: string | null = showMemberPricing && pricingSegments.length > 0
+    ? firstInheritedOverPriceError(
+      tiers.filter((t) => !t.deleted && variantTakesMemberPricing(t)),
+      itemMemberPricing, pricingSegments, tp,
+    )?.message ?? null
+    : null;
 
   /**
    * A tier being added but not yet committed.
@@ -1119,16 +1130,24 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
       : null;
   const openItemPrices = () => { if (memberPricesRowEnabled) setIsItemPricesOpen(true); };
   /*
-   * "Creators membership would get this variant free": the product's amount
-   * off is at least this variant's price (a variant added or re-priced after
-   * the prices were set). Shown on the variant's row and in its editor.
+   * The product's amount off against a variant's price (a variant added or
+   * re-priced after the prices were set), on the variant's row and in its
+   * editor: more than the price is an error ("VIPs gets €50 off, more than
+   * this variant costs", and Next refuses, see memberPricingError); exactly
+   * the price is a warning ("VIPs would get this variant free").
    */
-  const freeWarningLines = (t: DraftTier) =>
-    showMemberPricesRow && variantTakesMemberPricing(t)
-      ? inheritedFreeMemberships(itemMemberPricing, pricingSegments, t, tp).map((name) => (
+  const freeWarningLines = (t: DraftTier) => {
+    if (!showMemberPricesRow || !variantTakesMemberPricing(t)) return [];
+    const check = inheritedAmountOffCheck(itemMemberPricing, pricingSegments, t, tp);
+    return [
+      ...check.rowErrors.map((line) => (
+        <MemberPriceError key={`over-${line}`} row testId="variant-row-over-price-error">{line}</MemberPriceError>
+      )),
+      ...check.free.map((name) => (
         <MemberPriceError key={name} row testId="variant-row-free-warning">{tp("itemMemberPrices.wouldBeFreeRow", { name })}</MemberPriceError>
-      ))
-      : [];
+      )),
+    ];
+  };
 
   /*
    * Name length. The counter stays hidden until the last fifth of the budget,

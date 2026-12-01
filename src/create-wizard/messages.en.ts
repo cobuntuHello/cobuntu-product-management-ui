@@ -721,7 +721,16 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
         "freeShort": "Free",
         "wouldBeFree": "{name} would get this variant free. Lower the amount off or give this variant its own member prices.",
         "wouldBeFreeRow": "{name} would get this variant free",
-        "notSaved": "It was created, but its member prices did not save. Set them again on its Pricing tab."
+        "notSaved": "It was created, but its member prices did not save. Set them again on its Pricing tab.",
+        "overPrice": "{name} gets {amount} off, more than {variant} costs ({price}). Lower the amount off or give this variant its own member prices.",
+        "overPriceRow": "{name} gets {amount} off, more than this variant costs",
+        "notListedTitle": "Member prices not saved yet",
+        "notListedBodyProduct": "Member prices only apply once your product is listed in a community. Send the listing request and set them again on its Pricing tab.",
+        "notListedBodyCourse": "Member prices only apply once your course is listed in a community. Send the listing request and set them again on its Pricing tab.",
+        "renewalScopeLabel": "Which payments get the member price",
+        "everyRenewal": "Every renewal",
+        "firstInvoiceOnly": "First invoice only",
+        "priorityLabel": "Priority"
       },
       "memberPrices": {
         "aTier": "A tier",

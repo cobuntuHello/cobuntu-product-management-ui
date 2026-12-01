@@ -17,7 +17,7 @@
  * saveItemMemberPricing at the bottom.
  */
 import type { DraftTier } from "./PriceEditModal/types";
-import type { CommunitySegment, MemberPricingMode, MemberPricingRow, MemberPricingUpsert } from "./PriceEditModal/member-pricing";
+import { rowIsDirty, type CommunitySegment, type MemberPricingMode, type MemberPricingRow, type MemberPricingUpsert } from "./PriceEditModal/member-pricing";
 import { getSymbol, toDisplay, toSmallestUnit, tierMemberPricingSource, type MemberPricingSource } from "./PriceEditModal/helpers";
 import { getProductT, type ProductT } from "../i18n/productCopy";
 
@@ -80,26 +80,103 @@ export function applyMemberPrice(priceMinor: number, row: Pick<MemberPricingUpse
 }
 
 /**
- * The memberships an inherited "amount off" makes this variant free for, by
- * name: the variant takes the whole item's prices (ITEM), charges a known
- * amount, and a FLAT_OFF row takes off at least that much. The whole-item
- * window caps an amount off at the cheapest inheriting variant when it saves,
- * but a variant added or re-priced later can still fall under it, and
- * checkout then charges members nothing, silently. FREE and 100% off are
- * deliberate and are not reported.
+ * How the whole item's "amount off" rows sit on ONE variant that inherits them
+ * (source ITEM, a known price). The backend refuses an item FLAT_OFF GREATER
+ * than the cheapest inheriting paid variant (an equal one is allowed), and the
+ * editors agree with it:
+ *
+ *   - `errors`: an amount off ABOVE the variant's price. Blocks moving on in
+ *     the create wizard and saving in the variant editor, with the full line
+ *     naming the membership, the amount, the variant and its price.
+ *   - `free`: an amount off EXACTLY the price. Allowed, but members then pay
+ *     nothing, which the editors say as a warning ("would get this variant
+ *     free").
+ *
+ * The whole-item window caps an amount off at the cheapest inheriting variant
+ * when it saves, but a variant added or re-priced later can still fall under
+ * it, and checkout would then charge members nothing, silently. FREE and 100%
+ * off are deliberate and are not reported.
+ */
+export interface InheritedAmountOffCheck {
+  /** Membership names the amount off makes this variant free for (a warning). */
+  free: string[];
+  /** One error line per amount off above the variant's price (editor, Save, Next). */
+  errors: string[];
+  /** The same errors, short, for a variant's row in a list ("VIPs gets €50 off, more than this variant costs"). */
+  rowErrors: string[];
+}
+
+export function inheritedAmountOffCheck(
+  rows: ItemMemberPrice[],
+  segments: Pick<CommunitySegment, "id" | "name">[],
+  t: Pick<DraftTier, "price" | "currency" | "memberPricingSource" | "draftMemberPricing"> & { name?: string },
+  tp: ProductT = getProductT("marketplaceUi.productUi"),
+): InheritedAmountOffCheck {
+  const out: InheritedAmountOffCheck = { free: [], errors: [], rowErrors: [] };
+  if (tierMemberPricingSource(t) !== "ITEM") return out;
+  const price = tierPriceMinor(t);
+  if (price == null) return out;
+  const currency = t.currency || "EUR";
+  const variant = (t.name ?? "").trim() || tp("productForm.unnamedVariant");
+  for (const r of orderBySegments(rows.filter((x) => !!x?.segmentId), segments)) {
+    if (r.mode !== "FLAT_OFF") continue;
+    const off = Number(r.value ?? 0);
+    const name = segmentName(segments, r.segmentId, tp);
+    if (off === price) out.free.push(name);
+    else if (off > price) {
+      const amount = shortMoney(off, currency);
+      out.errors.push(tp("itemMemberPrices.overPrice", { name, amount, variant, price: shortMoney(price, currency) }));
+      out.rowErrors.push(tp("itemMemberPrices.overPriceRow", { name, amount }));
+    }
+  }
+  return out;
+}
+
+/**
+ * The memberships an inherited amount off makes this variant free for: an
+ * amount off EXACTLY its price (a warning). One that is more than the price is
+ * an error instead, see inheritedOverPriceErrors.
  */
 export function inheritedFreeMemberships(
   rows: ItemMemberPrice[],
   segments: Pick<CommunitySegment, "id" | "name">[],
-  t: Pick<DraftTier, "price" | "currency" | "memberPricingSource" | "draftMemberPricing">,
+  t: Pick<DraftTier, "price" | "currency" | "memberPricingSource" | "draftMemberPricing"> & { name?: string },
   tp: ProductT = getProductT("marketplaceUi.productUi"),
 ): string[] {
-  if (tierMemberPricingSource(t) !== "ITEM") return [];
-  const price = tierPriceMinor(t);
-  if (price == null) return [];
-  return orderBySegments(rows.filter((r) => !!r?.segmentId), segments)
-    .filter((r) => r.mode === "FLAT_OFF" && Number(r.value ?? 0) >= price)
-    .map((r) => segmentName(segments, r.segmentId, tp));
+  return inheritedAmountOffCheck(rows, segments, t, tp).free;
+}
+
+/**
+ * "Creators membership gets €50 off, more than Standard costs (€40). Lower the
+ * amount off or give this variant its own member prices." for every inherited
+ * amount off above this variant's price. Empty when there is none.
+ */
+export function inheritedOverPriceErrors(
+  rows: ItemMemberPrice[],
+  segments: Pick<CommunitySegment, "id" | "name">[],
+  t: Pick<DraftTier, "price" | "currency" | "memberPricingSource" | "draftMemberPricing"> & { name?: string },
+  tp: ProductT = getProductT("marketplaceUi.productUi"),
+): string[] {
+  return inheritedAmountOffCheck(rows, segments, t, tp).errors;
+}
+
+/**
+ * The first variant an inherited amount off is more than, with its error, or
+ * null. What the wizard's Next (ProductFormData.memberPricingError) and the
+ * variant editor's Save refuse on. Deleted and unnamed variants do not count.
+ */
+export function firstInheritedOverPriceError<T extends Pick<DraftTier, "name" | "price" | "currency" | "memberPricingSource" | "draftMemberPricing" | "deleted">>(
+  tiers: T[],
+  rows: ItemMemberPrice[],
+  segments: Pick<CommunitySegment, "id" | "name">[],
+  tp: ProductT = getProductT("marketplaceUi.productUi"),
+): { tier: T; message: string } | null {
+  for (const t of tiers) {
+    if (t.deleted || !t.name?.trim()) continue;
+    const [message] = inheritedOverPriceErrors(rows, segments, t, tp);
+    if (message) return { tier: t, message };
+  }
+  return null;
 }
 
 function orderBySegments<T extends { segmentId: string }>(rows: T[], segments: Pick<CommunitySegment, "id">[]): T[] {
@@ -257,6 +334,14 @@ export function draftRowError(
   lowest: InheritingTier | null,
   currency: string,
   tp: ProductT = getProductT("marketplaceUi.productUi"),
+  /**
+   * The membership's name, from the whole-item window: an amount off above the
+   * cheapest inheriting variant then reads as the line the variant editor and
+   * the wizard show ("VIPs gets €50 off, more than Standard costs (€40). ...").
+   * Omitted for a variant's own rows, where "give this variant its own member
+   * prices" would make no sense.
+   */
+  membershipName?: string,
 ): string | null {
   if (!row.on || row.value.trim() === "") return null;
   const n = parseFloat(row.value);
@@ -265,8 +350,14 @@ export function draftRowError(
     if (n > 100) return tp("itemMemberPrices.errPercent");
     return null;
   }
-  if (lowest && toSmallestUnit(n, currency) > lowest.priceMinor) {
+  const off = toSmallestUnit(n, currency);
+  if (lowest && off > lowest.priceMinor) {
     const price = shortMoney(lowest.priceMinor, currency);
+    if (membershipName != null) {
+      return tp("itemMemberPrices.overPrice", {
+        name: membershipName, amount: shortMoney(off, currency), variant: lowest.name, price,
+      });
+    }
     return tp("itemMemberPrices.errAmount", { name: lowest.name, price });
   }
   return null;
@@ -373,13 +464,27 @@ export function ownRowErrors(
   );
 }
 
-/** The first of ownRowErrors, or null. Save refuses while there is one. */
+/**
+ * The first error on the own rows the person EDITED, or null; Save refuses
+ * while there is one. Rows left as they were are not judged (the events
+ * package does the same): a variant re-priced below an amount off it already
+ * had still shows the error on that row (ownRowErrors), but an old row never
+ * blocks saving something else. A row switched on with nothing typed is not a
+ * price yet.
+ */
 export function ownRowsFirstError(
   rows: MemberPricingRow[],
   t: Pick<DraftTier, "name" | "price" | "currency">,
   tp: ProductT = getProductT("marketplaceUi.productUi"),
 ): string | null {
-  return ownRowErrors(rows, t, tp).find((e): e is string => !!e) ?? null;
+  const errors = ownRowErrors(rows, t, tp);
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    if (!r.enabled || !rowIsDirty(r)) continue;
+    if ((r.mode === "PERCENT_OFF" || r.mode === "FLAT_OFF") && r.value.trim() === "") return tp("itemMemberPrices.errPositive");
+    if (errors[i]) return errors[i];
+  }
+  return null;
 }
 
 // ─── Network ──────────────────────────────────────────────────────────────
@@ -479,6 +584,32 @@ export async function trySaveItemMemberPricing(
 export function itemMemberPricesNotSavedMessage(tp: ProductT = getProductT("marketplaceUi.productUi")): string {
   return tp("itemMemberPrices.notSaved");
 }
+
+/**
+ * The notice for a member's own product or course that leaves the create flow
+ * before its listing request: the whole item's member prices are only written
+ * once it is listed in a community (the item route refuses a seller's item
+ * that is not), so they were not saved. Same words as the events package's
+ * notice for an event:
+ *
+ *   Member prices not saved yet
+ *   Member prices only apply once your product is listed in a community. Send
+ *   the listing request and set them again on its Pricing tab.
+ */
+export function itemMemberPricesNotListedCopy(
+  kind: "product" | "course" = "product",
+  tp: ProductT = getProductT("marketplaceUi.productUi"),
+): { title: string; body: string } {
+  return {
+    title: tp("itemMemberPrices.notListedTitle"),
+    body: tp(NOT_LISTED_BODY[kind] ?? NOT_LISTED_BODY.product),
+  };
+}
+
+const NOT_LISTED_BODY: Record<"product" | "course", string> = {
+  product: "itemMemberPrices.notListedBodyProduct",
+  course: "itemMemberPrices.notListedBodyCourse",
+};
 
 /** PUT /tiers/:tierId/member-pricing-source. */
 export async function saveTierMemberPricingSource(

@@ -12,7 +12,7 @@ import {
   tierPriceMinor,
 } from "../itemMemberPricing";
 import type { DraftTier } from "./types";
-import type { CommunitySegment, MemberPricingRow, MemberPricingTierState } from "./member-pricing";
+import type { CommunitySegment, MemberPricingRow, MemberPricingTierState, RecurringScope } from "./member-pricing";
 
 export interface OwnMemberPricesProps {
   t: DraftTier;
@@ -33,6 +33,12 @@ export interface OwnMemberPricesProps {
  * The rows are still the variant's own (MemberPricingRow in PriceEditModal's
  * per-tier state), saved per tier with memberPricingSource OWN exactly as
  * before; ownDraftRows / ownRowPatch translate between the two shapes.
+ *
+ * A subscription variant also says, under each membership that is on, whether
+ * the member price holds on every renewal or only the first invoice
+ * (recurringScope, saved with the row as the older editor did). Priority is
+ * kept as saved and not offered: it only decides between two rows for the
+ * same membership, so it shows only on a variant that already has those.
  */
 export function OwnMemberPrices({ t, segments, state, onRowChange, draftMode }: OwnMemberPricesProps) {
   const tp = useProductT("marketplaceUi.productUi");
@@ -62,6 +68,11 @@ export function OwnMemberPrices({ t, segments, state, onRowChange, draftMode }: 
   const views = ownDraftRows(state.rows, price, currency);
   const errors = ownRowErrors(state.rows, t, tp);
   const results = views.map((r, i) => (errors[i] ? null : resultLine(r, self, currency)));
+  const recurring = !!t.isRecurring;
+  // Priority only means something between two rows for one membership.
+  const perSegment = new Map<string, number>();
+  for (const r of state.rows) perSegment.set(r.segmentId, (perSegment.get(r.segmentId) ?? 0) + 1);
+  const showPriority = (segmentId: string) => (perSegment.get(segmentId) ?? 0) > 1;
   // Names come from the rows when the community's list does not carry one.
   const listSegments = state.rows.map((r) => {
     const s = segments.find((x) => x.id === r.segmentId);
@@ -89,8 +100,78 @@ export function OwnMemberPrices({ t, segments, state, onRowChange, draftMode }: 
             const idx = state.rows.findIndex((r) => r.segmentId === segmentId);
             if (idx >= 0) onRowChange?.(idx, ownRowPatch(views[idx], p));
           }}
+          renderRowExtra={(_view, idx) => {
+            const row = state.rows[idx];
+            if (!row || (!recurring && !showPriority(row.segmentId))) return null;
+            const name = listSegments[idx]?.name ?? row.segmentName;
+            return (
+              <div className="flex items-center gap-2.5 flex-wrap mb-1.5">
+                {recurring && (
+                  <RenewalScopeControl
+                    value={row.recurringScope}
+                    label={tp("itemMemberPrices.renewalScopeLabel")}
+                    testId={`renewal-scope-${row.segmentId}`}
+                    options={[
+                      { value: "ALWAYS", label: tp("itemMemberPrices.everyRenewal") },
+                      { value: "FIRST_ONLY", label: tp("itemMemberPrices.firstInvoiceOnly") },
+                    ]}
+                    onChange={(recurringScope) => onRowChange?.(idx, { recurringScope })}
+                  />
+                )}
+                {showPriority(row.segmentId) && (
+                  <label className="inline-flex items-center gap-2 text-[13px] text-zinc-600" title={tp("memberPricingSection.higherPriorityWinsWhenA")}>
+                    {tp("itemMemberPrices.priorityLabel")}
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={row.priority}
+                      aria-label={`${tp("itemMemberPrices.priorityLabel")} ${name}`}
+                      onChange={(e) => onRowChange?.(idx, { priority: e.target.value.replace(/[^0-9-]/g, "") })}
+                      className="h-11 w-[72px] rounded-xl border-2 border-[#efe6dd] bg-white px-3 text-[15px] font-semibold text-zinc-900 outline-none focus:border-[#cc8450]"
+                    />
+                  </label>
+                )}
+              </div>
+            );
+          }}
         />
       )}
     </div>
+  );
+}
+
+/**
+ * "Every renewal | First invoice only": the same segmented look as the list's
+ * "% off | € off", with 44px buttons. Not a native select.
+ */
+function RenewalScopeControl({
+  value, label, options, onChange, testId,
+}: {
+  value: RecurringScope;
+  label: string;
+  options: Array<{ value: RecurringScope; label: string }>;
+  onChange: (v: RecurringScope) => void;
+  testId?: string;
+}) {
+  return (
+    <span role="group" aria-label={label} data-testid={testId} className="inline-flex gap-0.5 p-[3px] rounded-xl bg-[#f4f4f5]">
+      {options.map((o) => {
+        const pressed = value === o.value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            aria-pressed={pressed}
+            onClick={() => pressed || onChange(o.value)}
+            className="flex items-center h-11 px-3 rounded-[9px] text-[13.5px] cursor-pointer"
+            style={pressed
+              ? { background: "#fff", color: "#18181b", fontWeight: 600, boxShadow: "0 1px 2px rgba(0,0,0,.08),0 0 0 2px #efe6dd" }
+              : { color: "#52525b", fontWeight: 500 }}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </span>
   );
 }

@@ -86,7 +86,10 @@ export function ItemMemberPricesModal({
     setRows((rs) => rs.map((r) => (r.segmentId === segmentId ? { ...r, ...p } : r)));
   };
 
-  const errors = rows.map((r) => draftRowError(r, lowest, currency, tp));
+  // An amount off above the cheapest inheriting variant is refused (the backend
+  // refuses it too), with the line that names the membership and the variant.
+  const nameOf = (id: string) => segments.find((s) => s.id === id)?.name || tp("memberPrices.aTier");
+  const errors = rows.map((r) => draftRowError(r, lowest, currency, tp, nameOf(r.segmentId)));
   const hasError = errors.some(Boolean);
   // A row switched on with nothing typed is not an error, but it is not a price either.
   const incomplete = rows.some((r) => r.on && r.value.trim() === "");

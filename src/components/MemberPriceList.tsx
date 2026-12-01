@@ -37,6 +37,12 @@ export interface MemberPriceListProps {
    * T448-EditTicketOwn).
    */
   resultPlacement?: "row" | "below";
+  /**
+   * More controls under a row that is on, after its value and its result:
+   * a variant's own prices put the subscription's "Every renewal | First
+   * invoice only" there. Index is the row's position in `rows`.
+   */
+  renderRowExtra?: (row: ItemPriceDraftRow, index: number) => React.ReactNode;
 }
 
 /**
@@ -46,7 +52,7 @@ export interface MemberPriceListProps {
  * member then pays.
  */
 export function MemberPriceList({
-  segments, rows, errors, results, currency, onPatch, resultPlacement = "row",
+  segments, rows, errors, results, currency, onPatch, resultPlacement = "row", renderRowExtra,
 }: MemberPriceListProps) {
   const tp = useProductT("marketplaceUi.productUi");
   const sym = getSymbol(currency);
@@ -132,6 +138,7 @@ export function MemberPriceList({
                       </b>
                     </p>
                   ) : null}
+                  {renderRowExtra?.(r, i)}
                 </>
               )}
             </div>
