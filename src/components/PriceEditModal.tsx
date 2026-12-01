@@ -1088,15 +1088,16 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
       let sentForReview = false;
       for (const [tierId, tierState] of memberPricingByTier) {
         if (tierState.loading || tierState.error) continue;
+        const tier = drafts.find((d) => d.id === tierId);
+        // A variant on the product's prices (T-448): its own rows are kept
+        // server-side for a switch back, but nothing edited here is written
+        // (or validated: a half-typed row left behind must not block Save).
+        if (tier && tierMemberPricingSource(tier) === "ITEM") continue;
         const valErr = findFirstValidationError(tierState.rows);
         if (valErr) throw new Error(valErr);
         const dirtyRows = tierState.rows.filter(rowIsDirty);
         if (dirtyRows.length === 0) continue;
 
-        const tier = drafts.find((d) => d.id === tierId);
-        // A variant on the product's prices (T-448): its own rows are kept
-        // server-side for a switch back, but nothing edited here is written.
-        if (tier && tierMemberPricingSource(tier) === "ITEM") continue;
         const currency = tier?.currency ?? "EUR";
         const isRecurringTier = !!tier?.isRecurring;
         for (const r of dirtyRows) {

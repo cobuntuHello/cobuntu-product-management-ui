@@ -120,8 +120,9 @@ describe("variant editor: the product's member prices or its own (manage)", () =
 });
 
 describe("variant editor while creating (draftMode)", () => {
-  const draftProps = (tiers: unknown[], o: Record<string, unknown> = {}) => props({
-    draftMode: true, onDraftCommit: vi.fn(), initialDraftTiers: tiers, ...o,
+  const draftProps = (tiers: unknown[], o: Record<string, unknown> = {}) => ({
+    ...props({ draftMode: true, initialDraftTiers: tiers, ...o }),
+    onDraftCommit: vi.fn(),
   });
 
   it("a new variant takes the product's prices; choosing 'Its own' commits OWN with its rows", async () => {
