@@ -190,7 +190,7 @@ describe("PriceEditModal", () => {
     expect(screen.queryByText("Parcel size")).not.toBeInTheDocument();
   });
 
-  it("footer: Delete is hidden for the only variant, shown once more than one exists", async () => {
+  it("footer (T-457): Delete stays visible but disabled on the only variant, with the reason", async () => {
     const user = userEvent.setup();
     mockFetch([
       {
@@ -204,17 +204,88 @@ describe("PriceEditModal", () => {
     ]);
     renderWithConfig(<PriceEditModal {...baseProps()} />);
 
-    // Only variant → editor footer is two equal buttons: Cancel + Save, no Delete.
     await user.click(await screen.findByRole("button", { name: /Solo/ }));
-    expect(screen.getByRole("button", { name: /^cancel$/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^save$/i })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^delete$/i })).not.toBeInTheDocument();
+    const del = screen.getByRole("button", { name: /^delete$/i });
+    expect(del).toBeDisabled();
+    expect(screen.getByText("A product needs at least one variant.")).toBeInTheDocument();
 
-    // Add a second variant → its editor opens with Delete available.
+    // Add a second variant → its editor opens with Delete enabled.
     await user.click(screen.getByRole("button", { name: /^cancel$/i }));
     await user.click(await screen.findByRole("button", { name: /Add variant/i }));
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: /^delete$/i })).toBeInTheDocument(),
+      expect(screen.getByRole("button", { name: /^delete$/i })).toBeEnabled(),
     );
+  });
+
+  it("footer (T-457): a course names courses in the last-variant reason", async () => {
+    const user = userEvent.setup();
+    mockFetch([{ method: "GET", url: "/products/p-1/tiers", body: [] }]);
+    renderWithConfig(<PriceEditModal {...baseProps({ productType: "COURSE" })} />);
+    await user.click(await screen.findByRole("button", { name: /Standard/ }));
+    expect(screen.getByText("A course needs at least one variant.")).toBeInTheDocument();
+  });
+
+  it("footer (T-457): a variant with sales cannot be deleted, and says why", async () => {
+    const user = userEvent.setup();
+    mockFetch([
+      {
+        method: "GET", url: "/products/p-1/tiers", body: [
+          {
+            id: "t-1", name: "Sold", capacity: null, priceMode: "fixed", pwywMinAmount: null, salesCount: 3,
+            products: { id: "tp-1", price: 5000, currency: "EUR", isRecurring: false, recurringInterval: null },
+          },
+          {
+            id: "t-2", name: "Other", capacity: null, priceMode: "fixed", pwywMinAmount: null,
+            products: { id: "tp-2", price: 4000, currency: "EUR", isRecurring: false, recurringInterval: null },
+          },
+        ],
+      },
+    ]);
+    renderWithConfig(<PriceEditModal {...baseProps()} />);
+    await user.click(await screen.findByRole("button", { name: /Sold/ }));
+    expect(screen.getByRole("button", { name: /^delete$/i })).toBeDisabled();
+    expect(screen.getByText("Refund all sales before deleting this variant.")).toBeInTheDocument();
+  });
+
+  it("footer (T-457): Delete asks in place first; Cancel keeps the variant, confirm removes it", async () => {
+    const user = userEvent.setup();
+    // jsdom has no window.confirm; install one so a call would be caught.
+    const confirmSpy = vi.fn(() => true);
+    const prevConfirm = window.confirm;
+    window.confirm = confirmSpy;
+    mockFetch([
+      {
+        method: "GET", url: "/products/p-1/tiers", body: [
+          {
+            id: "t-1", name: "Alpha", capacity: null, priceMode: "fixed", pwywMinAmount: null,
+            products: { id: "tp-1", price: 5000, currency: "EUR", isRecurring: false, recurringInterval: null },
+          },
+          {
+            id: "t-2", name: "Beta", capacity: null, priceMode: "fixed", pwywMinAmount: null,
+            products: { id: "tp-2", price: 4000, currency: "EUR", isRecurring: false, recurringInterval: null },
+          },
+        ],
+      },
+    ]);
+    renderWithConfig(<PriceEditModal {...baseProps()} />);
+    await user.click(await screen.findByRole("button", { name: /Beta/ }));
+
+    await user.click(screen.getByRole("button", { name: /^delete$/i }));
+    const ask = screen.getByRole("alertdialog", { name: "Delete Beta?" });
+    expect(ask).toBeInTheDocument();
+    // Focus lands on the safe answer.
+    expect(screen.getByRole("button", { name: /^cancel$/i })).toHaveFocus();
+
+    await user.click(screen.getByRole("button", { name: /^cancel$/i }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(screen.getByDisplayValue("Beta")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /^delete$/i }));
+    await user.click(screen.getByRole("button", { name: "Delete variant" }));
+    // Back on the list, Beta is gone; Alpha remains.
+    await waitFor(() => expect(screen.queryByRole("button", { name: /Beta/ })).not.toBeInTheDocument());
+    expect(screen.getByRole("button", { name: /Alpha/ })).toBeInTheDocument();
+    expect(confirmSpy).not.toHaveBeenCalled();
+    window.confirm = prevConfirm;
   });
 });

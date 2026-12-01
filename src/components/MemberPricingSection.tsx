@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { ChoiceSelect } from "../ui/choice-select";
 import {
   rowIsDirty,
   type MemberPricingMode,
@@ -135,15 +135,18 @@ export function MemberPricingSection({
             </label>
             {r.enabled && (
               <div className={`grid ${isRecurringTier ? "grid-cols-[1fr_110px_70px_120px]" : "grid-cols-[1fr_120px_80px]"} gap-2 mt-2`}>
-                <Select value={r.mode} onValueChange={(v) => onRowChange(idx, { mode: v as MemberPricingMode })}>
-                  <SelectTrigger className="h-[30px] text-[12px]"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="FREE">{tp("memberPricingSection.freeForTheseMembers")}</SelectItem>
-                    <SelectItem value="PERCENT_OFF">{tp("memberPricingSection.offListPrice")}</SelectItem>
-                    <SelectItem value="FLAT_OFF">{tp("memberPricingSection.flatAmountOff")}</SelectItem>
-                    <SelectItem value="FIXED_PRICE">{tp("common.fixedPrice")}</SelectItem>
-                  </SelectContent>
-                </Select>
+                <ChoiceSelect
+                  value={r.mode}
+                  onChange={(v) => onRowChange(idx, { mode: v as MemberPricingMode })}
+                  ariaLabel={r.segmentName}
+                  className="w-full"
+                  options={[
+                    { value: "FREE", label: tp("memberPricingSection.freeForTheseMembers") },
+                    { value: "PERCENT_OFF", label: tp("memberPricingSection.offListPrice") },
+                    { value: "FLAT_OFF", label: tp("memberPricingSection.flatAmountOff") },
+                    { value: "FIXED_PRICE", label: tp("common.fixedPrice") },
+                  ]}
+                />
                 <input
                   type="number" min="0" step={r.mode === "PERCENT_OFF" ? "1" : "0.01"}
                   value={r.value}
@@ -164,13 +167,16 @@ export function MemberPricingSection({
                   className="px-3 py-2 text-[12px] text-zinc-900 placeholder:text-zinc-400 border border-zinc-200 rounded-lg focus:outline-none focus:border-zinc-400 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                 />
                 {isRecurringTier && (
-                  <Select value={r.recurringScope} onValueChange={(v) => onRowChange(idx, { recurringScope: v as RecurringScope })}>
-                    <SelectTrigger className="h-[30px] text-[12px]" title={tp("memberPricingSection.applyDiscountToEveryRenewal")}><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="ALWAYS">{tp("memberPricingSection.everyRenewal")}</SelectItem>
-                      <SelectItem value="FIRST_ONLY">{tp("memberPricingSection.firstInvoiceOnly")}</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <ChoiceSelect
+                    value={r.recurringScope}
+                    onChange={(v) => onRowChange(idx, { recurringScope: v as RecurringScope })}
+                    ariaLabel={tp("memberPricingSection.applyDiscountToEveryRenewal")}
+                    className="w-full"
+                    options={[
+                      { value: "ALWAYS", label: tp("memberPricingSection.everyRenewal") },
+                      { value: "FIRST_ONLY", label: tp("memberPricingSection.firstInvoiceOnly") },
+                    ]}
+                  />
                 )}
               </div>
             )}

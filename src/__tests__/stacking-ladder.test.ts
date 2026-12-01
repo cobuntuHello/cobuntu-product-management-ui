@@ -1,3 +1,4 @@
+import { LAYERS } from "@cobuntu/management-ui-shared";
 import { describe, it, expect } from "vitest";
 import { readFileSync, existsSync } from "fs";
 import * as path from "path";
@@ -53,5 +54,8 @@ describe("stacking ladder", () => {
     expect(z).not.toBeNull();
     expect(z!).toBeGreaterThan(MODAL_SHELL_Z);
     expect(z!).toBeLessThan(zOf("src/ui/select.tsx", /relative z-/)!);
+    // The shared custom Select every dropdown here now uses (src/ui/choice-select.tsx)
+    // lists on LAYERS.popoverChild, so it also clears a Dialog.
+    expect(z!).toBeLessThan(LAYERS.popoverChild);
   });
 });

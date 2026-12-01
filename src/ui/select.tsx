@@ -1,6 +1,13 @@
 "use client";
 
 /*
+ * Deprecated inside this package (T-456): every dropdown here renders the
+ * shared custom Select through src/ui/choice-select.tsx. This Radix wrapper
+ * stays only because it is part of the package's public exports; do not add
+ * new call sites.
+ */
+
+/*
  * STACKING LADDER — read this before changing any z-index in this package.
  *
  *   120  ModalShell backdrop (@cobuntu/management-ui-shared)

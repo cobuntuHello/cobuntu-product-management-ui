@@ -374,7 +374,9 @@ export function buildTierBody(
     // the shape, and the backend re-validates (1..100000).
     maxDownloads: t.maxDownloads.trim() ? parseInt(t.maxDownloads, 10) : null,
     ...(locked ? {} : { price: parseFloat(t.price || "0"), currency: t.currency }),
-    capacity: t.capacity ? parseInt(t.capacity, 10) : null,
+    // "" is unlimited (null); "0" is a real cap of zero, sold out on purpose
+    // (T-449), so it must reach the server as 0, never as null.
+    capacity: (t.capacity ?? "").trim() !== "" ? parseInt(t.capacity, 10) : null,
     ...(locked ? {} : { priceMode: t.priceMode, pwywMinAmount: pwywMinSmallest }),
     // Marketplace recurring billing — products only. Events omit these.
     isRecurring: t.isRecurring,

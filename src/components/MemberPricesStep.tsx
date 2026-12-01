@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { BadgePercent } from "lucide-react";
 import { formatMoney, useSharedT } from "@cobuntu/management-ui-shared";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { ChoiceSelect } from "../ui/choice-select";
 import type { DraftTier } from "./PriceEditModal/types";
 import { getSymbol, toSmallestUnit } from "./PriceEditModal/helpers";
 import type {
@@ -157,20 +157,18 @@ export function MemberPricesStep({
                   </label>
                   {r.enabled && (
                     <div className="mt-2.5 ml-7 flex flex-wrap items-center gap-2">
-                      <Select
+                      <ChoiceSelect
                         value={r.mode}
-                        onValueChange={(v) => onRowChange(tier.localId, r.segmentId, { mode: v as MemberPricingMode })}
-                      >
-                        <SelectTrigger className="h-9 w-[190px] text-[13px]" aria-label={t("modeLabel", { tier: r.segmentName })}>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="FIXED_PRICE">{t("modeFixed")}</SelectItem>
-                          <SelectItem value="PERCENT_OFF">{t("modePercent")}</SelectItem>
-                          <SelectItem value="FLAT_OFF">{t("modeFlat")}</SelectItem>
-                          <SelectItem value="FREE">{t("modeFree")}</SelectItem>
-                        </SelectContent>
-                      </Select>
+                        onChange={(v) => onRowChange(tier.localId, r.segmentId, { mode: v as MemberPricingMode })}
+                        ariaLabel={t("modeLabel", { tier: r.segmentName })}
+                        className="w-[190px]"
+                        options={[
+                          { value: "FIXED_PRICE", label: t("modeFixed") },
+                          { value: "PERCENT_OFF", label: t("modePercent") },
+                          { value: "FLAT_OFF", label: t("modeFlat") },
+                          { value: "FREE", label: t("modeFree") },
+                        ]}
+                      />
                       {r.mode !== "FREE" && (
                         <div className="relative">
                           {r.mode !== "PERCENT_OFF" && (
@@ -194,16 +192,16 @@ export function MemberPricesStep({
                         </div>
                       )}
                       {tier.isRecurring && (
-                        <Select
+                        <ChoiceSelect
                           value={r.recurringScope}
-                          onValueChange={(v) => onRowChange(tier.localId, r.segmentId, { recurringScope: v as RecurringScope })}
-                        >
-                          <SelectTrigger className="h-9 w-[170px] text-[13px]"><SelectValue /></SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="ALWAYS">{t("everyRenewal")}</SelectItem>
-                            <SelectItem value="FIRST_ONLY">{t("firstPaymentOnly")}</SelectItem>
-                          </SelectContent>
-                        </Select>
+                          onChange={(v) => onRowChange(tier.localId, r.segmentId, { recurringScope: v as RecurringScope })}
+                          ariaLabel={t("everyRenewal")}
+                          className="w-[170px]"
+                          options={[
+                            { value: "ALWAYS", label: t("everyRenewal") },
+                            { value: "FIRST_ONLY", label: t("firstPaymentOnly") },
+                          ]}
+                        />
                       )}
                     </div>
                   )}

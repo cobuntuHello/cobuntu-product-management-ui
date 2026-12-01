@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Copy, Package, Plus, Trash2, X } from "lucide-react";
+import { Copy, Package, Plus, X } from "lucide-react";
 import { ModalShell as SharedModalShell, useV2Window } from "@cobuntu/management-ui-shared";
 import {
   DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors,
@@ -11,6 +11,7 @@ import {
   SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, arrayMove,
 } from "@dnd-kit/sortable";
 import { ModalShell } from "../ui/modal-shell";
+import { VariantDeleteButton, VariantDeleteConfirm } from "./PriceEditModal/VariantDeleteControls";
 import { useProductManagementConfig, useJsonHeaders } from "../config";
 // NOTE: `useStripeStatus` (the HOOK) is deliberately NOT imported here. See
 // the long comment at the old gate site below for why editing a price is the
@@ -307,6 +308,10 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
   // StepView — a screen swap inside the same modal, with the breadcrumb +
   // Back handling the return. null = the variant editor itself.
   const [activeStep, setActiveStep] = useState<"config" | "form" | null>(null);
+  // The in-footer "Delete <variant>?" question (T-457). Any navigation drops it,
+  // so it can never confirm against a different variant than the one it named.
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  useEffect(() => { setConfirmingDelete(false); }, [activeTier, activeStep]);
 
   // Leaving a variant (opening another, or closing back to the list) must
   // drop any open sub-step so the next variant opens on its editor, not on a
@@ -1254,22 +1259,39 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
   // products: the shared Playful shell supplies the badge, title and footer.
   const v2 = useV2Window();
   const v2Edit = v2 && !!activeDraft && !activeStep && !productFormView;
-  const deleteActive = () => {
-    if (!activeDraft) return;
-    if (isTierLocked(activeDraft)) { showToast(tp("priceEditModal.refundAllSalesBeforeDeleting")); return; }
+  // Why the open variant cannot be deleted, or null when it can (T-457). The
+  // last variant and a variant with sales get the same treatment: Delete stays
+  // visible but disabled, with this reason beside it.
+  const deleteBlockedReason = !activeDraft
+    ? null
+    : visible.length <= 1
+      ? tp(productType === "COURSE" ? "priceEditModal.deleteLastCourse" : "priceEditModal.deleteLastProduct")
+      : isTierLocked(activeDraft)
+        ? tp("priceEditModal.refundAllSalesBeforeDeleting")
+        : null;
+  const confirmDeleteActive = () => {
+    setConfirmingDelete(false);
+    if (!activeDraft || deleteBlockedReason) return;
     const idx = activeIdx();
     if (idx != null) { removeTier(idx); setActiveTier(null); }
   };
-  const v2Footer = (
-    <div className="flex items-center gap-1">
+  const deleteConfirmRow = activeDraft ? (
+    <VariantDeleteConfirm
+      name={activeDraft.name.trim() || tp("priceEditModal.untitledVariant")}
+      onCancel={() => setConfirmingDelete(false)}
+      onConfirm={confirmDeleteActive}
+    />
+  ) : null;
+  const v2Footer = confirmingDelete ? (
+    <div className="flex items-center gap-2">{deleteConfirmRow}</div>
+  ) : (
+    <div className="flex flex-wrap items-center gap-1">
       {activeDraft?.id && (
         <button type="button" className="cw2-gbtn" onClick={() => { const idx = activeIdx(); if (idx != null) void duplicateTier(idx); }}>
           <Copy size={16} />{tp("priceEditModal.v2Duplicate")}
         </button>
       )}
-      {visible.length > 1 && (
-        <button type="button" className="cw2-gbtn" data-danger="" onClick={deleteActive}><Trash2 size={16} />{tp("common.delete")}</button>
-      )}
+      <VariantDeleteButton blockedReason={deleteBlockedReason} onDelete={() => setConfirmingDelete(true)} />
       <span className="flex-1" />
       <button type="button" className="cw2-pribtn" onClick={save} disabled={saving || loading || memberPricingPending}>
         {saving ? tp("common.saving") : tp("common.save")}
@@ -1368,6 +1390,7 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
           key={activeDraft.localId}
           t={activeDraft}
           isDigital={isDigital}
+          isCourse={productType === "COURSE"}
           communityTag={communityTag}
           onUpdate={(patch) => {
             const idx = activeIdx();
@@ -1539,49 +1562,39 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
             {saving ? tp("common.saving") : tp("common.save")}
           </button>
         </div>
+      ) : activeDraft && confirmingDelete ? (
+        <div className="shrink-0 flex items-center gap-2 mt-4 pt-4 border-t border-zinc-100">{deleteConfirmRow}</div>
       ) : activeDraft ? (
-        // Equal-width Cancel | Delete | Save (Delete hidden → two equal when
-        // this is the only variant). flex-1 basis-0 keeps the primary buttons
-        // equal to each other even when the form builder portals extra actions.
-        <div className="shrink-0 flex items-center gap-2 mt-4 pt-4 border-t border-zinc-100">
-          <button
-            type="button"
-            onClick={() => (openedDirect ? onClose() : setActiveTier(null))}
-            className="flex-1 basis-0 px-4 py-2 text-[13px] font-medium text-center bg-zinc-100 text-zinc-700 rounded-lg hover:bg-zinc-200 cursor-pointer transition-colors"
-          >
-            {tp("common.cancel")}
-          </button>
-          {visible.length > 1 && (
+        // Cancel | Delete | Save. Delete is always there (T-457): disabled with
+        // its reason on the last variant or one with sales, otherwise it asks
+        // in place before removing anything.
+        <div className="shrink-0 mt-4 pt-4 border-t border-zinc-100">
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => {
-                // Locked (has sales) → explain via toast rather than delete.
-                if (isTierLocked(activeDraft)) {
-                  showToast(tp("priceEditModal.refundAllSalesBeforeDeleting"));
-                  return;
-                }
-                const idx = activeIdx();
-                if (idx != null) {
-                  removeTier(idx);
-                  setActiveTier(null);
-                }
-              }}
-              className="flex-1 basis-0 px-4 py-2 text-[13px] font-medium text-center bg-red-600 text-white rounded-lg hover:bg-red-700 cursor-pointer transition-colors"
+              onClick={() => (openedDirect ? onClose() : setActiveTier(null))}
+              className="flex-1 basis-0 px-4 py-2 text-[13px] font-medium text-center bg-zinc-100 text-zinc-700 rounded-lg hover:bg-zinc-200 cursor-pointer transition-colors"
             >
-              {tp("common.delete")}
+              {tp("common.cancel")}
             </button>
+            {!deleteBlockedReason && <VariantDeleteButton blockedReason={null} onDelete={() => setConfirmingDelete(true)} />}
+            {/* Form builder actions portal here (see footer-slot.tsx). */}
+            <div ref={setFooterSlot} className="contents" />
+            <button
+              type="button"
+              onClick={save}
+              disabled={saving || loading || memberPricingPending}
+              title={memberPricingPending ? tp("common.loadingMemberPricing") : undefined}
+              className="flex-1 basis-0 px-4 py-2 text-[13px] font-medium text-center bg-zinc-900 text-white rounded-lg hover:bg-zinc-800 disabled:opacity-30 cursor-pointer transition-colors"
+            >
+              {saving ? tp("common.saving") : tp("common.save")}
+            </button>
+          </div>
+          {deleteBlockedReason && (
+            <div className="mt-2 flex items-center gap-1">
+              <VariantDeleteButton blockedReason={deleteBlockedReason} onDelete={() => undefined} />
+            </div>
           )}
-          {/* Form builder actions portal here (see footer-slot.tsx). */}
-          <div ref={setFooterSlot} className="contents" />
-          <button
-            type="button"
-            onClick={save}
-            disabled={saving || loading || memberPricingPending}
-            title={memberPricingPending ? tp("common.loadingMemberPricing") : undefined}
-            className="flex-1 basis-0 px-4 py-2 text-[13px] font-medium text-center bg-zinc-900 text-white rounded-lg hover:bg-zinc-800 disabled:opacity-30 cursor-pointer transition-colors"
-          >
-            {saving ? tp("common.saving") : tp("common.save")}
-          </button>
         </div>
       ) : (
         <div className="shrink-0 flex items-center gap-2 mt-4 pt-4 border-t border-zinc-100">

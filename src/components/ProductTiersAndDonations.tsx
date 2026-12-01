@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Switch } from "../ui/switch";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { ChoiceSelect } from "../ui/choice-select";
 import { Plus, Trash2, ChevronDown, ChevronRight as ChevronRightIcon } from "lucide-react";
 import { PayoutsInEurosNote } from "./PayoutsInEurosNote";
 
@@ -262,23 +262,27 @@ function TierRow({
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-2">
               <Label>{tp("productTiersAndDonations.currency")}</Label>
-              <Select value={tier.currency} onValueChange={v => onPatch({ currency: v })}>
-                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {SUPPORTED_CURRENCIES.map(c => <SelectItem key={c.code} value={c.code}>{c.code}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <ChoiceSelect
+                value={tier.currency}
+                onChange={v => onPatch({ currency: v })}
+                ariaLabel={tp("productTiersAndDonations.currency")}
+                className="w-full"
+                options={SUPPORTED_CURRENCIES.map(c => ({ value: c.code, label: c.code }))}
+              />
               <PayoutsInEurosNote currency={tier.currency} />
             </div>
             <div className="space-y-2">
               <Label>{tp("productTiersAndDonations.pricingMode")}</Label>
-              <Select value={tier.priceMode} onValueChange={v => onPatch({ priceMode: v as "fixed" | "pwyw" })}>
-                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="fixed">{tp("common.fixedPrice")}</SelectItem>
-                  <SelectItem value="pwyw">{tp("common.payWhatYouWant")}</SelectItem>
-                </SelectContent>
-              </Select>
+              <ChoiceSelect
+                value={tier.priceMode}
+                onChange={v => onPatch({ priceMode: v as "fixed" | "pwyw" })}
+                ariaLabel={tp("productTiersAndDonations.pricingMode")}
+                className="w-full"
+                options={[
+                  { value: "fixed", label: tp("common.fixedPrice") },
+                  { value: "pwyw", label: tp("common.payWhatYouWant") },
+                ]}
+              />
             </div>
           </div>
 
@@ -326,16 +330,16 @@ function TierRow({
           {tier.isRecurring && (
             <div className="space-y-2">
               <Label>{tp("productTiersAndDonations.billingInterval")}</Label>
-              <Select
+              <ChoiceSelect
                 value={tier.recurringInterval}
-                onValueChange={v => onPatch({ recurringInterval: v as "monthly" | "yearly" })}
-              >
-                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="monthly">{tp("productTiersAndDonations.monthly")}</SelectItem>
-                  <SelectItem value="yearly">{tp("productTiersAndDonations.yearly")}</SelectItem>
-                </SelectContent>
-              </Select>
+                onChange={v => onPatch({ recurringInterval: v as "monthly" | "yearly" })}
+                ariaLabel={tp("productTiersAndDonations.billingInterval")}
+                className="w-full"
+                options={[
+                  { value: "monthly", label: tp("productTiersAndDonations.monthly") },
+                  { value: "yearly", label: tp("productTiersAndDonations.yearly") },
+                ]}
+              />
             </div>
           )}
         </div>
@@ -370,13 +374,16 @@ function DonationsBlock({
           <div className="space-y-3 pt-1">
             <div className="space-y-2">
               <Label>{tp("productTiersAndDonations.donationMode")}</Label>
-              <Select value={donation.mode} onValueChange={v => patch({ mode: v as "fixed" | "pwyw" })}>
-                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="fixed">{tp("productTiersAndDonations.suggestedAmounts")}</SelectItem>
-                  <SelectItem value="pwyw">{tp("productTiersAndDonations.anyAmount")}</SelectItem>
-                </SelectContent>
-              </Select>
+              <ChoiceSelect
+                value={donation.mode}
+                onChange={v => patch({ mode: v as "fixed" | "pwyw" })}
+                ariaLabel={tp("productTiersAndDonations.donationMode")}
+                className="w-full"
+                options={[
+                  { value: "fixed", label: tp("productTiersAndDonations.suggestedAmounts") },
+                  { value: "pwyw", label: tp("productTiersAndDonations.anyAmount") },
+                ]}
+              />
             </div>
 
             {donation.mode === "fixed" ? (

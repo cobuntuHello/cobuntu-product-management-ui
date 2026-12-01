@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { usePortalTarget, ItemRoleCapabilityList, ItemRoleRadioList, type ItemRoleOption } from "@cobuntu/management-ui-shared";
+import { usePortalTarget, ItemRoleCapabilityList, ItemRoleRadioList, type ItemRoleOption, useScrollLock } from "@cobuntu/management-ui-shared";
 import { TOKENS, OUTLINE_BUTTON, PRIMARY_BUTTON } from "../../ui/manage-table";
 import { useProductT } from "../../i18n/productCopy";
 import { capabilityLists, roleKey, type AssignableProductRole, type ProductItemRole } from "./productRoles";
@@ -102,6 +102,9 @@ export function CollaboratorPanel({
   const name = collaborator.user?.name || collaborator.user?.usertag || tp("common.unknown");
   const bought = !!collaborator.hasPurchased;
   const who = isSelf ? "self" : "other";
+
+  // T-450: the page behind this must not scroll (iOS included); the shared lock is ref-counted, so stacked popups unlock in any order.
+  useScrollLock(true);
 
   /*
    * Focus moves in on open and back to the row on close, so a keyboard user

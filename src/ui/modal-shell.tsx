@@ -20,6 +20,7 @@
  * `SharedModalShell` for the slot-based call-sites that use it directly.
  */
 
+import { useScrollLock } from "@cobuntu/management-ui-shared";
 import * as React from "react";
 import { createPortal } from "react-dom";
 
@@ -43,6 +44,8 @@ export function ModalShell({ children, onClose, width }: ModalShellProps) {
   const [dragY, setDragY] = React.useState(0);
   const [dragging, setDragging] = React.useState(false);
   const startY = React.useRef<number | null>(null);
+  // T-450: the page behind this must not scroll (iOS included); the shared lock is ref-counted, so stacked popups unlock in any order.
+  useScrollLock(true);
 
   // SSR guard: createPortal needs document.
   if (typeof document === "undefined") return null;

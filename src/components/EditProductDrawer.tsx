@@ -8,7 +8,7 @@ import { ProductForm, type ProductFormData } from "./ProductForm";
 import type { MediaItem } from "../ui/sortable-media-gallery";
 import type { UploadedFile } from "../ui/file-upload-zone";
 import { uploadNewGalleryItems } from "../lib/productMediaUpload";
-import { sameValueLines } from "@cobuntu/management-ui-shared";
+import { sameValueLines, useScrollLock } from "@cobuntu/management-ui-shared";
 
 import { useProductT } from "../i18n/productCopy";
 interface Props {
@@ -47,6 +47,8 @@ export function EditProductDrawer({ product, communityTag, isOpen, onClose, onSa
   const [saveError, setSaveError] = useState<string | null>(null);
   const [visible, setVisible] = useState(false);
   const [animating, setAnimating] = useState(false);
+  // T-450: the page behind this must not scroll (iOS included); the shared lock is ref-counted, so stacked popups unlock in any order.
+  useScrollLock(isOpen);
 
   /*
    * Link deliverables live OUTSIDE ProductFormData because ProductForm is a

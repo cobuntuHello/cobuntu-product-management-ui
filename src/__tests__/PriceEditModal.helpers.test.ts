@@ -396,6 +396,12 @@ describe("PriceEditModal helpers (product) — buildTierBody", () => {
     });
   });
 
+  it("capacity (T-449): blank is unlimited (null), 0 is a real cap of zero", () => {
+    expect(buildTierBody({ ...blankTier(), name: "A", price: "10", capacity: "" })).toMatchObject({ capacity: null });
+    expect(buildTierBody({ ...blankTier(), name: "A", price: "10", capacity: "0" })).toMatchObject({ capacity: 0 });
+    expect(buildTierBody({ ...blankTier(), name: "A", price: "10", capacity: "12" })).toMatchObject({ capacity: 12 });
+  });
+
   it("trims tier name", () => {
     expect(buildTierBody({ ...blankTier(), name: "  Std  ", price: "10" }))
       .toMatchObject({ name: "Std" });

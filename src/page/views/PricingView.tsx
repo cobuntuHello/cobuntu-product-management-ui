@@ -253,7 +253,8 @@ export function PricingView({
                       "Licence: Not set" on a boxed item would mislead rather
                       than teach. */}
                   <div className="flex flex-wrap border-t border-zinc-100">
-                    <Fact k="Capacity" v={cap != null && cap > 0 ? String(cap) : tp("common.unlimited")} />
+                    {/* 0 is a real cap (sold out), only null is unlimited (T-449). */}
+                    <Fact k="Capacity" v={cap != null && Number.isFinite(cap) ? String(cap) : tp("common.unlimited")} />
                     {!isPhysical && (
                       <Fact
                         k="Licence"

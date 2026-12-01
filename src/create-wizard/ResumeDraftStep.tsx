@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { stepLabel, BannerPlaceholder, usePortalTarget, type CreateStepId, type CreateWizardKind } from "@cobuntu/management-ui-shared";
+import { stepLabel, BannerPlaceholder, usePortalTarget, type CreateStepId, type CreateWizardKind, useScrollLock } from "@cobuntu/management-ui-shared";
 import { useWizardT, type NamespacedT } from "./i18n";
 import type { ProductDraftSummary } from "./types";
 
@@ -46,6 +46,8 @@ export function ResumeDraftStep({
   const [discarding, setDiscarding] = useState<string | null>(null);
   const t = useWizardT(translationNamespace);
   const portalTarget = usePortalTarget();
+  // T-450: the page behind this must not scroll (iOS included); the shared lock is ref-counted, so stacked popups unlock in any order.
+  useScrollLock(!!onDiscard && !!confirming);
 
   // Esc closes, but never while the delete itself is running.
   useEffect(() => {
