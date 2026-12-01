@@ -237,3 +237,19 @@ export { AfterCheckoutCard } from "./page/sections/AfterCheckoutCard";
 export { getProductManagementConfig } from "./config";
 export { UserAvatarFallback } from "./ui/user-avatar-fallback";
 export type { MemberPricingScope } from "./components/MemberPricingSection";
+// T-448: the product's (course's) member prices. Hosts that create products
+// themselves (the community app's CreateProductClient / CreateCourseClient)
+// write ProductFormData.itemMemberPricing with saveItemMemberPricing once the
+// product id exists (before = []); for a seller's own product, after its
+// listing request.
+export {
+  saveItemMemberPricing,
+  loadItemMemberPricing,
+  saveTierMemberPricingSource,
+  itemMemberPricingSummary,
+  tierMemberPricingSource,
+  type ItemMemberPrice,
+  type ItemPricingEndpoint,
+  type MemberPricingSource,
+} from "./components/itemMemberPricing";
+export { ItemMemberPricesModal, type ItemMemberPricesModalProps } from "./components/ItemMemberPricesModal";

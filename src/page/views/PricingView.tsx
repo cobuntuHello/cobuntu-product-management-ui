@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { ChevronRight, Layers } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { BadgePercent, ChevronRight, Layers } from "lucide-react";
 import { DiscountCodesSection, PricingSectionHeading } from "@cobuntu/management-ui-shared";
 import { PriceEditModal } from "../../components/PriceEditModal";
 import {
@@ -15,6 +15,14 @@ import type { DonationDraft } from "../../components/PriceEditModal/types";
 import { useProductManagementConfig, useJsonHeaders } from "../../config";
 import { useCan } from "../../lib/manageAccess";
 import type { MemberPricingScope } from "../../components/MemberPricingSection";
+import type { CommunitySegment } from "../../components/PriceEditModal/member-pricing";
+import { ItemMemberPricesModal, type ItemPricesTier } from "../../components/ItemMemberPricesModal";
+import {
+  itemMemberPricingSummary,
+  loadItemMemberPricing,
+  saveItemMemberPricing,
+  type ItemMemberPrice,
+} from "../../components/itemMemberPricing";
 
 import { useProductT, getProductT } from "../../i18n/productCopy";
 /**
@@ -200,6 +208,72 @@ export function PricingView({
   const tiers: any[] = Array.isArray(product?.tiers) ? product.tiers : [];
   const productType: string = product?.productType || "DIGITAL";
   const isPhysical = productType === "PHYSICAL";
+  const currency: string = tiers[0]?.products?.currency || product?.currency || "EUR";
+
+  /*
+   * MEMBER PRICES FOR THE WHOLE PRODUCT (T-448).
+   *
+   * One set, inherited by every paid variant that has not chosen its own, now
+   * and later. Read and written through the item route
+   * (/products/:productId/member-pricing; a course is a product). The window
+   * saves on its own Save, like donations above, because it belongs to the
+   * product rather than to any variant.
+   */
+  const scope: MemberPricingScope = memberPricingScope ?? "community";
+  const memberPricesOn = !!showMemberPricing && canEdit;
+  const [segments, setSegments] = useState<CommunitySegment[]>([]);
+  const [itemPrices, setItemPrices] = useState<ItemMemberPrice[]>([]);
+  const [itemPricesLoading, setItemPricesLoading] = useState(false);
+  const [itemPricesError, setItemPricesError] = useState<string | null>(null);
+  const [itemPricesOpen, setItemPricesOpen] = useState(false);
+  const endpoint = { apiBaseUrl, communityTag, productId, headers: () => jsonHeaders() };
+  const reloadItemPrices = useCallback(async () => {
+    setItemPricesLoading(true);
+    setItemPricesError(null);
+    try {
+      setItemPrices(await loadItemMemberPricing({ apiBaseUrl, communityTag, productId, headers: () => jsonHeaders() }));
+    } catch (e: any) {
+      setItemPricesError(e?.message || tp("itemMemberPrices.loadFailed"));
+    } finally {
+      setItemPricesLoading(false);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [apiBaseUrl, communityTag, productId]);
+  useEffect(() => {
+    if (!memberPricesOn) return;
+    let cancelled = false;
+    // The same tier lists the variant editor reads (see PriceEditModal).
+    const path = scope === "seller" ? "member-pricing/segments" : "member-pricing/segments?scope=community";
+    fetch(`${apiBaseUrl}/api/communities/${communityTag}/${path}`, { headers: jsonHeaders() })
+      .then(async (r) => (r.ok ? r.json() : []))
+      .then((d) => { if (!cancelled) setSegments(Array.isArray(d) ? d : []); })
+      .catch(() => { if (!cancelled) setSegments([]); });
+    void reloadItemPrices();
+    return () => { cancelled = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [memberPricesOn, scope, apiBaseUrl, communityTag, productId]);
+
+  // The variants as the window reads them: price in display units, as the editor holds it.
+  const pricedTiers: ItemPricesTier[] = tiers.map((t: any): ItemPricesTier => {
+    const cur = t?.products?.currency || currency;
+    const minor = Number(t?.products?.price ?? 0);
+    return {
+      key: t.id,
+      name: t?.name ?? "",
+      price: minor > 0 ? String(toDisplay(minor, cur)) : "0",
+      currency: cur,
+      memberPricingSource: t?.memberPricingSource === "OWN" ? "OWN" : "ITEM",
+    };
+  });
+  const anyPaid = pricedTiers.some((t) => parseFloat(t.price) > 0);
+  const itemSummary = itemMemberPricingSummary(itemPrices, segments, currency, tp);
+  const saveItemPrices = async (next: ItemMemberPrice[]) => {
+    const { sentForReview } = await saveItemMemberPricing(endpoint, itemPrices, next);
+    showToast(sentForReview ? tp("itemMemberPrices.savedForReview") : tp("itemMemberPrices.saved"));
+    setItemPricesOpen(false);
+    await reloadItemPrices();
+    onUpdate();
+  };
 
   const close = () => setEditingTier(null);
   const saved = () => {
@@ -244,7 +318,12 @@ export function PricingView({
                       <p className="text-[14px] font-semibold text-zinc-800 truncate">
                         {t?.name?.trim() || tp("common.unnamedVariant")}
                       </p>
-                      <p className="text-[12px] text-zinc-400 mt-0.5 truncate">{priceLabel(t)}</p>
+                      <p className="text-[12px] text-zinc-400 mt-0.5 truncate">
+                        {priceLabel(t)}
+                        {memberPricesOn && segments.length > 0 && Number(t?.products?.price ?? 0) > 0
+                          && t?.memberPricingSource === "OWN"
+                          ? ` · ${tp("itemMemberPrices.ownRowSub")}` : ""}
+                      </p>
                     </div>
                     <ChevronRight className="h-4 w-4 shrink-0 text-zinc-300 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-zinc-400" />
                   </div>
@@ -306,6 +385,33 @@ export function PricingView({
         )}
       </div>
 
+      {memberPricesOn && segments.length > 0 && (
+        <div>
+          <PricingSectionHeading title={tp("itemMemberPrices.rowTitle")} description={tp("itemMemberPrices.manageHint")} />
+          <button
+            type="button"
+            onClick={() => anyPaid && setItemPricesOpen(true)}
+            disabled={!anyPaid}
+            data-testid="manage-member-prices-row"
+            className="group w-full flex items-center gap-3 px-4 py-3 text-left rounded-xl bg-white border border-zinc-100 enabled:hover:bg-zinc-50 enabled:hover:border-zinc-200 enabled:cursor-pointer transition-all duration-150 disabled:opacity-60 min-h-[44px]"
+          >
+            <span
+              className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
+              style={anyPaid ? { background: "#fef3c7", color: "#b45309" } : { background: "#f4f4f5", color: "#a1a1aa" }}
+            >
+              <BadgePercent className="h-4 w-4" />
+            </span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-[14px] font-semibold text-zinc-800">{tp("itemMemberPrices.rowTitle")}</span>
+              <span className="block text-[12px] text-zinc-500 mt-0.5 truncate">
+                {!anyPaid ? tp("itemMemberPrices.rowNeedsPaid") : itemSummary ?? tp("itemMemberPrices.rowOff")}
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-zinc-300" />
+          </button>
+        </div>
+      )}
+
       {/*
         * Title OUTSIDE the card, same placement as "Variants" above — a
         * SectionCard title renders inside its own bordered header row,
@@ -366,6 +472,21 @@ export function PricingView({
           // A saved code's share link (?code=, T-368): the same public page
           // the Details tab's copy-link points at.
           itemUrl={`https://${communityTag}.cobuntu.com${publicUrlBase}${encodeURIComponent(product?.id ?? productId)}`}
+        />
+      )}
+
+      {itemPricesOpen && (
+        <ItemMemberPricesModal
+          segments={segments}
+          value={itemPrices}
+          currency={currency}
+          tiers={pricedTiers}
+          scope={scope}
+          loading={itemPricesLoading}
+          loadError={itemPricesError}
+          onSave={saveItemPrices}
+          onClose={() => setItemPricesOpen(false)}
+          onEditTier={(id) => { setItemPricesOpen(false); openTier(id); }}
         />
       )}
 

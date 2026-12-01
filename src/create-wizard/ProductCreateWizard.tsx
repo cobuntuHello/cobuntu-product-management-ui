@@ -14,7 +14,8 @@ import {
   PortalContainerProvider, memberFeeFor,
 } from "@cobuntu/management-ui-shared";
 import { ProductForm, type ProductFormData } from "../components/ProductForm";
-import { ProductManagementConfigProvider } from "../config";
+import { ProductManagementConfigProvider, useProductManagementConfig, useJsonHeaders } from "../config";
+import { saveItemMemberPricing } from "../components/itemMemberPricing";
 import { buildProductCreateFormData } from "../lib/productCreatePayload";
 import { WizardCopyProvider, useWizardT } from "./i18n";
 import { WizardNavProvider, DefaultLink, browserNavigate } from "./navigation";
@@ -170,6 +171,8 @@ function WizardInner({
   syncStepToUrl = true, onLocalResume, sellerPremium,
 }: InnerProps) {
   const tp = useProductT("marketplaceUi.productUi");
+  const { apiBaseUrl: cfgApiBaseUrl } = useProductManagementConfig();
+  const jsonHeaders = useJsonHeaders();
   const { tag: communityTag, id: communityId, name: communityName, memberFeeModel, memberRequireApproval, platformFeeRate } = community;
   const hrefs = navigation.hrefs;
   const navigate = navigation.navigate ?? browserNavigate;
@@ -599,6 +602,25 @@ function WizardInner({
         }
         setCreating(false);
         return;
+      }
+
+      /*
+       * The product's member prices (T-448). The create request carries each
+       * variant's own prices inline but has no field for the whole product's,
+       * so they go through the item route now that the id exists. Only on a
+       * community-owned product: this wizard offers member prices only there
+       * (showMemberPricing below). A failure does not undo the create; the
+       * prices can be set again on the manage page.
+       */
+      const stagedItemPrices = effectiveOwnership === "community" ? (data.itemMemberPricing ?? []) : [];
+      if (stagedItemPrices.length > 0) {
+        try {
+          await saveItemMemberPricing(
+            { apiBaseUrl: cfgApiBaseUrl, communityTag, productId: result.productId, headers: jsonHeaders },
+            [],
+            stagedItemPrices,
+          );
+        } catch { /* see above */ }
       }
 
       if (asDraft && productType !== "COURSE") {

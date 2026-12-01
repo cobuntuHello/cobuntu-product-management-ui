@@ -43,6 +43,12 @@ export interface CommunitySegment {
   id: string;
   name: string;
   color?: string | null;
+  /**
+   * Whether joining is free. Drives the whole-item window's muted
+   * "Free membership" / "Paid membership" line; unknown (the segments route
+   * does not send it yet) hides that line rather than guessing.
+   */
+  isFree?: boolean | null;
 }
 
 export interface MemberPricingRow {

@@ -158,6 +158,15 @@ export interface DraftTier {
    * the exact backend payload object (money in smallest unit).
    */
   draftMemberPricing?: MemberPricingUpsert[] | null;
+  /**
+   * Where this variant's member prices come from (T-448): "ITEM" = the
+   * product's (course's) member prices, "OWN" = its own rows. Read through
+   * tierMemberPricingSource(), which treats an unset source with staged rows
+   * of its own as OWN (drafts from before T-448).
+   */
+  memberPricingSource?: "ITEM" | "OWN";
+  /** A SAVED variant's source as the server has it (manage only), so Save only writes a change. */
+  savedMemberPricingSource?: "ITEM" | "OWN";
   /** Non-refunded sales count. > 0 → price/currency/priceMode locked. */
   salesCount: number;
   /** 'fixed' = listed price is the price. 'pwyw' = listed price is

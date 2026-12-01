@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen } from "@testing-library/react";
 import { renderWithConfig } from "./test-utils";
 import { ManageAccessProvider } from "../lib/manageAccess";
@@ -38,6 +38,9 @@ function renderView(canEdit: boolean, publicUrlBase?: string) {
     </ManageAccessProvider>,
   );
 }
+
+// The member prices section (T-448) reads tiers and prices on mount; answered empty here.
+beforeEach(() => { vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, json: async () => ({}) })); });
 
 describe("PricingView discount codes", () => {
   it("mounts the card for an editor, with this product's endpoint, tiers and currency", () => {

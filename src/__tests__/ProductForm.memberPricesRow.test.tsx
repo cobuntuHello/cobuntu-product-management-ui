@@ -1,27 +1,25 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { screen, waitFor, cleanup } from "@testing-library/react";
+import { screen, waitFor, cleanup, fireEvent, within } from "@testing-library/react";
 import { ProductForm } from "../components/ProductForm";
 import { renderWithConfig } from "./test-utils";
 import { blankTier } from "../components/PriceEditModal/helpers";
 import { memberPricingSummary, variantTakesMemberPricing } from "../components/memberPricesRow";
 
 /**
- * The "Member prices" row on the create wizard's pricing step.
- *
- * Member pricing was reachable while creating an item only at the bottom of
- * each variant's editor, below files, links, licence, attributes, price and
- * billing mode. A seller creating a product on Pathseekers looked for it and
- * did not find it (2026-11-10). The row puts it on the step, says what is set,
- * and opens the variant's editor at that section.
+ * The "Member prices" row for the whole product or course (T-448, boards
+ * T448-ProductStep, T448-CourseStep, T448-TicketsOff, T448-TicketsAllFree):
+ * one row under "For the whole product", amber, summarising the product's
+ * member prices; "Off. Members pay the full price." when none; greyed while
+ * every variant is free. A variant keeping its own prices says so on its row.
  */
 
 const SEGMENTS = [
-  { id: "seg-free", name: "Free" },
   { id: "seg-creators", name: "Creators membership" },
+  { id: "seg-coach", name: "Pathseekers Coach" },
 ];
 
 const tier = (o: Record<string, unknown> = {}) => ({
-  ...blankTier({ currency: "EUR" }), name: "Standard", ...o,
+  ...blankTier({ currency: "EUR" }), name: "Printed guide", price: "25", ...o,
 });
 
 function stubSegments(segments: unknown[] = SEGMENTS) {
@@ -35,24 +33,28 @@ function stubSegments(segments: unknown[] = SEGMENTS) {
   return fetchSpy;
 }
 
-function renderForm(tiers: unknown[], extra: Record<string, unknown> = {}) {
-  return renderWithConfig(
+function renderForm(tiers: unknown[], extra: Record<string, unknown> = {}, initial: Record<string, unknown> = {}) {
+  const onChange = vi.fn();
+  renderWithConfig(
     <ProductForm
       communityTag="pathseekers"
       showTiers
       showMemberPricing
-      ownership="personal"
-      page="commerce"
-      onChange={vi.fn()}
+      ownership="community"
+      page="tickets"
+      onChange={onChange}
       initialData={{
         name: "P", description: "", tags: [], mediaItems: [], productFiles: [],
         isPaid: true, price: "", currency: "EUR", isRecurring: false,
-        recurringInterval: "monthly", ctaText: "", tiers,
+        recurringInterval: "monthly", ctaText: "", tiers, ...initial,
       } as any}
       {...extra}
     />,
   );
+  return onChange;
 }
+
+const lastEmit = (onChange: ReturnType<typeof vi.fn>) => onChange.mock.calls[onChange.mock.calls.length - 1][0];
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
@@ -64,65 +66,99 @@ describe("memberPricesRow helpers", () => {
     expect(variantTakesMemberPricing({ price: "0", priceMode: "pwyw" })).toBe(true);
   });
 
-  it("summarises each override against the tier's name", () => {
-    const s = memberPricingSummary({
-      currency: "EUR",
-      draftMemberPricing: [
-        { segmentId: "seg-creators", mode: "FIXED_PRICE", value: 4000 },
-        { segmentId: "seg-free", mode: "PERCENT_OFF", value: 20 },
-      ],
-    } as any, SEGMENTS);
-    expect(s).toBe("Creators membership €40.00 · Free 20% off");
-  });
-
-  it("is null with no overrides, and keeps a tier the community no longer lists", () => {
-    expect(memberPricingSummary({ currency: "EUR", draftMemberPricing: null } as any, SEGMENTS)).toBeNull();
+  it("summarises a variant's own overrides", () => {
     expect(memberPricingSummary({
-      currency: "EUR", draftMemberPricing: [{ segmentId: "gone", mode: "FREE" }],
-    } as any, SEGMENTS)).toBe("A tier free");
+      currency: "EUR",
+      draftMemberPricing: [{ segmentId: "seg-creators", mode: "PERCENT_OFF", value: 20 }],
+    } as any, SEGMENTS)).toBe("Creators membership 20% off");
   });
 });
 
-describe("ProductForm — Member prices row on the pricing step", () => {
-  it("shows for a paid variant, and asks the seller's tier list", async () => {
-    const fetchSpy = stubSegments();
-    renderForm([tier({ price: "275" })]);
-    expect(await screen.findByText("Add member prices")).toBeTruthy();
-    expect(fetchSpy.mock.calls.map((c) => String(c[0]))).toContain("/api/communities/pathseekers/member-pricing/segments");
-  });
-
-  it("summarises what is already set", async () => {
+describe("ProductForm: Member prices for the whole product", () => {
+  it("sits under 'For the whole product' and summarises the product's prices ('20% off')", async () => {
     stubSegments();
-    renderForm([tier({ price: "275", draftMemberPricing: [{ segmentId: "seg-creators", mode: "FIXED_PRICE", value: 6500 }] })]);
-    expect(await screen.findByText("Creators membership €65.00")).toBeTruthy();
-    expect(screen.getByText("Member prices")).toBeTruthy();
+    renderForm([tier()], {}, {
+      itemMemberPricing: [
+        { segmentId: "seg-coach", mode: "PERCENT_OFF", value: 30 },
+        { segmentId: "seg-creators", mode: "PERCENT_OFF", value: 20 },
+      ],
+    });
+    const row = await screen.findByTestId("member-prices-row");
+    expect(row.textContent).toContain("Member prices");
+    expect(row.textContent).toContain("Creators membership 20% off · Pathseekers Coach 30% off");
+    expect(screen.getByText("For the whole product")).toBeInTheDocument();
   });
 
-  it("one row per paid variant when there are several", async () => {
+  it("a course says 'For the whole course'", async () => {
     stubSegments();
-    renderForm([tier({ price: "275" }), tier({ name: "Premium", price: "400" })]);
-    expect(await screen.findByText("Member prices · Standard")).toBeTruthy();
-    expect(screen.getByText("Member prices · Premium")).toBeTruthy();
+    renderForm([tier({ name: "Full course", price: "120" })], { productType: "COURSE" });
+    await screen.findByTestId("member-prices-row");
+    expect(screen.getByText("For the whole course")).toBeInTheDocument();
   });
 
-  it("hidden for a free product", async () => {
-    const fetchSpy = stubSegments();
+  it("unset: Off. Members pay the full price.", async () => {
+    stubSegments();
+    renderForm([tier()]);
+    expect((await screen.findByTestId("member-prices-row")).textContent).toContain("Off. Members pay the full price.");
+  });
+
+  it("every variant free: greyed, 'Add a paid variant first', and it does not open", async () => {
+    stubSegments();
     renderForm([tier({ price: "0" })]);
-    await waitFor(() => expect(fetchSpy).toHaveBeenCalled());
-    expect(screen.queryByText("Add member prices")).toBeNull();
+    const row = await screen.findByTestId("member-prices-row");
+    expect(row.textContent).toContain("Add a paid variant first");
+    expect(row).toBeDisabled();
+    fireEvent.click(row);
+    expect(screen.queryByTestId("item-member-prices")).toBeNull();
   });
 
-  it("hidden when the community has no tier to price for", async () => {
+  it("hidden when the community has no membership to price for", async () => {
     const fetchSpy = stubSegments([]);
-    renderForm([tier({ price: "275" })]);
+    renderForm([tier()]);
     await waitFor(() => expect(fetchSpy).toHaveBeenCalled());
-    expect(screen.queryByText("Add member prices")).toBeNull();
+    expect(screen.queryByTestId("member-prices-row")).toBeNull();
   });
 
-  it("a leader's community-owned item reads every tier with scope=community, not the leaders' admin list", async () => {
+  it("a variant with its own prices says 'Own member prices' on its row", async () => {
+    stubSegments();
+    renderForm([tier(), tier({ name: "Digital guide", price: "15", memberPricingSource: "OWN" })]);
+    await screen.findByTestId("member-prices-row");
+    expect(screen.getByRole("button", { name: /^Digital guide/ }).textContent).toContain("Own member prices");
+    expect(screen.getByRole("button", { name: /^Printed guide/ }).textContent).not.toContain("Own member prices");
+  });
+
+  it("the old memberPricesStep prop no longer hides the row", async () => {
+    stubSegments();
+    renderForm([tier()], { memberPricesStep: true });
+    expect(await screen.findByTestId("member-prices-row")).toBeInTheDocument();
+  });
+
+  it("saving the window emits itemMemberPricing for the host to write after create", async () => {
+    stubSegments();
+    const onChange = renderForm([tier({ price: "40", name: "Standard" })]);
+    fireEvent.click(await screen.findByTestId("member-prices-row"));
+    const win = await screen.findByTestId("item-member-prices");
+    fireEvent.click(within(win).getByRole("switch", { name: "Member price for Creators membership" }));
+    fireEvent.change(within(win).getByLabelText("Discount for Creators membership"), { target: { value: "20" } });
+    expect(within(win).getByTestId("item-price-result").textContent).toBe("Standard €40 → €32");
+    fireEvent.click(within(screen.getByTestId("item-member-prices-footer")).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(lastEmit(onChange).itemMemberPricing).toEqual([
+      { segmentId: "seg-creators", mode: "PERCENT_OFF", value: 20 },
+    ]));
+    expect((await screen.findByTestId("member-prices-row")).textContent).toContain("Creators membership 20% off");
+  });
+
+  it("a leader's community-owned item reads every tier with scope=community", async () => {
     const fetchSpy = stubSegments();
-    renderForm([tier({ price: "275" })], { ownership: "community" });
-    await screen.findByText("Add member prices");
+    renderForm([tier()]);
+    await screen.findByTestId("member-prices-row");
     expect(fetchSpy.mock.calls.map((c) => String(c[0]))).toContain("/api/communities/pathseekers/member-pricing/segments?scope=community");
+  });
+
+  it("a seller's own item reads the public tiers", async () => {
+    const fetchSpy = stubSegments();
+    renderForm([tier()], { ownership: "personal" });
+    await screen.findByTestId("member-prices-row");
+    expect(fetchSpy.mock.calls.map((c) => String(c[0]))).toContain("/api/communities/pathseekers/member-pricing/segments");
   });
 });
