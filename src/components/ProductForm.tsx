@@ -519,6 +519,17 @@ export interface ProductFormProps {
    * hosts that don't pass `ownership` should not rely on: pass it explicitly.
    */
   memberPricingScope?: MemberPricingScope;
+  /**
+   * The API the member-pricing reads go to, for a host whose API is NOT its
+   * same origin with a cookie session (the admin app: another host, Bearer
+   * token). It feeds the memberships list for the "Member prices" row and the
+   * draft tier editor's own-prices section. Omitted, both stay same-origin
+   * with no headers, as the community app needs.
+   *
+   * Only the member-pricing reads use it: the draft editor still makes no
+   * other call (every other one needs a saved product).
+   */
+  memberPricingApi?: { apiBaseUrl: string; authHeaders: () => Record<string, string> };
 }
 
 // ─── Component ─────────────────────────────────────────────────
@@ -537,7 +548,7 @@ export function ProductForm(props: ProductFormProps) {
   );
 }
 
-function ProductFormInner({ communityTag, initialData, onChange, showErrors, showTiers, hideVisibility, hideApproval, hideRepeatPurchase, categories, membershipTiers = [], initialViewTierIds, initialBuyTierIds, productType = "DIGITAL", showLinkDeliverables = true, page = "all", showMemberPricing = false, memberPricingScope, labels, stripeStatusOverride, ownership = "community" }: ProductFormProps) {
+function ProductFormInner({ communityTag, initialData, onChange, showErrors, showTiers, hideVisibility, hideApproval, hideRepeatPurchase, categories, membershipTiers = [], initialViewTierIds, initialBuyTierIds, productType = "DIGITAL", showLinkDeliverables = true, page = "all", showMemberPricing = false, memberPricingScope, labels, stripeStatusOverride, ownership = "community", memberPricingApi }: ProductFormProps) {
   const tp = useProductT("marketplaceUi.productUi");
   /* Merged once rather than at each use, so a partial override cannot leave
    * one string reading "course" beside another still reading "product". */
@@ -848,6 +859,17 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
    * with a status, so the step can tell "still loading" and "did not load"
    * from "this community has no tiers" instead of showing nothing for all three.
    */
+  /*
+   * The draft tier editor's config: the zero-call stub, pointed at the host's
+   * API when it gave one, so a variant's own member prices can list the
+   * community's memberships there too (its only call in draft mode).
+   */
+  const draftConfig = useMemo(
+    () => (memberPricingApi
+      ? { ...DRAFT_CONFIG_STUB, apiBaseUrl: memberPricingApi.apiBaseUrl, authHeaders: () => memberPricingApi.authHeaders() }
+      : DRAFT_CONFIG_STUB),
+    [memberPricingApi],
+  );
   const effectiveMemberPricingScope: MemberPricingScope =
     memberPricingScope ?? (ownership === "personal" ? "seller" : "community");
   const [pricingSegments, setPricingSegments] = useState<CommunitySegment[]>([]);
@@ -866,7 +888,10 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
     const path = effectiveMemberPricingScope === "seller"
       ? "member-pricing/segments"
       : "member-pricing/segments?scope=community";
-    fetch(`/api/communities/${encodeURIComponent(communityTag)}/${path}`)
+    fetch(
+      `${memberPricingApi?.apiBaseUrl ?? ""}/api/communities/${encodeURIComponent(communityTag)}/${path}`,
+      memberPricingApi ? { headers: memberPricingApi.authHeaders() } : undefined,
+    )
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then((d) => {
         done = true;
@@ -2037,7 +2062,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
           segments and folds per-tier member pricing into the create payload
           too. Per-tier registration forms ride the payload the same way. */}
       {showTierModal && (
-        <ProductManagementConfigProvider value={DRAFT_CONFIG_STUB}>
+        <ProductManagementConfigProvider value={draftConfig}>
           <PriceEditModal
             product={{ price: 0, currency, isRecurring, recurringInterval }}
             communityTag={communityTag}
