@@ -68,7 +68,7 @@ describe("PriceEditModal: seller member pricing", () => {
     const fetchFn = mockFetch(loadRoutes());
     renderWithConfig(<PriceEditModal {...sellerProps()} />);
     await user.click(await screen.findByRole("button", { name: /Guest/ }));
-    expect(await screen.findByLabelText(/Offer member pricing for Community/)).toBeInTheDocument();
+    expect(await screen.findByRole("switch", { name: "Member price for Community" })).toBeInTheDocument();
 
     const urls = fetchFn.mock.calls.map(([url]: any) => url.toString());
     expect(urls.some((u: string) => /\/pbn\/member-pricing\/segments$/.test(u))).toBe(true);
@@ -97,10 +97,8 @@ describe("PriceEditModal: seller member pricing", () => {
     ]);
     renderWithConfig(<PriceEditModal {...sellerProps(showToast)} />);
     await user.click(await screen.findByRole("button", { name: /Guest/ }));
-    await user.click(await screen.findByLabelText(/Offer member pricing for Community/));
-    const valueInput = screen
-      .getAllByPlaceholderText(/20|10|—/)
-      .find((el) => (el as HTMLInputElement).type === "number") as HTMLInputElement;
+    await user.click(await screen.findByRole("switch", { name: "Member price for Community" }));
+    const valueInput = screen.getByLabelText(/^Discount for /) as HTMLInputElement;
     fireEvent.change(valueInput, { target: { value: "20" } });
     await user.click(screen.getByRole("button", { name: "Pricing tiers" }));
     await user.click(screen.getByRole("button", { name: /^save$/i }));

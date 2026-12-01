@@ -17,7 +17,7 @@
  * saveItemMemberPricing at the bottom.
  */
 import type { DraftTier } from "./PriceEditModal/types";
-import type { CommunitySegment, MemberPricingMode, MemberPricingUpsert } from "./PriceEditModal/member-pricing";
+import type { CommunitySegment, MemberPricingMode, MemberPricingRow, MemberPricingUpsert } from "./PriceEditModal/member-pricing";
 import { getSymbol, toDisplay, toSmallestUnit, tierMemberPricingSource, type MemberPricingSource } from "./PriceEditModal/helpers";
 import { getProductT, type ProductT } from "../i18n/productCopy";
 
@@ -49,20 +49,57 @@ export function shortMoney(minor: number, currency: string): string {
   return `${getSymbol(currency)}${text}`;
 }
 
-/** What a member pays on `priceMinor` under one row, never below 0. */
+/**
+ * What a member pays on `priceMinor` under one row: exactly what checkout
+ * charges. A mirror of applyOverrideToPrice in the backend (finances'
+ * MemberPricingResolver and core's memberPriceForPublicApi):
+ *
+ *   FREE        0
+ *   PERCENT_OFF floor(price * (100 - value) / 100)
+ *   FLAT_OFF    max(0, price - value)
+ *   FIXED_PRICE value
+ *
+ * WHY floor and the integer form: checkout floors (the host absorbs a sub-cent
+ * remainder, the buyer never pays a fraction more), and `price * (1 - v/100)`
+ * picks up float error besides. Rounding here showed 1255 cents at 30% off as
+ * €8.79 while checkout charged €8.78.
+ */
 export function applyMemberPrice(priceMinor: number, row: Pick<MemberPricingUpsert, "mode" | "value">): number {
   const v = Number(row.value ?? 0);
   switch (row.mode) {
     case "FREE":
       return 0;
     case "PERCENT_OFF":
-      return Math.max(0, Math.round(priceMinor * (1 - v / 100)));
+      return Math.floor((priceMinor * (100 - v)) / 100);
     case "FLAT_OFF":
       return Math.max(0, priceMinor - v);
     case "FIXED_PRICE":
     default:
-      return Math.max(0, v);
+      return v;
   }
+}
+
+/**
+ * The memberships an inherited "amount off" makes this variant free for, by
+ * name: the variant takes the whole item's prices (ITEM), charges a known
+ * amount, and a FLAT_OFF row takes off at least that much. The whole-item
+ * window caps an amount off at the cheapest inheriting variant when it saves,
+ * but a variant added or re-priced later can still fall under it, and
+ * checkout then charges members nothing, silently. FREE and 100% off are
+ * deliberate and are not reported.
+ */
+export function inheritedFreeMemberships(
+  rows: ItemMemberPrice[],
+  segments: Pick<CommunitySegment, "id" | "name">[],
+  t: Pick<DraftTier, "price" | "currency" | "memberPricingSource" | "draftMemberPricing">,
+  tp: ProductT = getProductT("marketplaceUi.productUi"),
+): string[] {
+  if (tierMemberPricingSource(t) !== "ITEM") return [];
+  const price = tierPriceMinor(t);
+  if (price == null) return [];
+  return orderBySegments(rows.filter((r) => !!r?.segmentId), segments)
+    .filter((r) => r.mode === "FLAT_OFF" && Number(r.value ?? 0) >= price)
+    .map((r) => segmentName(segments, r.segmentId, tp));
 }
 
 function orderBySegments<T extends { segmentId: string }>(rows: T[], segments: Pick<CommunitySegment, "id">[]): T[] {
@@ -280,6 +317,71 @@ export function itemPricesEqual(a: ItemMemberPrice[], b: ItemMemberPrice[]): boo
   return upserts.length === 0 && deletes.length === 0 && a.length === b.length;
 }
 
+// ─── A variant's OWN prices, in the same list ──────────────────────────────
+//
+// A variant that keeps its own member prices (board T448-EditTicketOwn) is
+// edited with the same flat list as the whole-item window. Its rows still live
+// in PriceEditModal's per-tier state (MemberPricingRow, saved per tier by
+// buildUpsertBody), so these two functions translate between the two shapes.
+// A row the person does not touch keeps its saved mode (FREE, FIXED_PRICE) and
+// is never re-written; editing one turns it into "% off" or "amount off".
+
+/** The list's view of a variant's own rows. `priceMinor`: the variant's price, when known. */
+export function ownDraftRows(rows: MemberPricingRow[], priceMinor: number | null, currency: string): ItemPriceDraftRow[] {
+  return rows.map((r): ItemPriceDraftRow => {
+    const base = { segmentId: r.segmentId, on: r.enabled, ...(r.id ? { id: r.id } : {}) };
+    if (r.mode === "FREE") return { ...base, kind: "percent", value: "100" };
+    if (r.mode === "PERCENT_OFF") return { ...base, kind: "percent", value: r.value };
+    if (r.mode === "FIXED_PRICE" && priceMinor != null && r.value.trim() !== "") {
+      const fixed = toSmallestUnit(parseFloat(r.value) || 0, currency);
+      return { ...base, kind: "amount", value: String(toDisplay(Math.max(0, priceMinor - fixed), currency)) };
+    }
+    return { ...base, kind: "amount", value: r.value };
+  });
+}
+
+/** A change made in the list, as the patch PriceEditModal applies to the variant's row. */
+export function ownRowPatch(view: ItemPriceDraftRow, p: Partial<ItemPriceDraftRow>): Partial<MemberPricingRow> {
+  const out: Partial<MemberPricingRow> = {};
+  if (p.on !== undefined) out.enabled = p.on;
+  if (p.kind !== undefined || p.value !== undefined) {
+    const kind = p.kind ?? view.kind;
+    out.mode = kind === "percent" ? "PERCENT_OFF" : "FLAT_OFF";
+    out.value = p.value ?? view.value;
+  }
+  return out;
+}
+
+/**
+ * Each own row's error as the list shows it, or null: the same rules as the
+ * whole-item window, with the variant itself as the price an amount off may
+ * not exceed. A saved FREE or FIXED_PRICE row nobody has edited is left alone
+ * (a fixed price above the list price is allowed by the API and is not an
+ * "amount off" at all).
+ */
+export function ownRowErrors(
+  rows: MemberPricingRow[],
+  t: Pick<DraftTier, "name" | "price" | "currency">,
+  tp: ProductT = getProductT("marketplaceUi.productUi"),
+): Array<string | null> {
+  const currency = t.currency || "EUR";
+  const price = tierPriceMinor(t);
+  const self = price == null ? null : { name: t.name.trim(), priceMinor: price };
+  const views = ownDraftRows(rows, price, currency);
+  return rows.map((r, i) =>
+    r.mode === "PERCENT_OFF" || r.mode === "FLAT_OFF" ? draftRowError(views[i], self, currency, tp) : null,
+  );
+}
+
+/** The first of ownRowErrors, or null. Save refuses while there is one. */
+export function ownRowsFirstError(
+  rows: MemberPricingRow[],
+  t: Pick<DraftTier, "name" | "price" | "currency">,
+  tp: ProductT = getProductT("marketplaceUi.productUi"),
+): string | null {
+  return ownRowErrors(rows, t, tp).find((e): e is string => !!e) ?? null;
+}
+
 // ─── Network ──────────────────────────────────────────────────────────────
 
 export interface ItemPricingEndpoint {
@@ -348,6 +450,34 @@ export async function saveItemMemberPricing(
     if (body?.sentForReview) sentForReview = true;
   }
   return { sentForReview };
+}
+
+/**
+ * saveItemMemberPricing for a host that has just created the item: never
+ * throws, and says whether the prices saved, so the host can show the notice
+ * (`itemMemberPricesNotSavedMessage`) instead of failing silently. The item
+ * exists either way; the prices can be set again on its Pricing tab.
+ */
+export async function trySaveItemMemberPricing(
+  e: ItemPricingEndpoint,
+  before: ItemMemberPrice[],
+  after: ItemMemberPrice[],
+): Promise<{ saved: true; sentForReview: boolean } | { saved: false; error: string }> {
+  try {
+    const { sentForReview } = await saveItemMemberPricing(e, before, after);
+    return { saved: true, sentForReview };
+  } catch (err: any) {
+    return { saved: false, error: err?.message || "Failed to save member prices" };
+  }
+}
+
+/**
+ * "It was created, but its member prices did not save. Set them again on its
+ * Pricing tab." The notice the admin's create wizard shows (its
+ * common.memberPricesNotSaved), in the host's language when it has the key.
+ */
+export function itemMemberPricesNotSavedMessage(tp: ProductT = getProductT("marketplaceUi.productUi")): string {
+  return tp("itemMemberPrices.notSaved");
 }
 
 /** PUT /tiers/:tierId/member-pricing-source. */

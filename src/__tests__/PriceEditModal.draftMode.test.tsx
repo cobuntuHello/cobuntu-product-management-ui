@@ -138,10 +138,8 @@ describe("PriceEditModal — draftMode (products)", () => {
     await user.click(await screen.findByRole("button", { name: /GA/ }));
 
     // Enable the VIPs override + set 15% off.
-    await user.click(await screen.findByLabelText(/Offer member pricing for VIPs/));
-    const valueInput = screen
-      .getAllByPlaceholderText(/20|10|—/)
-      .find((el) => (el as HTMLInputElement).type === "number") as HTMLInputElement;
+    await user.click(await screen.findByRole("switch", { name: "Member price for VIPs" }));
+    const valueInput = screen.getByLabelText(/^Discount for /) as HTMLInputElement;
     fireEvent.change(valueInput, { target: { value: "15" } });
 
     // Save (L2 footer) → draftMode fold → onDraftCommit.

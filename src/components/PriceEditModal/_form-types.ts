@@ -54,8 +54,8 @@ export const FIELD_TYPES: ReadonlyArray<{
   { type: "NUMBER", label: "Number", desc: "Numeric input" },
   { type: "URL", label: "URL", desc: "Website link" },
   { type: "DROPDOWN", label: "Dropdown", desc: "Select from a list" },
-  { type: "SINGLE_CHOICE", label: "Single Choice", desc: "Radio buttons — pick one" },
-  { type: "MULTIPLE_CHOICE", label: "Multiple Choice", desc: "Checkboxes — pick many" },
+  { type: "SINGLE_CHOICE", label: "Single Choice", desc: "Radio buttons, pick one" },
+  { type: "MULTIPLE_CHOICE", label: "Multiple Choice", desc: "Checkboxes, pick many" },
   { type: "DATE", label: "Date", desc: "Date picker" },
   { type: "RATING", label: "Rating", desc: "Star or number rating" },
 ];

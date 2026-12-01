@@ -12,7 +12,8 @@ import {
 } from "./_primitives";
 import { CapacityControl } from "./CapacityControl";
 import { BasicsStep } from "./steps/BasicsStep";
-import { MembersStep } from "./steps/MembersStep";
+import { OwnMemberPrices } from "./OwnMemberPrices";
+import { MemberPriceError } from "../MemberPriceList";
 import { VatSection } from "./VatSection";
 import type { VatOptions } from "./types";
 import {
@@ -21,7 +22,7 @@ import {
   type DraftTier, type TierFile,
 } from "./types";
 import { isTierLocked, formSummary, type SignupForm } from "./helpers";
-import type { MemberPricingRow, MemberPricingTierState } from "./member-pricing";
+import type { CommunitySegment, MemberPricingRow, MemberPricingTierState } from "./member-pricing";
 
 import { useProductT } from "../../i18n/productCopy";
 /**
@@ -121,6 +122,13 @@ export interface VariantEditViewProps {
     /** "Creators membership €32 · Pathseekers Coach €28", or null when the product has none. */
     line: string | null;
     onOpenItemPrices: () => void;
+    /** The community's memberships, for the OWN list's names and free/paid line. */
+    segments?: CommunitySegment[];
+    /**
+     * Memberships the product's amount off makes this variant free for (see
+     * inheritedFreeMemberships); each gets the board's error line.
+     */
+    freeWarnings?: string[];
   } | null;
 }
 
@@ -171,7 +179,7 @@ export function VariantEditView({
           <Lock className="w-3.5 h-3.5 mt-0.5 text-amber-600 shrink-0" />
           <p className="text-[12px] text-amber-700">
             <span className="font-medium">{`${t.salesCount} sale${t.salesCount !== 1 ? "s" : ""}`}</span>
-            {" — price, currency, and installment plan are locked. Refund all sales first to change them."}
+            {". Price, currency, and installment plan are locked. Refund all sales first to change them."}
           </p>
         </div>
       )}
@@ -257,7 +265,7 @@ export function VariantEditView({
       {/* 2 · Description */}
       <div>
         <Eyebrow count={t.description.length} max={TIER_DESCRIPTION_MAX}
-          help="What this variant is. Markdown supported — bold, lists, links.">
+          help="What this variant is. Markdown supported: bold, lists, links.">
           {tp("variantEditView.descriptionMarkdownOptional")}
         </Eyebrow>
         <div className="mt-1">
@@ -449,14 +457,21 @@ export function VariantEditView({
                 <ChevronRight className="h-4 w-4 shrink-0 text-zinc-300" />
               </button>
             ) : (
-              <MembersStep
+              <OwnMemberPrices
                 t={t}
-                memberPricingState={memberPricingState}
-                onMemberPricingRowChange={onMemberPricingRowChange}
-                showToast={showToast ?? (() => {})}
+                segments={memberPrices.segments ?? []}
+                state={memberPricingState}
+                onRowChange={onMemberPricingRowChange}
                 draftMode={draftMode}
               />
             )}
+            {/* An inherited amount off as large as this variant's price makes it
+                free for those members; say so where it can be fixed. */}
+            {memberPrices.source === "ITEM" && (memberPrices.freeWarnings ?? []).map((name) => (
+              <MemberPriceError key={name} testId="variant-free-warning">
+                {tp("itemMemberPrices.wouldBeFree", { name })}
+              </MemberPriceError>
+            ))}
           </div>
         </div>
       )}

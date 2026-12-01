@@ -127,6 +127,20 @@ describe("ProductForm: Member prices for the whole product", () => {
     expect(screen.getByRole("button", { name: /^Printed guide/ }).textContent).not.toContain("Own member prices");
   });
 
+  it("a variant the product's amount off makes free says so on its row, in the error colour", async () => {
+    stubSegments();
+    renderForm(
+      [tier({ name: "Printed guide", price: "25" }), tier({ name: "Sticker", price: "5" })],
+      {},
+      { itemMemberPricing: [{ segmentId: "seg-coach", mode: "FLAT_OFF", value: 500 }] },
+    );
+    await screen.findByTestId("member-prices-row");
+    const warn = await screen.findByTestId("variant-row-free-warning");
+    expect(warn.textContent).toBe("Pathseekers Coach would get this variant free");
+    expect(screen.getByRole("button", { name: /^Sticker/ }).contains(warn)).toBe(true);
+    expect(screen.getByRole("button", { name: /^Printed guide/ }).textContent).not.toContain("would get this variant free");
+  });
+
   it("the old memberPricesStep prop no longer hides the row", async () => {
     stubSegments();
     renderForm([tier()], { memberPricesStep: true });

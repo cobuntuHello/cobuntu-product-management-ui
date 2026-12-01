@@ -716,7 +716,12 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
         "fromProduct": "The product's member prices",
         "fromCourse": "The course's member prices",
         "itsOwn": "Its own",
-        "pricesRow": "Prices"
+        "pricesRow": "Prices",
+        "resultFor": "for {name}",
+        "freeShort": "Free",
+        "wouldBeFree": "{name} would get this variant free. Lower the amount off or give this variant its own member prices.",
+        "wouldBeFreeRow": "{name} would get this variant free",
+        "notSaved": "It was created, but its member prices did not save. Set them again on its Pricing tab."
       },
       "memberPrices": {
         "aTier": "A tier",
@@ -1325,9 +1330,9 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
       "createRequest": "Create & Request Listing",
       "createList": "Create & List",
       "freeToList": "Free to list · Create keeps it to yourself; a request asks a leader to carry it.",
-      "unlistedNote": "This stays unlisted — just yours — until you ask a community to carry it.",
+      "unlistedNote": "This stays unlisted, just yours, until you ask a community to carry it.",
       "noPackagesNote": "{community} has not published terms for your tier, so there is nothing to pick. Your request goes in without one and they will propose the commission when they review it.",
-      "packagesLoadError": "Couldn't check your commission terms just now — this is likely a connection or sign-in hiccup, not a configuration problem. Reload the page before submitting.",
+      "packagesLoadError": "Couldn't check your commission terms just now. This is likely a connection or sign-in hiccup, not a configuration problem. Reload the page before submitting.",
       "notePickArrangement": "Pick an arrangement above to list it, or turn off listing to keep it to yourself.",
       "draftJustNow": "just now",
       "draftMinutesAgo": "{count, plural, one {# minute ago} other {# minutes ago}}",

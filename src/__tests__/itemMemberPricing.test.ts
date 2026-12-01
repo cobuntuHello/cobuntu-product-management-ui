@@ -14,8 +14,16 @@ import {
   saveTierMemberPricingSource,
   loadItemMemberPricing,
   tierMemberPricingSource,
+  inheritedFreeMemberships,
+  ownDraftRows,
+  ownRowErrors,
+  ownRowPatch,
+  ownRowsFirstError,
+  trySaveItemMemberPricing,
+  itemMemberPricesNotSavedMessage,
   type ItemMemberPrice,
 } from "../components/itemMemberPricing";
+import { buildRowsFromOverrides, buildUpsertBody } from "../components/PriceEditModal/member-pricing";
 import { blankTier, draftTiersToCreatePayload } from "../components/PriceEditModal/helpers";
 
 /**
@@ -124,6 +132,120 @@ describe("the window's rows", () => {
     expect(applyMemberPrice(4000, { mode: "FLAT_OFF", value: 5000 })).toBe(0);
     expect(applyMemberPrice(4000, { mode: "FIXED_PRICE", value: 2500 })).toBe(2500);
     expect(applyMemberPrice(4000, { mode: "FREE" })).toBe(0);
+  });
+
+  /*
+   * The UI shows exactly what checkout charges. Checkout (finances'
+   * MemberPricingResolver, core's memberPriceForPublicApi) computes
+   * floor(price * (100 - v) / 100); rounding here said €8.79 where the buyer
+   * was charged €8.78.
+   */
+  it("floors a percent off exactly as checkout does: 1255 cents at 30% off is 878, not 879", () => {
+    expect(applyMemberPrice(1255, { mode: "PERCENT_OFF", value: 30 })).toBe(878);
+    expect(applyMemberPrice(999, { mode: "PERCENT_OFF", value: 15 })).toBe(849); // 849.15
+    expect(applyMemberPrice(1, { mode: "PERCENT_OFF", value: 50 })).toBe(0); // 0.5
+    expect(applyMemberPrice(2999, { mode: "PERCENT_OFF", value: 33 })).toBe(2009); // 2009.33
+    expect(applyMemberPrice(1255, { mode: "PERCENT_OFF", value: 0 })).toBe(1255);
+    expect(applyMemberPrice(1255, { mode: "PERCENT_OFF", value: 100 })).toBe(0);
+  });
+
+  it("mirrors checkout for the other modes too (amount off floors at 0, a fixed price is the price)", () => {
+    expect(applyMemberPrice(1255, { mode: "FLAT_OFF", value: 1255 })).toBe(0);
+    expect(applyMemberPrice(1255, { mode: "FLAT_OFF", value: 255 })).toBe(1000);
+    expect(applyMemberPrice(1255, { mode: "FIXED_PRICE", value: 1500 })).toBe(1500); // above list is allowed
+    expect(applyMemberPrice(1255, { mode: "FREE", value: 999 })).toBe(0);
+  });
+
+  it("the result line and the variant's prices line show the floored amount", () => {
+    expect(resultLine({ segmentId: "s", on: true, kind: "percent", value: "30" }, { name: "VIP", priceMinor: 1255 }, "EUR"))
+      .toEqual({ before: "VIP €12.55", after: 878 });
+    expect(inheritedPricesLine([{ segmentId: "seg-creators", mode: "PERCENT_OFF", value: 30 }], SEGMENTS, tier({ price: "12.55" })))
+      .toBe("Creators membership €8.78");
+  });
+});
+
+describe("an inherited amount off that makes a variant free", () => {
+  const FLAT: ItemMemberPrice[] = [
+    { segmentId: "seg-coach", mode: "FLAT_OFF", value: 3000 },
+    { segmentId: "seg-creators", mode: "FLAT_OFF", value: 1000 },
+  ];
+
+  it("names each membership whose amount off is at least the variant's price, in the community's order", () => {
+    expect(inheritedFreeMemberships(FLAT, SEGMENTS, tier({ price: "30" }))).toEqual(["Pathseekers Coach"]);
+    expect(inheritedFreeMemberships(FLAT, SEGMENTS, tier({ price: "10" }))).toEqual(["Creators membership", "Pathseekers Coach"]);
+    expect(inheritedFreeMemberships(FLAT, SEGMENTS, tier({ price: "40" }))).toEqual([]);
+  });
+
+  it("a variant added or re-priced later is checked against the same prices", () => {
+    expect(inheritedFreeMemberships(FLAT, SEGMENTS, tier({ name: "Early bird", price: "25" }))).toEqual(["Pathseekers Coach"]);
+  });
+
+  it("only an inherited amount off counts: OWN prices, FREE, 100% off and free or unpriced variants do not", () => {
+    expect(inheritedFreeMemberships(FLAT, SEGMENTS, tier({ price: "10", memberPricingSource: "OWN" }))).toEqual([]);
+    expect(inheritedFreeMemberships([{ segmentId: "seg-coach", mode: "FREE" }], SEGMENTS, tier())).toEqual([]);
+    expect(inheritedFreeMemberships([{ segmentId: "seg-coach", mode: "PERCENT_OFF", value: 100 }], SEGMENTS, tier())).toEqual([]);
+    expect(inheritedFreeMemberships(FLAT, SEGMENTS, tier({ price: "0" }))).toEqual([]);
+    expect(inheritedFreeMemberships(FLAT, SEGMENTS, tier({ price: "" }))).toEqual([]);
+  });
+});
+
+describe("a variant's own prices in the shared list", () => {
+  const SEGS = [{ id: "seg-creators", name: "Creators membership" }, { id: "seg-coach", name: "Pathseekers Coach" }];
+  const vip = { name: "VIP", price: "80", currency: "EUR" };
+
+  it("reads saved rows the list's way, a fixed price as the amount off it is", () => {
+    const rows = buildRowsFromOverrides(SEGS, [
+      { id: "o1", segmentId: "seg-creators", mode: "FIXED_PRICE", value: 6000 },
+      { id: "o2", segmentId: "seg-coach", mode: "PERCENT_OFF", value: 50 },
+    ], "EUR");
+    expect(ownDraftRows(rows, 8000, "EUR")).toEqual([
+      { segmentId: "seg-creators", on: true, kind: "amount", value: "20", id: "o1" },
+      { segmentId: "seg-coach", on: true, kind: "percent", value: "50", id: "o2" },
+    ]);
+    const free = buildRowsFromOverrides(SEGS, [{ id: "o3", segmentId: "seg-coach", mode: "FREE", value: 0 }], "EUR");
+    expect(ownDraftRows(free, 8000, "EUR")[1]).toMatchObject({ on: true, kind: "percent", value: "100" });
+  });
+
+  it("an edit turns the row into % off or amount off; switching it on and off only flips enabled", () => {
+    const view = { segmentId: "s", on: true, kind: "amount" as const, value: "20" };
+    expect(ownRowPatch(view, { value: "25" })).toEqual({ mode: "FLAT_OFF", value: "25" });
+    expect(ownRowPatch(view, { kind: "percent", value: "" })).toEqual({ mode: "PERCENT_OFF", value: "" });
+    expect(ownRowPatch(view, { on: false })).toEqual({ enabled: false });
+  });
+
+  it("an untouched FIXED_PRICE row is not dirty, so Save never rewrites it", () => {
+    const rows = buildRowsFromOverrides(SEGS, [{ id: "o1", segmentId: "seg-creators", mode: "FIXED_PRICE", value: 6000 }], "EUR");
+    expect(ownRowErrors(rows, vip)).toEqual([null, null]);
+    expect(rows[0].mode).toBe("FIXED_PRICE");
+  });
+
+  it("an amount off above the variant's own price is the window's error, and Save refuses", () => {
+    const rows = buildRowsFromOverrides(SEGS, [], "EUR").map((r, i) => (i === 0 ? { ...r, enabled: true, mode: "FLAT_OFF" as const, value: "90" } : r));
+    expect(ownRowsFirstError(rows, vip)).toBe("VIP is €80, so the discount can go up to €80.");
+    const ok = rows.map((r, i) => (i === 0 ? { ...r, value: "20" } : r));
+    expect(ownRowsFirstError(ok, vip)).toBeNull();
+  });
+
+  it("a percent saves rounded, as the result line showed it", () => {
+    const [row] = buildRowsFromOverrides(SEGS, [], "EUR");
+    expect(buildUpsertBody({ ...row, enabled: true, mode: "PERCENT_OFF", value: "12.5" }, "EUR", false).value).toBe(13);
+  });
+});
+
+describe("the 'member prices not saved' notice for a host that just created the item", () => {
+  const e = (fetchImpl: any) => ({ apiBaseUrl: "", communityTag: "c", productId: "p", headers: () => ({}), fetchImpl });
+
+  it("says saved, with sentForReview, when every write succeeds", async () => {
+    const f = vi.fn(async () => ({ ok: true, json: async () => ({ sentForReview: true }) }));
+    expect(await trySaveItemMemberPricing(e(f), [], [{ segmentId: "s", mode: "PERCENT_OFF", value: 10 }]))
+      .toEqual({ saved: true, sentForReview: true });
+  });
+
+  it("never throws: a refusal comes back as saved false, and the notice is the admin wizard's", async () => {
+    const f = vi.fn(async () => ({ ok: false, status: 403, json: async () => ({ error: "Nope" }) }));
+    expect(await trySaveItemMemberPricing(e(f), [], [{ segmentId: "s", mode: "PERCENT_OFF", value: 10 }]))
+      .toEqual({ saved: false, error: "Nope" });
+    expect(itemMemberPricesNotSavedMessage()).toBe("It was created, but its member prices did not save. Set them again on its Pricing tab.");
   });
 });
 

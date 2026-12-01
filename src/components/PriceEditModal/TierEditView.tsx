@@ -88,7 +88,7 @@ export function TierEditView({
           <Lock className="w-3.5 h-3.5 mt-0.5 text-amber-600 shrink-0" />
           <p className="text-[12px] text-amber-700">
             <span className="font-medium">{`${t.salesCount} sale${t.salesCount !== 1 ? "s" : ""}`}</span>
-            {" — price, currency, and installment plan are locked. Refund all sales first to change them."}
+            {". Price, currency, and installment plan are locked. Refund all sales first to change them."}
           </p>
         </div>
       )}
@@ -108,7 +108,7 @@ export function TierEditView({
 
       <div>
         <Eyebrow count={t.description.length} max={TIER_DESCRIPTION_MAX}
-          help="Shown on the public product card — a short note on what this tier includes.">
+          help="Shown on the public product card: a short note on what this tier includes.">
           {tp("common.descriptionOptional")}
         </Eyebrow>
         <div className="mt-1">
@@ -127,7 +127,7 @@ export function TierEditView({
         <>
           <div>
             <Eyebrow count={t.licenseTerms.length} max={TIER_LICENSE_TERMS_MAX}
-              help="What the buyer of this tier is licensed to do — e.g. personal use only, or commercial use with attribution. Leave blank for no licence.">
+              help="What the buyer of this tier is licensed to do, e.g. personal use only, or commercial use with attribution. Leave blank for no licence.">
               {tp("tierEditView.licenseTermsOptional")}
             </Eyebrow>
             <div className="mt-1">

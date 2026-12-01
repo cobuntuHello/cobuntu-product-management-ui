@@ -56,6 +56,17 @@ describe("ItemMemberPricesModal", () => {
     expect(within(row("seg-coach")).getByTestId("item-price-result").textContent).toBe("Standard €40 → €28");
   });
 
+  it("the free/paid line follows the segments route's isFree, and is hidden when a segment does not say", () => {
+    renderModal({ segments: [{ id: "seg-creators", name: "Creators membership" }, { id: "seg-coach", name: "Pathseekers Coach", isFree: false }] });
+    expect(within(row("seg-creators")).queryByTestId("membership-kind")).toBeNull();
+    expect(within(row("seg-coach")).getByTestId("membership-kind").textContent).toBe("Paid membership");
+  });
+
+  it("the result line is what checkout charges (a percent off floors)", () => {
+    renderModal({ tiers: [{ key: "t-vip", name: "VIP", price: "12.55", currency: "EUR" }], value: [{ id: "r1", segmentId: "seg-creators", mode: "PERCENT_OFF", value: 30 }] });
+    expect(within(row("seg-creators")).getByTestId("item-price-result").textContent).toBe("VIP €12.55 → €8.78");
+  });
+
   it("100% off reads Free for members", () => {
     renderModal();
     fireEvent.change(within(row("seg-creators")).getByLabelText("Discount for Creators membership"), { target: { value: "100" } });
