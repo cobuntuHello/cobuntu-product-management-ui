@@ -19,6 +19,8 @@ export interface TierRowProps {
   dragListeners?: any;
   /** Warning lines under the name, in the error colour (T-448: an inherited amount off that makes it free). */
   warnings?: string[];
+  /** Error lines under the name (T-448: an inherited amount off above its price; Save refuses). */
+  errors?: string[];
 }
 
 /**
@@ -37,6 +39,7 @@ export function TierRow({
   dragAttributes,
   dragListeners,
   warnings,
+  errors,
 }: TierRowProps) {
   const tp = useProductT("marketplaceUi.productUi");
   const sym = getSymbol(t.currency);
@@ -81,6 +84,9 @@ export function TierRow({
           <p className="text-[14px] font-semibold text-zinc-900 truncate">
             {t.name || <span className="text-zinc-400 font-normal">{tp("tierRow.unnamedTier")}</span>}
           </p>
+          {(errors ?? []).map((w) => (
+            <MemberPriceError key={w} row testId="tier-row-error">{w}</MemberPriceError>
+          ))}
           {(warnings ?? []).map((w) => (
             <MemberPriceError key={w} row testId="tier-row-warning">{w}</MemberPriceError>
           ))}

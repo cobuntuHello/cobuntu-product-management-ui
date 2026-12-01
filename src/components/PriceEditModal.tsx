@@ -60,7 +60,8 @@ import { VariantEditView } from "./PriceEditModal/VariantEditView";
 import { StepView } from "./PriceEditModal/StepView";
 import { ItemMemberPricesModal } from "./ItemMemberPricesModal";
 import {
-  inheritedFreeMemberships,
+  firstInheritedOverPriceError,
+  inheritedAmountOffCheck,
   inheritedPricesLine,
   itemMemberPricingSummary,
   ownRowsFirstError,
@@ -68,6 +69,7 @@ import {
   saveItemMemberPricing,
   saveTierMemberPricingSource,
   tierMemberPricingSource,
+  type InheritedAmountOffCheck,
   type ItemMemberPrice,
 } from "./itemMemberPricing";
 import { variantTakesMemberPricing } from "./memberPricesRow";
@@ -886,11 +888,14 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
   }
 
   const visible = drafts.map((t, idx) => ({ ...t, _idx: idx })).filter(t => !t.deleted);
-  // Memberships the product's amount off would make a variant free for (T-448).
-  const freeWarningsFor = (t: DraftTier): string[] =>
+  // How the product's amount off sits on a variant (T-448): free for some
+  // memberships (a warning), or more than the variant costs (an error that
+  // Save refuses, as the backend does).
+  const amountOffFor = (t: DraftTier): InheritedAmountOffCheck =>
     showMemberPricing && memberPricingSegments.length > 0 && variantTakesMemberPricing(t)
-      ? inheritedFreeMemberships(itemPrices, memberPricingSegments, t, tp)
-      : [];
+      ? inheritedAmountOffCheck(itemPrices, memberPricingSegments, t, tp)
+      : { free: [], errors: [], rowErrors: [] };
+  const freeWarningsFor = (t: DraftTier): string[] => amountOffFor(t).free;
 
   // Member-pricing fetches are async per saved tier. If the seller clicks
   // Save before any of them resolve, the save loop iterates an incomplete
@@ -912,6 +917,16 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
     const state = memberPricingByTier.get(d.id);
     return !state || state.loading;
   });
+
+  /**
+   * A variant's own rows, as Save judges them: the list's rules first (an
+   * amount off above the variant's price, a row switched on with no value),
+   * then the older basic checks, on EDITED rows only. A variant re-priced
+   * below an amount off it already had keeps the error on that row in the
+   * list, but an untouched row never blocks Save (as in the events package).
+   */
+  const ownMemberPricesSaveError = (rows: MemberPricingRow[], d: DraftTier): string | null =>
+    ownRowsFirstError(rows, d, tp) ?? findFirstValidationError(rows.filter(rowIsDirty));
 
   async function save() {
     setSaving(true);
@@ -938,15 +953,29 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
       // A variant's own member prices (T-448), before anything is written: an
       // amount off above the variant's price, or a row that is not a price
       // yet, refuses the whole Save with the list's own message.
+      // Only rows the person edited are judged (ownMemberPricesSaveError), so
+      // an old row never blocks saving something else.
       for (const d of drafts) {
         if (d.deleted || tierMemberPricingSource(d) !== "OWN") continue;
         const key = mpKey(d);
         const state = key ? memberPricingByTier.get(key) : undefined;
         if (!state || state.loading || state.error) continue;
-        const err = findFirstValidationError(state.rows) ?? ownRowsFirstError(state.rows, d, tp);
+        const err = ownMemberPricesSaveError(state.rows, d);
         if (err) {
           setActiveTier(d.localId);
           throw new Error(err);
+        }
+      }
+      // The product's amount off above a variant that inherits it (T-448):
+      // the backend refuses it, so Save does too, naming the variant.
+      if (showMemberPricing && memberPricingSegments.length > 0) {
+        const over = firstInheritedOverPriceError(
+          drafts.filter((d) => !d.deleted && variantTakesMemberPricing(d)),
+          itemPrices, memberPricingSegments, tp,
+        );
+        if (over) {
+          setActiveTier(over.tier.localId);
+          throw new Error(over.message);
         }
       }
 
@@ -1021,7 +1050,7 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
           // folded; the draft keeps what it had for a switch back.
           if (tierMemberPricingSource(d) === "ITEM") return d;
           // Same validation the manage path runs before its network writes.
-          const valErr = findFirstValidationError(state.rows) ?? ownRowsFirstError(state.rows, d, tp);
+          const valErr = ownMemberPricesSaveError(state.rows, d);
           if (valErr) {
             setActiveTier(d.localId);
             throw new Error(valErr);
@@ -1117,7 +1146,7 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
         // server-side for a switch back, but nothing edited here is written
         // (or validated: a half-typed row left behind must not block Save).
         if (tier && tierMemberPricingSource(tier) === "ITEM") continue;
-        const valErr = findFirstValidationError(tierState.rows) ?? (tier ? ownRowsFirstError(tierState.rows, tier, tp) : null);
+        const valErr = tier ? ownMemberPricesSaveError(tierState.rows, tier) : findFirstValidationError(tierState.rows.filter(rowIsDirty));
         if (valErr) {
           if (tier) setActiveTier(tier.localId);
           throw new Error(valErr);
@@ -1538,6 +1567,7 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
             onOpenItemPrices: () => setItemPricesOpen(true),
             segments: memberPricingSegments,
             freeWarnings: freeWarningsFor(activeDraft),
+            overPriceErrors: amountOffFor(activeDraft).errors,
           } : null}
           productForm={productFormOn && (draftMode || activeDraft.id) ? {
             form: productForm,
@@ -1557,6 +1587,7 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
                   t={t}
                   onSelect={() => setActiveTier(t.localId)}
                   warnings={freeWarningsFor(t).map((name) => tp("itemMemberPrices.wouldBeFreeRow", { name }))}
+                  errors={amountOffFor(t).rowErrors}
                 />
               ))}
             </SortableContext>

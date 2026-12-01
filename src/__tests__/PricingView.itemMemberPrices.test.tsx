@@ -95,6 +95,18 @@ describe("PricingView: an inherited amount off as large as a variant's price", (
     expect(warn.closest("button")!.textContent).toContain("Standard");
   });
 
+  it("an amount off MORE than a variant's price is an error on its card, not the 'free' warning", async () => {
+    mockFetch([
+      { method: "GET", url: /\/api\/communities\/demo\/member-pricing\/segments$/, body: [{ id: "seg-c", name: "Creators membership", isFree: false }] },
+      { method: "GET", url: /\/api\/communities\/demo\/products\/p-1\/member-pricing$/, body: [{ id: "r1", segmentId: "seg-c", mode: "FLAT_OFF", value: 5000 }] },
+    ]);
+    renderView();
+    const err = await screen.findByTestId("pricing-variant-over-price-error");
+    expect(err.textContent).toBe("Creators membership gets €50 off, more than this variant costs");
+    expect(err.closest("button")!.textContent).toContain("Standard");
+    expect(screen.queryByTestId("pricing-variant-free-warning")).toBeNull();
+  });
+
   it("the window lists each membership with its free/paid line from the segments route", async () => {
     mockFetch([
       { method: "GET", url: /\/api\/communities\/demo\/member-pricing\/segments$/, body: [

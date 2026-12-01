@@ -246,12 +246,22 @@ export type { MemberPricingScope } from "./components/MemberPricingSection";
 // trySaveItemMemberPricing never throws and says whether they saved; on
 // { saved: false } show itemMemberPricesNotSavedMessage() (the admin create
 // wizard's common.memberPricesNotSaved notice) instead of only logging it.
+//
+// A member's own product or course that leaves the flow before its listing
+// request never writes them (the route only prices a listed item): show
+// itemMemberPricesNotListedCopy("product" | "course"), "Member prices not saved
+// yet", the same notice the events wizard shows.
 export {
   saveItemMemberPricing,
   trySaveItemMemberPricing,
   itemMemberPricesNotSavedMessage,
+  itemMemberPricesNotListedCopy,
   applyMemberPrice,
   inheritedFreeMemberships,
+  inheritedOverPriceErrors,
+  inheritedAmountOffCheck,
+  firstInheritedOverPriceError,
+  type InheritedAmountOffCheck,
   loadItemMemberPricing,
   saveTierMemberPricingSource,
   itemMemberPricingSummary,

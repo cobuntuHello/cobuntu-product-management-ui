@@ -92,12 +92,25 @@ describe("ItemMemberPricesModal", () => {
     expect(save()).toBeDisabled();
   });
 
-  it("an amount off above the cheapest inheriting variant shows the board's error", () => {
+  it("an amount off above the cheapest inheriting variant is an error naming the membership and the variant; Save stays off", () => {
     renderModal();
     fireEvent.click(within(row("seg-coach")).getByRole("button", { name: "€ off" }));
     fireEvent.change(within(row("seg-coach")).getByLabelText("Discount for Pathseekers Coach"), { target: { value: "45" } });
-    expect(within(row("seg-coach")).getByRole("alert").textContent).toBe("Standard is €40, so the discount can go up to €40.");
+    expect(within(row("seg-coach")).getByRole("alert").textContent).toBe(
+      "Pathseekers Coach gets €45 off, more than Standard costs (€40). Lower the amount off or give this variant its own member prices.",
+    );
     expect(save()).toBeDisabled();
+  });
+
+  it("an amount off EQUAL to the cheapest inheriting variant is allowed (the backend allows it too)", () => {
+    const p = renderModal();
+    fireEvent.click(within(row("seg-coach")).getByRole("button", { name: "€ off" }));
+    fireEvent.change(within(row("seg-coach")).getByLabelText("Discount for Pathseekers Coach"), { target: { value: "40" } });
+    expect(within(row("seg-coach")).queryByRole("alert")).toBeNull();
+    expect(within(row("seg-coach")).getByTestId("item-price-result").textContent).toBe("Standard €40 → Free for members");
+    expect(save()).not.toBeDisabled();
+    fireEvent.click(save());
+    expect(p.onSave).toHaveBeenCalledWith(expect.arrayContaining([{ id: "r2", segmentId: "seg-coach", mode: "FLAT_OFF", value: 4000 }]));
   });
 
   it("switching a membership on and saving adds it; a free membership can get a price too", () => {

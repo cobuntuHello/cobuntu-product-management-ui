@@ -141,6 +141,46 @@ describe("ProductForm: Member prices for the whole product", () => {
     expect(screen.getByRole("button", { name: /^Printed guide/ }).textContent).not.toContain("would get this variant free");
   });
 
+  it("EQUAL to a variant's price stays a warning: the wizard still moves on (no memberPricingError)", async () => {
+    stubSegments();
+    const onChange = renderForm(
+      [tier({ name: "Printed guide", price: "25" }), tier({ name: "Sticker", price: "5" })],
+      {},
+      { itemMemberPricing: [{ segmentId: "seg-coach", mode: "FLAT_OFF", value: 500 }] },
+    );
+    await screen.findByTestId("variant-row-free-warning");
+    expect(screen.queryByTestId("variant-row-over-price-error")).toBeNull();
+    await waitFor(() => expect(lastEmit(onChange).memberPricingError).toBeNull());
+  });
+
+  it("MORE than a variant's price is an error on its row and blocks Next (memberPricingError names the variant)", async () => {
+    stubSegments();
+    const onChange = renderForm(
+      [tier({ name: "Printed guide", price: "25" }), tier({ name: "Sticker", price: "5" })],
+      {},
+      { itemMemberPricing: [{ segmentId: "seg-coach", mode: "FLAT_OFF", value: 800 }] },
+    );
+    const err = await screen.findByTestId("variant-row-over-price-error");
+    expect(err.textContent).toBe("Pathseekers Coach gets €8 off, more than this variant costs");
+    expect(screen.getByRole("button", { name: /^Sticker/ }).contains(err)).toBe(true);
+    expect(screen.queryByTestId("variant-row-free-warning")).toBeNull();
+    await waitFor(() => expect(lastEmit(onChange).memberPricingError).toBe(
+      "Pathseekers Coach gets €8 off, more than Sticker costs (€5). Lower the amount off or give this variant its own member prices.",
+    ));
+  });
+
+  it("a variant with its own prices is not held to the product's amount off", async () => {
+    stubSegments();
+    const onChange = renderForm(
+      [tier({ name: "Printed guide", price: "25" }), tier({ name: "Sticker", price: "5", memberPricingSource: "OWN" })],
+      {},
+      { itemMemberPricing: [{ segmentId: "seg-coach", mode: "FLAT_OFF", value: 800 }] },
+    );
+    await screen.findByTestId("member-prices-row");
+    await waitFor(() => expect(lastEmit(onChange).memberPricingError).toBeNull());
+    expect(screen.queryByTestId("variant-row-over-price-error")).toBeNull();
+  });
+
   it("the old memberPricesStep prop no longer hides the row", async () => {
     stubSegments();
     renderForm([tier()], { memberPricesStep: true });
