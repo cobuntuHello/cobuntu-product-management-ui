@@ -48,7 +48,7 @@ export function DetailsStep({ t, onUpdate }: DetailsStepProps) {
       {/* Description — tier info, lives with the identity fields. */}
       <div>
         <Eyebrow
-          help="Shown on the public product card — a short note on what this tier includes."
+          help="Shown on the public product card: a short note on what this tier includes."
           count={t.description.length}
           max={TIER_DESCRIPTION_MAX}
         >

@@ -62,7 +62,8 @@ import { stockOutcome } from "./PriceEditModal/SharedStockCard";
 import { variantTakesMemberPricing } from "./memberPricesRow";
 import type { CommunitySegment } from "./PriceEditModal/member-pricing";
 import { ItemMemberPricesModal } from "./ItemMemberPricesModal";
-import { itemMemberPricingSummary, tierMemberPricingSource, type ItemMemberPrice } from "./itemMemberPricing";
+import { inheritedFreeMemberships, itemMemberPricingSummary, tierMemberPricingSource, type ItemMemberPrice } from "./itemMemberPricing";
+import { MemberPriceError } from "./MemberPriceList";
 
 import { useProductT, getProductT } from "../i18n/productCopy";
 // draftMode makes ZERO API calls (mount fetch, member-pricing fetch, and
@@ -1117,6 +1118,17 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
       ? tp("itemMemberPrices.ownRowSub")
       : null;
   const openItemPrices = () => { if (memberPricesRowEnabled) setIsItemPricesOpen(true); };
+  /*
+   * "Creators membership would get this variant free": the product's amount
+   * off is at least this variant's price (a variant added or re-priced after
+   * the prices were set). Shown on the variant's row and in its editor.
+   */
+  const freeWarningLines = (t: DraftTier) =>
+    showMemberPricesRow && variantTakesMemberPricing(t)
+      ? inheritedFreeMemberships(itemMemberPricing, pricingSegments, t, tp).map((name) => (
+        <MemberPriceError key={name} row testId="variant-row-free-warning">{tp("itemMemberPrices.wouldBeFreeRow", { name })}</MemberPriceError>
+      ))
+      : [];
 
   /*
    * Name length. The counter stays hidden until the last fifth of the budget,
@@ -1405,7 +1417,11 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
                     key={t.localId}
                     icon={<Layers size={19} strokeWidth={1.9} />}
                     name={t.name.trim() || tp("productForm.unnamedVariant")}
-                    sub={[limit, form, ownPricesNote(t), published ? null : tp("productForm.variantDraft")].filter(Boolean).join(" · ")}
+                    sub={(() => {
+                      const line = [limit, form, ownPricesNote(t), published ? null : tp("productForm.variantDraft")].filter(Boolean).join(" · ");
+                      const warn = freeWarningLines(t);
+                      return warn.length === 0 ? line : <>{line}{warn}</>;
+                    })()}
                     price={variantPriceLabel(t)}
                     priceNeeded={blank}
                     onClick={() => openTierEditor(t.localId)}
@@ -1674,6 +1690,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
                         <div className="flex-1 min-w-0">
                           <p className="text-[14px] font-semibold text-zinc-800 truncate">{t.name.trim() || tp("productForm.unnamedVariant")}</p>
                           <p className="text-[12px] text-zinc-400 mt-0.5 truncate">{variantPriceLabel(t)}</p>
+                          {freeWarningLines(t)}
                         </div>
                         <ChevronRight className="h-4 w-4 shrink-0 text-zinc-300 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-zinc-400" />
                       </div>

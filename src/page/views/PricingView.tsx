@@ -18,6 +18,7 @@ import type { MemberPricingScope } from "../../components/MemberPricingSection";
 import type { CommunitySegment } from "../../components/PriceEditModal/member-pricing";
 import { ItemMemberPricesModal, type ItemPricesTier } from "../../components/ItemMemberPricesModal";
 import {
+  inheritedFreeMemberships,
   itemMemberPricingSummary,
   loadItemMemberPricing,
   saveItemMemberPricing,
@@ -25,6 +26,7 @@ import {
 } from "../../components/itemMemberPricing";
 
 import { useProductT, getProductT } from "../../i18n/productCopy";
+import { MemberPriceError } from "../../components/MemberPriceList";
 /**
  * PRICING TAB — the variant list, as the create wizard shows it.
  *
@@ -266,6 +268,12 @@ export function PricingView({
     };
   });
   const anyPaid = pricedTiers.some((t) => parseFloat(t.price) > 0);
+  // "Creators membership would get this variant free": the product's amount
+  // off is at least this variant's price (added or re-priced after it was set).
+  const freeWarnings = (tierId: string): string[] => {
+    const pt = pricedTiers.find((x) => x.key === tierId);
+    return memberPricesOn && segments.length > 0 && pt ? inheritedFreeMemberships(itemPrices, segments, pt, tp) : [];
+  };
   const itemSummary = itemMemberPricingSummary(itemPrices, segments, currency, tp);
   const saveItemPrices = async (next: ItemMemberPrice[]) => {
     const { sentForReview } = await saveItemMemberPricing(endpoint, itemPrices, next);
@@ -324,6 +332,11 @@ export function PricingView({
                           && t?.memberPricingSource === "OWN"
                           ? ` · ${tp("itemMemberPrices.ownRowSub")}` : ""}
                       </p>
+                      {freeWarnings(t.id).map((name) => (
+                        <MemberPriceError key={name} row testId="pricing-variant-free-warning">
+                          {tp("itemMemberPrices.wouldBeFreeRow", { name })}
+                        </MemberPriceError>
+                      ))}
                     </div>
                     <ChevronRight className="h-4 w-4 shrink-0 text-zinc-300 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-zinc-400" />
                   </div>

@@ -80,3 +80,34 @@ describe("PricingView: member prices for the whole product", () => {
     expect((await screen.findByTestId("price-modal")).textContent).toBe("v-b");
   });
 });
+
+describe("PricingView: an inherited amount off as large as a variant's price", () => {
+  it("flags the variant it makes free, on that variant's card only", async () => {
+    mockFetch([
+      { method: "GET", url: /\/api\/communities\/demo\/member-pricing\/segments$/, body: [{ id: "seg-c", name: "Creators membership", isFree: false }] },
+      { method: "GET", url: /\/api\/communities\/demo\/products\/p-1\/member-pricing$/, body: [{ id: "r1", segmentId: "seg-c", mode: "FLAT_OFF", value: 4000 }] },
+    ]);
+    renderView();
+    const warn = await screen.findByTestId("pricing-variant-free-warning");
+    expect(warn.textContent).toBe("Creators membership would get this variant free");
+    // Standard (€40, on the product's prices) is the one; Early bird keeps its own.
+    expect(screen.getAllByTestId("pricing-variant-free-warning")).toHaveLength(1);
+    expect(warn.closest("button")!.textContent).toContain("Standard");
+  });
+
+  it("the window lists each membership with its free/paid line from the segments route", async () => {
+    mockFetch([
+      { method: "GET", url: /\/api\/communities\/demo\/member-pricing\/segments$/, body: [
+        { id: "seg-f", name: "Friends", isFree: true },
+        { id: "seg-c", name: "Creators membership", isFree: false },
+      ] },
+      { method: "GET", url: /\/api\/communities\/demo\/products\/p-1\/member-pricing$/, body: [] },
+    ]);
+    renderView();
+    fireEvent.click(await screen.findByTestId("manage-member-prices-row"));
+    const win = await screen.findByTestId("item-member-prices");
+    await waitFor(() => expect(within(screen.getByTestId("item-price-row-seg-f")).getByTestId("membership-kind").textContent).toBe("Free membership"));
+    expect(within(screen.getByTestId("item-price-row-seg-c")).getByTestId("membership-kind").textContent).toBe("Paid membership");
+    expect(win).toBeInTheDocument();
+  });
+});

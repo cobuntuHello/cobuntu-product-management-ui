@@ -46,7 +46,7 @@ const COPY: Record<VisibilityAxis, {
     publicTitle: "Anyone",
     publicBody: "The product page is public. Anyone with the link can read it.",
     membersTitle: "Members only",
-    membersBody: "Non-members get a 404 — the page is hidden entirely.",
+    membersBody: "Non-members get a 404. The page is hidden entirely.",
     savedToast: "Visibility updated",
     failedToast: "Could not update visibility",
   },

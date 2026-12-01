@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { GripVertical, ChevronRight } from "lucide-react";
+import { MemberPriceError } from "../MemberPriceList";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { DraftTier } from "./types";
@@ -16,6 +17,8 @@ export interface TierRowProps {
   onSelect: () => void;
   dragAttributes?: any;
   dragListeners?: any;
+  /** Warning lines under the name, in the error colour (T-448: an inherited amount off that makes it free). */
+  warnings?: string[];
 }
 
 /**
@@ -33,6 +36,7 @@ export function TierRow({
   onSelect,
   dragAttributes,
   dragListeners,
+  warnings,
 }: TierRowProps) {
   const tp = useProductT("marketplaceUi.productUi");
   const sym = getSymbol(t.currency);
@@ -77,6 +81,9 @@ export function TierRow({
           <p className="text-[14px] font-semibold text-zinc-900 truncate">
             {t.name || <span className="text-zinc-400 font-normal">{tp("tierRow.unnamedTier")}</span>}
           </p>
+          {(warnings ?? []).map((w) => (
+            <MemberPriceError key={w} row testId="tier-row-warning">{w}</MemberPriceError>
+          ))}
         </div>
         {t.hasForm && (
           <span className="text-[10px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full shrink-0">

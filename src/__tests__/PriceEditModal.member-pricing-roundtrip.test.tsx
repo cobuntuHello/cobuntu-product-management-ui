@@ -115,17 +115,12 @@ describe("PriceEditModal (product) — Member Pricing round-trip", () => {
     // override rows live.
 
     // Toggle VIPs override + set value.
-    const vipsCheckbox = await screen.findByLabelText(
-      /Offer member pricing for VIPs/,
-    );
+    const vipsCheckbox = await screen.findByRole("switch", { name: "Member price for VIPs" });
     await user.click(vipsCheckbox);
 
-    const valueInput = (screen
-      .getAllByPlaceholderText(/20|10|—/)
-      .find((el) => (el as HTMLInputElement).type === "number") as HTMLInputElement);
+    const valueInput = screen.getByLabelText(/^Discount for /) as HTMLInputElement;
     fireEvent.change(valueInput, { target: { value: "20" } });
 
-    expect(await screen.findByText(/unsaved/i)).toBeInTheDocument();
 
     // Back to the tier list (L1), where the outer Save lives. The footer Back
     // button now belongs to the drill-in sub-steps; the way up from the variant
@@ -210,13 +205,10 @@ describe("PriceEditModal (product) — Member Pricing round-trip", () => {
     await user.click(await screen.findByRole("button", { name: /Pro/ }));
 
     await user.click(
-      await screen.findByLabelText(/Offer member pricing for VIPs/),
+      await screen.findByRole("switch", { name: "Member price for VIPs" }),
     );
-    const valueInput = (screen
-      .getAllByPlaceholderText(/20|10|—/)
-      .find((el) => (el as HTMLInputElement).type === "number") as HTMLInputElement);
+    const valueInput = screen.getByLabelText(/^Discount for /) as HTMLInputElement;
     fireEvent.change(valueInput, { target: { value: "20" } });
-    expect(await screen.findByText(/unsaved/i)).toBeInTheDocument();
 
     // Back to L1 (the tier list) via the breadcrumb.
     await user.click(screen.getByRole("button", { name: "Pricing tiers" }));

@@ -151,9 +151,10 @@ export function MemberPricingSection({
                   type="number" min="0" step={r.mode === "PERCENT_OFF" ? "1" : "0.01"}
                   value={r.value}
                   onChange={(e) => onRowChange(idx, { value: e.target.value })}
+                  // FREE takes no value: the field is disabled and empty.
                   placeholder={
                     r.mode === "PERCENT_OFF" ? "20" :
-                    r.mode === "FREE" ? "—" :
+                    r.mode === "FREE" ? "" :
                     `${currencySymbol}10`
                   }
                   disabled={r.mode === "FREE"}

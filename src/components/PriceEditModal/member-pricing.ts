@@ -183,7 +183,9 @@ export function buildUpsertBody(
 ): MemberPricingUpsert {
   let backendValue = 0;
   if (r.mode === "PERCENT_OFF") {
-    backendValue = parseInt(r.value, 10);
+    // Rounded the way the member-price list's result line rounds it
+    // (draftRowToItemPrice), so "12.5" saves the 13% the line showed.
+    backendValue = Math.round(parseFloat(r.value));
   } else if (r.mode === "FLAT_OFF" || r.mode === "FIXED_PRICE") {
     backendValue = toSmallestUnit(parseFloat(r.value), currencyCode);
   }

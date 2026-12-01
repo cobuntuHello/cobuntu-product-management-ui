@@ -60,8 +60,10 @@ import { VariantEditView } from "./PriceEditModal/VariantEditView";
 import { StepView } from "./PriceEditModal/StepView";
 import { ItemMemberPricesModal } from "./ItemMemberPricesModal";
 import {
+  inheritedFreeMemberships,
   inheritedPricesLine,
   itemMemberPricingSummary,
+  ownRowsFirstError,
   loadItemMemberPricing,
   saveItemMemberPricing,
   saveTierMemberPricingSource,
@@ -884,6 +886,11 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
   }
 
   const visible = drafts.map((t, idx) => ({ ...t, _idx: idx })).filter(t => !t.deleted);
+  // Memberships the product's amount off would make a variant free for (T-448).
+  const freeWarningsFor = (t: DraftTier): string[] =>
+    showMemberPricing && memberPricingSegments.length > 0 && variantTakesMemberPricing(t)
+      ? inheritedFreeMemberships(itemPrices, memberPricingSegments, t, tp)
+      : [];
 
   // Member-pricing fetches are async per saved tier. If the seller clicks
   // Save before any of them resolve, the save loop iterates an incomplete
@@ -928,6 +935,20 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
       }
       const donationErr = validateDonation(donation);
       if (donationErr) throw new Error(donationErr);
+      // A variant's own member prices (T-448), before anything is written: an
+      // amount off above the variant's price, or a row that is not a price
+      // yet, refuses the whole Save with the list's own message.
+      for (const d of drafts) {
+        if (d.deleted || tierMemberPricingSource(d) !== "OWN") continue;
+        const key = mpKey(d);
+        const state = key ? memberPricingByTier.get(key) : undefined;
+        if (!state || state.loading || state.error) continue;
+        const err = findFirstValidationError(state.rows) ?? ownRowsFirstError(state.rows, d, tp);
+        if (err) {
+          setActiveTier(d.localId);
+          throw new Error(err);
+        }
+      }
 
       /*
        * ── Save-time Stripe gate (NOT draftMode) ──────────────────────────
@@ -1000,8 +1021,11 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
           // folded; the draft keeps what it had for a switch back.
           if (tierMemberPricingSource(d) === "ITEM") return d;
           // Same validation the manage path runs before its network writes.
-          const valErr = findFirstValidationError(state.rows);
-          if (valErr) throw new Error(valErr);
+          const valErr = findFirstValidationError(state.rows) ?? ownRowsFirstError(state.rows, d, tp);
+          if (valErr) {
+            setActiveTier(d.localId);
+            throw new Error(valErr);
+          }
           // Keep enabled rows (a disabled row is "no override"). Each enabled
           // row is either freshly turned on (dirty) or seeded from a prior
           // draftMemberPricing (already set) — both belong in the payload.
@@ -1093,8 +1117,11 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
         // server-side for a switch back, but nothing edited here is written
         // (or validated: a half-typed row left behind must not block Save).
         if (tier && tierMemberPricingSource(tier) === "ITEM") continue;
-        const valErr = findFirstValidationError(tierState.rows);
-        if (valErr) throw new Error(valErr);
+        const valErr = findFirstValidationError(tierState.rows) ?? (tier ? ownRowsFirstError(tierState.rows, tier, tp) : null);
+        if (valErr) {
+          if (tier) setActiveTier(tier.localId);
+          throw new Error(valErr);
+        }
         const dirtyRows = tierState.rows.filter(rowIsDirty);
         if (dirtyRows.length === 0) continue;
 
@@ -1509,6 +1536,8 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
               : inheritedPricesLine(itemPrices, memberPricingSegments, activeDraft, tp)
                 ?? itemMemberPricingSummary(itemPrices, memberPricingSegments, activeDraft.currency || "EUR", tp),
             onOpenItemPrices: () => setItemPricesOpen(true),
+            segments: memberPricingSegments,
+            freeWarnings: freeWarningsFor(activeDraft),
           } : null}
           productForm={productFormOn && (draftMode || activeDraft.id) ? {
             form: productForm,
@@ -1527,6 +1556,7 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
                   key={t.localId}
                   t={t}
                   onSelect={() => setActiveTier(t.localId)}
+                  warnings={freeWarningsFor(t).map((name) => tp("itemMemberPrices.wouldBeFreeRow", { name }))}
                 />
               ))}
             </SortableContext>

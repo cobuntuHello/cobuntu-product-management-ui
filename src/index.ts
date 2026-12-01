@@ -242,8 +242,16 @@ export type { MemberPricingScope } from "./components/MemberPricingSection";
 // write ProductFormData.itemMemberPricing with saveItemMemberPricing once the
 // product id exists (before = []); for a seller's own product, after its
 // listing request.
+//
+// trySaveItemMemberPricing never throws and says whether they saved; on
+// { saved: false } show itemMemberPricesNotSavedMessage() (the admin create
+// wizard's common.memberPricesNotSaved notice) instead of only logging it.
 export {
   saveItemMemberPricing,
+  trySaveItemMemberPricing,
+  itemMemberPricesNotSavedMessage,
+  applyMemberPrice,
+  inheritedFreeMemberships,
   loadItemMemberPricing,
   saveTierMemberPricingSource,
   itemMemberPricingSummary,
