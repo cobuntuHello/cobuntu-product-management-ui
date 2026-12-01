@@ -6,7 +6,7 @@ import { X } from "lucide-react";
 import { cn } from "./utils";
 
 import { getProductT } from "../i18n/productCopy";
-import { useV2Window } from "@cobuntu/management-ui-shared";
+import { useV2Window, useScrollLock } from "@cobuntu/management-ui-shared";
 const Dialog = DialogPrimitive.Root;
 const DialogTrigger = DialogPrimitive.Trigger;
 const DialogPortal = DialogPrimitive.Portal;
@@ -23,6 +23,18 @@ const DialogOverlay = React.forwardRef<
   />
 ));
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
+
+/**
+ * T-450: holds the shared page lock while it is mounted. It sits INSIDE
+ * Radix's Content, which mounts only while the dialog is open; DialogContent
+ * itself renders even when closed, so a lock there would pin the page under
+ * every closed dialog. Radix's own lock does not hold on iOS; the shared one
+ * pins the body.
+ */
+function PageScrollLock() {
+  useScrollLock(true);
+  return null;
+}
 
 const DialogContent = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Content>,
@@ -50,6 +62,7 @@ const DialogContent = React.forwardRef<
       }}
       {...props}
     >
+      <PageScrollLock />
       {children}
       {/* Top-right close X — omitted when hideClose, for modals that carry
           their own bottom actions (house style: no top-right X). */}

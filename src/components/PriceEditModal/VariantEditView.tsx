@@ -4,12 +4,13 @@ import { useState } from "react";
 import { useV2Window } from "@cobuntu/management-ui-shared";
 import {
   ChevronRight, Calendar, ClipboardList, Eye, EyeOff, Info,
-  File as FileIcon, Upload, Link as LinkIcon, X, Plus, Lock,
+  File as FileIcon, Upload, Link as LinkIcon, X, Plus, Lock, Pencil,
 } from "lucide-react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../ui/select";
+import { ChoiceSelect } from "../../ui/choice-select";
 import {
   Eyebrow, StepInput, StepTextarea, Stepper, Switch,
 } from "./_primitives";
+import { CapacityControl } from "./CapacityControl";
 import { BasicsStep } from "./steps/BasicsStep";
 import { VatSection } from "./VatSection";
 import type { VatOptions } from "./types";
@@ -74,6 +75,8 @@ export interface VariantEditViewProps {
   onUpdate: (patch: Partial<DraftTier>) => void;
   /** false → physical shape core; true → digital shape core. */
   isDigital: boolean;
+  /** A course counts places; a product counts stock. */
+  isCourse?: boolean;
   communityTag: string;
   draftMode?: boolean;
   showMemberPricing?: boolean;
@@ -106,14 +109,11 @@ export interface VariantEditViewProps {
   vatOptions?: VatOptions | null;
 }
 
-/** Sentinel for a Radix Select option that maps to a stored empty string —
- *  Radix forbids an <Item value="">. */
-const NONE = "__none";
-
 export function VariantEditView({
   t,
   onUpdate,
   isDigital,
+  isCourse,
   communityTag,
   draftMode,
   showMemberPricing,
@@ -130,6 +130,7 @@ export function VariantEditView({
   const tp = useProductT("marketplaceUi.productUi");
   const v2 = useV2Window();
   const [morePricing, setMorePricing] = useState(false);
+  const [nameFocused, setNameFocused] = useState(false);
   const locked = isTierLocked(t);
 
   const attrs = t.attrs ?? [];
@@ -160,41 +161,68 @@ export function VariantEditView({
       )}
 
       {v2 ? (
-        /* The Playful "Opening a ticket" card, for a variant: name and
-           description on the left, torn off from the price on the right. */
+        <>
+        {/* The stub keeps its two halves (VARIANT | PRICE), torn apart.
+            The name reads as a field you can type in: a framed box with a
+            pencil that takes the brown focus edge (board EditTicket-StubFocus),
+            and the price is the amount, big and bold, with the currency
+            small beside it. The description moved out of the stub into its
+            own box below, where there is room to write (board EditTicket-Full). */}
         <div className="cw2-ticketcard cw2-wrise" data-testid="variant-card-v2">
-          <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 px-[22px] py-[18px]">
-            <label htmlFor="variant-v2-name" className="text-[11px] font-semibold uppercase tracking-[.08em] text-[#8a6a52]">{tp("variantEditView.variantNameV2")}</label>
-            <input
-              id="variant-v2-name" value={t.name} maxLength={TIER_NAME_MAX}
-              onChange={(e) => onUpdate({ name: e.target.value })}
-              placeholder={tp("variantEditView.eGBlueMOr")}
-              className="cw2-bare text-zinc-900" style={{ fontSize: 21, fontWeight: 600 }}
-            />
-            <input
-              aria-label={tp("variantEditView.descriptionMarkdownOptional")} value={t.description} maxLength={TIER_DESCRIPTION_MAX}
-              onChange={(e) => onUpdate({ description: e.target.value })}
-              placeholder={tp("variantEditView.descriptionPlaceholderV2")}
-              className="cw2-bare text-zinc-900" style={{ fontSize: 13 }}
-            />
+          <div className="flex min-w-0 flex-1 flex-col justify-center gap-2 py-[18px] pl-[22px] pr-5">
+            <label htmlFor="variant-v2-name" className="text-[11px] font-bold uppercase tracking-[.1em] text-[#8a6a52]">{tp("variantEditView.variantNameV2")}</label>
+            <span
+              className="flex h-[46px] items-center gap-2 rounded-[12px] border-2 bg-[#fffdfb] px-3 transition-colors"
+              style={nameFocused ? { borderColor: "#cc8450", boxShadow: "0 0 0 4px #faf0ea" } : { borderColor: "#efe6dd" }}
+            >
+              <input
+                id="variant-v2-name" value={t.name} maxLength={TIER_NAME_MAX}
+                onChange={(e) => onUpdate({ name: e.target.value })}
+                onFocus={() => setNameFocused(true)}
+                onBlur={() => setNameFocused(false)}
+                placeholder={tp("variantEditView.eGBlueMOr")}
+                className="cw2-bare min-w-0 flex-1 text-zinc-900" style={{ fontSize: 19, fontWeight: 600 }}
+              />
+              <Pencil aria-hidden size={15} className="flex-none" style={{ color: nameFocused ? "#cc8450" : "#a1a1aa" }} />
+            </span>
+            {nameFocused && (
+              <span className="text-right text-[12px] tabular-nums text-zinc-500" data-testid="variant-name-count">
+                {`${t.name.length} / ${TIER_NAME_MAX}`}
+              </span>
+            )}
           </div>
           <span aria-hidden className="cw2-tear" />
-          <div className="flex w-[150px] flex-none flex-col items-center justify-center gap-0.5 p-[18px]">
-            <label htmlFor="variant-v2-price" className="text-[11px] font-semibold uppercase tracking-[.08em] text-[#8a6a52]">{tp("variantEditView.priceV2")}</label>
+          <div className="flex w-[200px] max-w-[42%] flex-none flex-col items-center justify-center gap-1 px-[14px] py-[18px]">
+            <label htmlFor="variant-v2-price" className="text-[11px] font-bold uppercase tracking-[.1em] text-[#8a6a52]">{tp("variantEditView.priceV2")}</label>
             {t.priceMode === "pwyw" ? (
               <span className="text-[18px] font-bold text-zinc-900">{tp("variantEditView.anyAmountV2")}</span>
             ) : (
-              <span className="flex items-baseline gap-0.5 text-[30px] font-bold text-zinc-900">
-                <span>{currencySymbolV2(t.currency)}</span>
+              <span className="flex items-start gap-[3px] whitespace-nowrap leading-none">
+                <span className="mt-1 text-[17px] font-semibold text-zinc-600" data-testid="variant-price-currency">{currencySymbolV2(t.currency)}</span>
                 <input
                   id="variant-v2-price" value={t.price} inputMode="decimal" placeholder="0" disabled={locked}
                   onChange={(e) => onUpdate({ price: e.target.value.replace(/[^0-9.,]/g, "") })}
-                  className="cw2-bare w-[58px] text-zinc-900" style={{ fontSize: 30, fontWeight: 700 }}
+                  className="cw2-bare text-zinc-900 tabular-nums"
+                  // Sized to its digits so the amount stays centred under PRICE.
+                  style={{ fontSize: 34, fontWeight: 700, letterSpacing: "-.01em", width: `${Math.max(1, (t.price || "0").length) + 0.4}ch`, maxWidth: 150 }}
                 />
               </span>
             )}
           </div>
         </div>
+        <div>
+          <label htmlFor="variant-v2-desc" className="mb-2 block text-[11px] font-bold uppercase tracking-[.1em] text-[#8a6a52]">{tp("variantEditView.descriptionV2")}</label>
+          <textarea
+            id="variant-v2-desc" value={t.description} maxLength={TIER_DESCRIPTION_MAX}
+            onChange={(e) => onUpdate({ description: e.target.value })}
+            placeholder={tp("variantEditView.descriptionPlaceholderV2")}
+            className="block min-h-[96px] w-full resize-y rounded-[12px] border-2 border-[#efe6dd] bg-white px-[14px] py-3 text-[14px] leading-[1.5] text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-[#cc8450]"
+          />
+          <div className="mt-1.5 text-right text-[12px] tabular-nums text-zinc-500" data-testid="variant-desc-count">
+            {`${t.description.length} / ${TIER_DESCRIPTION_MAX}`}
+          </div>
+        </div>
+        </>
       ) : (
         <>
       {/* 1 · Variant name */}
@@ -226,27 +254,16 @@ export function VariantEditView({
         </>
       )}
 
-      {/* 3 · Capacity / Stock — lifted directly under Description (was at the
-          end of the shape core) to match the event tier editor: the cap is a
-          core fact of the variant, set alongside name/description before the
-          deliverables and pricing. Digital → "Capacity"; physical → "Stock".
-          Same stepper + stored shape (t.capacity, "" = unlimited; on a locked
-          tier the floor is the already-sold count). */}
-      <div>
-        <Eyebrow help="How many can be sold before this variant is sold out. Leave empty for unlimited.">
-          {isDigital ? tp("common.capacity") : tp("common.stock")}
-        </Eyebrow>
-        <div className="mt-1.5">
-          <Stepper
-            value={t.capacity}
-            onChange={(v) => onUpdate({ capacity: v })}
-            placeholder={tp("common.unlimited")}
-            min={isTierLocked(t) ? t.salesCount : 0}
-            max={sharedStockLimit ?? undefined}
-            ariaLabel={isDigital ? tp("common.capacity") : tp("common.stock")}
-          />
-        </div>
-      </div>
+      {/* 3 · Stock / Places (T-449): an explicit Unlimited | Limited choice,
+          where Limited may be 0. Directly under the description, as in the
+          event ticket editor: the cap is a core fact of the variant. */}
+      <CapacityControl
+        value={t.capacity}
+        onChange={(v) => onUpdate({ capacity: v })}
+        sold={isTierLocked(t) ? t.salesCount : 0}
+        max={sharedStockLimit ?? undefined}
+        isCourse={isCourse}
+      />
 
       {/* 4 · Shape-specific core */}
       {isDigital ? (
@@ -275,19 +292,14 @@ export function VariantEditView({
           {attrs.map((a, i) => (
             <div key={i} className="flex items-center gap-2">
               <div className="flex-1 min-w-0">
-                <Select
-                  value={a.k || undefined}
-                  onValueChange={(v) => patchAttrs(attrs.map((x, xi) => (xi === i ? { ...x, k: v } : x)))}
-                >
-                  <SelectTrigger className="h-[38px] text-[13px]">
-                    <SelectValue placeholder={tp("variantEditView.attribute")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {VARIANT_ATTR_KEYS.map((k) => (
-                      <SelectItem key={k} value={k}>{tp(`variantAttrKeys.${k.replace(/\s+/g, "")}`)}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <ChoiceSelect
+                  value={a.k}
+                  onChange={(v) => patchAttrs(attrs.map((x, xi) => (xi === i ? { ...x, k: v } : x)))}
+                  placeholder={tp("variantEditView.attribute")}
+                  ariaLabel={tp("variantEditView.attribute")}
+                  className="w-full"
+                  options={VARIANT_ATTR_KEYS.map((k) => ({ value: k, label: tp(`variantAttrKeys.${k.replace(/\s+/g, "")}`) }))}
+                />
               </div>
               <div className="flex-1 min-w-0">
                 <StepInput type="text" value={a.v} placeholder={tp("variantEditView.valueEGBlue")}
@@ -364,15 +376,15 @@ export function VariantEditView({
             <div className="w-full flex items-center gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-2.5">
               <ClipboardList className="h-[17px] w-[17px] text-zinc-400 shrink-0" />
               <span className="text-sm flex-1 text-zinc-700">{tp("sharedForm.variantAsks")}</span>
-              <select
+              <ChoiceSelect
                 value={productForm.mode}
-                onChange={(e) => productForm.onChooseMode(e.target.value === "own" ? "own" : "shared")}
-                aria-label={tp("sharedForm.variantAsks")}
-                className="h-11 rounded-lg bg-zinc-100 px-3 text-[13.5px] font-medium text-zinc-800 cursor-pointer border-0 outline-none focus-visible:ring-2 focus-visible:ring-zinc-300"
-              >
-                <option value="shared">{tp("sharedForm.productsForm")}</option>
-                <option value="own">{tp("sharedForm.ownForm")}</option>
-              </select>
+                onChange={(v) => productForm.onChooseMode(v === "own" ? "own" : "shared")}
+                ariaLabel={tp("sharedForm.variantAsks")}
+                options={[
+                  { value: "shared", label: tp("sharedForm.productsForm") },
+                  { value: "own", label: tp("sharedForm.ownForm") },
+                ]}
+              />
             </div>
             <AdvancedRow
               icon={<ClipboardList className="h-[17px] w-[17px]" />}
@@ -440,31 +452,29 @@ function PhysicalCore({ t, onUpdate }: { t: DraftTier; onUpdate: (p: Partial<Dra
       </p>
       <div>
         <label className="block text-[12.5px] font-medium text-zinc-500 mb-1.5">{tp("common.condition")}</label>
-        <Select
-          value={condition ? condition : NONE}
-          onValueChange={(v) => onUpdate({ condition: v === NONE ? "" : v })}
-        >
-          <SelectTrigger className="h-[40px] text-[13px]"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            {VARIANT_CONDITIONS.map(([val]) => (
-              <SelectItem key={val || NONE} value={val || NONE}>{val ? tp(`physicalDetailsFields.${val}.label`) : tp("physicalDetailsFields.notSpecified")}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <ChoiceSelect
+          value={condition}
+          onChange={(v) => onUpdate({ condition: v })}
+          ariaLabel={tp("common.condition")}
+          className="w-full"
+          options={VARIANT_CONDITIONS.map(([val]) => ({
+            value: val,
+            label: val ? tp(`physicalDetailsFields.${val}.label`) : tp("physicalDetailsFields.notSpecified"),
+          }))}
+        />
       </div>
       <div>
         <label className="block text-[12.5px] font-medium text-zinc-500 mb-1.5">{tp("common.parcelSize")}</label>
-        <Select
+        <ChoiceSelect
           value={t.parcelSize || "STANDARD"}
-          onValueChange={(v) => onUpdate({ parcelSize: v })}
-        >
-          <SelectTrigger className="h-[40px] text-[13px]"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            {VARIANT_PARCELS.map(([val]) => (
-              <SelectItem key={val} value={val}>{tp(`physicalDetailsFields.${val}.label`)} · {tp(`physicalDetailsFields.${val}.weight`)}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          onChange={(v) => onUpdate({ parcelSize: v })}
+          ariaLabel={tp("common.parcelSize")}
+          className="w-full"
+          options={VARIANT_PARCELS.map(([val]) => ({
+            value: val,
+            label: `${tp(`physicalDetailsFields.${val}.label`)} · ${tp(`physicalDetailsFields.${val}.weight`)}`,
+          }))}
+        />
       </div>
     </div>
   );

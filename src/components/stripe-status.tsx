@@ -1,5 +1,6 @@
 "use client";
 
+import { useScrollLock } from "@cobuntu/management-ui-shared";
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { useProductManagementConfig } from "../config";
@@ -96,6 +97,8 @@ export function StripeRequiredWarning({
 }) {
   const tp = useProductT("marketplaceUi.productUi");
   const { stripeConnectUrl } = useProductManagementConfig();
+  // T-450: the page behind this must not scroll (iOS included); the shared lock is ref-counted, so stacked popups unlock in any order.
+  useScrollLock(true);
   if (typeof document === "undefined") return null;
   return createPortal(
     <div

@@ -5,6 +5,7 @@ import { SETTINGS_DRAWER_NS, useSharedT } from "@cobuntu/management-ui-shared";
 import { useProductManagementConfig } from "../../config";
 
 import { useProductT } from "../../i18n/productCopy";
+import { ChoiceSelect } from "../../ui/choice-select";
 /**
  * "After checkout" config card (Phase 3.3) for the product manage page.
  *
@@ -159,10 +160,14 @@ export function AfterCheckoutCard(props: {
 
           {mode === "MEMBERSHIP_UPSELL" && (
             <div className="space-y-2">
-              <select value={segmentId} onChange={(e) => setSegmentId(e.target.value)} className={inputCls}>
-                <option value="">{tp("afterCheckoutCard.chooseAMembershipTierTo2")}</option>
-                {segments.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </select>
+              <ChoiceSelect
+                value={segmentId}
+                onChange={setSegmentId}
+                placeholder={tp("afterCheckoutCard.chooseAMembershipTierTo2")}
+                ariaLabel={tp("afterCheckoutCard.chooseAMembershipTierTo2")}
+                className="w-full"
+                options={segments.map((s) => ({ value: s.id, label: s.name }))}
+              />
               <input value={headline} onChange={(e) => setHeadline(e.target.value)} placeholder={tp("afterCheckoutCard.headlineOptional")} maxLength={140} className={inputCls} />
               <input value={ctaLabel} onChange={(e) => setCtaLabel(e.target.value)} placeholder={tp("afterCheckoutCard.buttonLabelOptional")} maxLength={40} className={inputCls} />
             </div>

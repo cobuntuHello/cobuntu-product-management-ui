@@ -76,8 +76,10 @@ describe("the product's form while creating", () => {
   it("a variant shows the product's questions and can ask its own", async () => {
     mockFetch([]);
     renderWithConfig(<PriceEditModal {...draftProps({ initialDraftTiers: variants(), initialDraftSharedForm: SIZE, openTierLocalId: "v1" })} />);
-    const asks = (await screen.findByRole("combobox", { name: "This variant asks" })) as HTMLSelectElement;
-    expect(asks.value).toBe("shared");
+    // The shared custom Select (T-456): a combobox trigger showing the choice, no native <select>.
+    const asks = await screen.findByRole("combobox", { name: "This variant asks" });
+    expect(asks.tagName).not.toBe("SELECT");
+    expect(asks.textContent).toContain("The product's form");
     expect(screen.getByRole("button", { name: /Questions/ }).textContent).toContain("T-shirt size");
   });
   it("v1 (no product form passed) keeps each variant's own form row", async () => {

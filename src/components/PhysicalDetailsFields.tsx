@@ -1,5 +1,6 @@
 "use client";
 import { getProductT, useProductT } from "../i18n/productCopy";
+import { ChoiceSelect } from "../ui/choice-select";
 
 /**
  * The two questions only a physical item answers: its condition, and how big a
@@ -86,17 +87,16 @@ export function PhysicalDetailsFields(
           the selected grade's plain-language hint sits under it. */}
       <div>
         <label htmlFor="product-condition" className="block text-[13px] font-medium text-zinc-800 mb-1.5">{tp("physicalDetailsFields.condition")}</label>
-        <select
+        <ChoiceSelect
           id="product-condition"
           value={condition ?? ""}
-          onChange={e => onConditionChange(e.target.value === "" ? null : (e.target.value as ProductConditionValue))}
-          className="w-full px-3 py-2.5 text-[13.5px] text-zinc-800 bg-white rounded-xl ring-1 ring-zinc-200 focus:outline-none focus:ring-zinc-400 cursor-pointer"
-        >
-          <option value="">{tp("physicalDetailsFields.notSpecified")}</option>
-          {CONDITION_OPTIONS.map(opt => (
-            <option key={opt.value} value={opt.value}>{physicalCopy(opt.value, "label")}</option>
-          ))}
-        </select>
+          onChange={v => onConditionChange(v === "" ? null : (v as ProductConditionValue))}
+          className="w-full"
+          options={[
+            { value: "", label: tp("physicalDetailsFields.notSpecified") },
+            ...CONDITION_OPTIONS.map(opt => ({ value: opt.value, label: physicalCopy(opt.value, "label") })),
+          ]}
+        />
         {conditionHint && <p className="text-[12px] text-zinc-500 mt-1.5">{conditionHint}</p>}
       </div>
 

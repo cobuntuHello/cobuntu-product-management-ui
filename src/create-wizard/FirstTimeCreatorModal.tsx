@@ -1,5 +1,6 @@
 "use client";
 
+import { useScrollLock } from "@cobuntu/management-ui-shared";
 import { useEffect, useState, type ReactNode } from "react";
 import { useWizardT } from "./i18n";
 import { WizardLink } from "./navigation";
@@ -35,6 +36,8 @@ export function FirstTimeCreatorModal({
 }) {
   const t = useWizardT("marketplaceUi.firstTimeCreatorModal");
   const [seen, setSeen] = useState<boolean | null>(null);
+  // T-450: the page behind this must not scroll (iOS included); the shared lock is ref-counted, so stacked popups unlock in any order.
+  useScrollLock(seen === false);
 
   useEffect(() => {
     try {

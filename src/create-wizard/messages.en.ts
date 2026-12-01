@@ -255,6 +255,18 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
         "youCanTakeTheGift": "You can take the gift back later.",
         "yourNote": "Your note"
       },
+      "capacityControl": {
+        "limited": "Limited",
+        "limitedSub": "How many can be sold before this variant is sold out.",
+        "oneFewer": "One fewer",
+        "oneMore": "One more",
+        "places": "Places",
+        "soldOutPlaces": "0 places left. This variant is sold out.",
+        "soldOutStock": "0 left. This variant is sold out.",
+        "stock": "Stock",
+        "unlimited": "Unlimited",
+        "unlimitedSub": "Anyone can buy this variant until sales close."
+      },
       "categoryEditModal": {
         "categoryUpdated": "Category updated",
         "clearSelection": "Clear selection",
@@ -792,6 +804,10 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
         "pricingUpdated": "Pricing updated",
         "pricingUpdatedYourListingIs": "Pricing updated. Your listing is back with the community for review, and goes live again once they approve it.",
         "refundAllSalesBeforeDeleting": "Refund all sales before deleting this variant.",
+        "deleteLastProduct": "A product needs at least one variant.",
+        "deleteLastCourse": "A course needs at least one variant.",
+        "deleteVariantQuestion": "Delete {name}?",
+        "deleteVariantConfirm": "Delete variant",
         "saveTheTierBeforeDuplicating": "Save the tier before duplicating it",
         "steps": {
           "basics": {
@@ -902,6 +918,7 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
         "variantUpTo": "Up to {count} of the {total}",
         "variantLimit": "Up to {count}",
         "variantUnlimited": "Unlimited",
+        "variantSoldOut": "0 left · Sold out",
         "variantOwnForm": "Its own form",
         "variantDraft": "Draft",
         "addDescription": "Add description",
@@ -1172,6 +1189,7 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
         "anyAmountV2": "Any amount",
         "morePricingV2": "More pricing options",
         "descriptionPlaceholderV2": "Add what's included (optional)",
+        "descriptionV2": "Description",
         "addAttribute": "Add attribute",
         "anythingHostedElsewhereTheBuyer": "Anything hosted elsewhere the buyer should reach, like a Notion doc, a video, or a Drive folder. Handed over as-is after purchase; accesses aren't tracked or limited.",
         "attribute": "Attribute…",

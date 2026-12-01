@@ -21,6 +21,7 @@ import { PriceEditModal } from "./PriceEditModal";
 import type { MemberPricingScope } from "./MemberPricingSection";
 import { ProductManagementConfigProvider } from "../config";
 import { type DraftTier, type DonationDraft } from "./PriceEditModal/types";
+import { parseCapacity } from "./PriceEditModal/CapacityControl";
 import { blankTier, blankDonation, formSummary, tierFormMode } from "./PriceEditModal/helpers";
 import { DonationsField } from "./PriceEditModal/DonationsField";
 import { CategoryPickerRow, type CategoryOption } from "./CategoryPickerRow";
@@ -133,8 +134,9 @@ function variantFacts(t: DraftTier, isPhysical: boolean): { k: string; v: string
   const out: { k: string; v: string }[] = [];
 
   // ── Curated — always shown, so buyers discover the knob even when it's unset.
-  const cap = parseInt(t.capacity, 10);
-  out.push({ k: getProductT("marketplaceUi.productUi")("productForm.capacity"), v: (t.capacity && !Number.isNaN(cap) && cap > 0) ? String(cap) : getProductT("marketplaceUi.productUi")("common.unlimited") });
+  // 0 is a real cap (sold out on purpose), not "unlimited" (T-449).
+  const cap = parseCapacity(t.capacity);
+  out.push({ k: getProductT("marketplaceUi.productUi")("productForm.capacity"), v: cap != null ? String(cap) : getProductT("marketplaceUi.productUi")("common.unlimited") });
 
   if (!isPhysical) {
     const fileCount = (t.files?.length ?? 0) + (t.links?.length ?? 0);
@@ -1338,7 +1340,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
         const formTitle = tp(isCourse ? "productForm.courseFormRow" : "productForm.productFormRow");
         const stockSub = (() => {
           if (!hasStock) return tp("productForm.stockOff");
-          const o = stockOutcome(stockNum as number, configuredTiers.map((t) => (t.capacity && parseInt(t.capacity, 10) > 0 ? parseInt(t.capacity, 10) : null)));
+          const o = stockOutcome(stockNum as number, configuredTiers.map((t) => parseCapacity(t.capacity)));
           return o.kind === "over" ? tp("sharedStock.outcomeOver", { total: o.total, limit: o.limit })
             : o.kind === "under" ? tp("sharedStock.outcomeUnder", { total: o.total, limit: o.limit })
             : o.kind === "uncapped" ? tp("sharedStock.outcomeUncapped", { limit: o.limit })
@@ -1385,11 +1387,15 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
             <SectionLabel className="mt-7">{tp("productForm.sectionVariants")}</SectionLabel>
             <div className="cw2-rows mt-2.5 flex flex-col gap-2.5">
               {configuredTiers.map((t) => {
-                const cap = parseInt(t.capacity, 10);
-                const hasCap = !!t.capacity && !Number.isNaN(cap) && cap > 0;
-                const limit = hasStock
-                  ? (hasCap ? tp("productForm.variantUpTo", { count: Math.min(cap, stockNum as number), total: stockNum as number }) : tp("productForm.variantAnyOf", { total: stockNum as number }))
-                  : hasCap ? tp("productForm.variantLimit", { count: cap }) : tp("productForm.variantUnlimited");
+                // T-449: "" is unlimited; any number, 0 included, is a cap.
+                const capN = parseCapacity(t.capacity);
+                const cap = capN ?? 0;
+                const hasCap = capN != null;
+                const limit = hasCap && (hasStock ? Math.min(cap, stockNum as number) : cap) === 0
+                  ? tp("productForm.variantSoldOut")
+                  : hasStock
+                    ? (hasCap ? tp("productForm.variantUpTo", { count: Math.min(cap, stockNum as number), total: stockNum as number }) : tp("productForm.variantAnyOf", { total: stockNum as number }))
+                    : hasCap ? tp("productForm.variantLimit", { count: cap }) : tp("productForm.variantUnlimited");
                 const form = tierFormMode(t) === "own" ? tp("productForm.variantOwnForm") : sharedForm ? formTitle : null;
                 const blank = (t.price ?? "").trim() === "";
                 const published = t.publishedAt !== null && t.publishedAt !== undefined;
@@ -1408,11 +1414,16 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
               <V2AddButton onClick={addAndEditTier}>{tp("common.addVariant")}</V2AddButton>
             </div>
 
+            {/* T-458: every whole-item row wears its own tone from management-ui-shared's
+                WHOLE_ROW_TONES (stock sky, form violet, member prices amber, approval
+                teal, what buyers get green, donations pink), shared with the event and
+                course steps so the three cannot drift. Require approval had no tile at
+                all and read as a different kind of row; it now gets one. */}
             <SectionLabel className="mt-8">{tp(isCourse ? "productForm.sectionWholeCourse" : "productForm.sectionWholeProduct")}</SectionLabel>
             <div className="cw2-rows mt-2.5 flex flex-col gap-2.5">
               <V2Row
                 icon={<Users size={19} strokeWidth={1.9} />}
-                tint="indigo"
+                tint="capacity"
                 title={tp(isCourse ? "productForm.placesRowTitle" : "productForm.stockRowTitle")}
                 sub={stockSub}
                 value={hasStock ? tp(isCourse ? "productForm.placesCount" : "productForm.stockInTotal", { count: stockNum as number }) : undefined}
@@ -1421,7 +1432,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
               />
               <V2Row
                 icon={<ClipboardList size={19} strokeWidth={1.9} />}
-                tint="indigo"
+                tint="form"
                 title={formTitle}
                 sub={`${asks || tp("sharedForm.rowEmpty")}${own.length > 0 ? ` · ${tp("sharedForm.rowOwn", { tickets: own.join(", "), count: own.length })}` : ""}`}
                 onClick={() => { setEditTierLocalId(undefined); setProductFormOpen(true); setShowTierModal(true); }}
@@ -1429,7 +1440,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
               />
               <V2ToggleRow
                 icon={<CircleCheck size={19} strokeWidth={1.9} />}
-                tint="plain"
+                tint="approval"
                 title={tp("productForm.requireApprovalRow")}
                 sub={requiresApproval ? tp("productForm.buyersApplyAndYouApprove") : tp(isCourse ? "productForm.anyoneCanEnrol" : "productForm.anyoneCanBuyStraightAway")}
                 checked={requiresApproval}
@@ -1449,7 +1460,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
                   <V2Row
                     key={t.localId}
                     icon={<BadgePercent size={19} strokeWidth={1.9} />}
-                    tint="amber"
+                    tint="memberPrices"
                     title={title}
                     sub={summary ?? (effectiveMemberPricingScope === "seller" ? tp("productForm.optionalALowerPriceFor") : tp("productForm.memberPricesHintV2"))}
                     onClick={() => openTierEditor(t.localId, true)}
@@ -1458,7 +1469,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
               })}
               <V2Row
                 icon={<ListChecks size={19} strokeWidth={1.9} />}
-                tint="green"
+                tint="included"
                 title={valueLines.length > 0 ? tp("productForm.whatBuyersGet") : tp(isCourse ? "productForm.addWhatLearnersGet" : "productForm.addWhatBuyersGet")}
                 sub={valueLines.length > 0
                   ? `${valueLines.length} ${valueLines.length === 1 ? "line" : "lines"} · ${formatMoney(sumValueLines(valueLines), currency)} total value`

@@ -1,6 +1,6 @@
 "use client";
 
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../ui/select";
+import { ChoiceSelect } from "../../../ui/choice-select";
 import {
   BillingRadio,
   type BillingMode,
@@ -124,16 +124,14 @@ export function BasicsStep({
         </div>
         <div>
           <Eyebrow>{tp("common.currency")}</Eyebrow>
-          <Select value={t.currency} onValueChange={(v) => onUpdate({ currency: v })} disabled={locked}>
-            <SelectTrigger className={`h-[38px] mt-1 text-[13px] ${locked ? "text-zinc-400 bg-zinc-50 cursor-not-allowed" : ""}`}><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {SUPPORTED_CURRENCIES.map((c) => (
-                <SelectItem key={c.code} value={c.code}>
-                  <span className="text-zinc-500 mr-1">{c.symbol}</span>{c.code}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <ChoiceSelect
+            value={t.currency}
+            onChange={(v) => onUpdate({ currency: v })}
+            disabled={locked}
+            ariaLabel={tp("common.currency")}
+            className="mt-1 w-full"
+            options={SUPPORTED_CURRENCIES.map((c) => ({ value: c.code, label: `${c.symbol} ${c.code}` }))}
+          />
           <PayoutsInEurosNote currency={t.currency} />
         </div>
       </div>
@@ -199,18 +197,18 @@ export function BasicsStep({
       <Collapse open={t.isRecurring}>
         <div className="grid grid-cols-[120px_1fr] gap-2.5 items-center">
           <Eyebrow>{tp("basicsStep.interval")}</Eyebrow>
-          <Select
+          <ChoiceSelect
             value={t.recurringInterval}
-            onValueChange={(v) => onUpdate({ recurringInterval: v })}
+            onChange={(v) => onUpdate({ recurringInterval: v })}
             disabled={locked}
-          >
-            <SelectTrigger className="h-[34px] text-[13px]"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="weekly">{tp("basicsStep.weekly")}</SelectItem>
-              <SelectItem value="monthly">{tp("common.monthly")}</SelectItem>
-              <SelectItem value="yearly">{tp("common.yearly")}</SelectItem>
-            </SelectContent>
-          </Select>
+            ariaLabel={tp("basicsStep.interval")}
+            className="w-full"
+            options={[
+              { value: "weekly", label: tp("basicsStep.weekly") },
+              { value: "monthly", label: tp("common.monthly") },
+              { value: "yearly", label: tp("common.yearly") },
+            ]}
+          />
         </div>
       </Collapse>
 

@@ -109,7 +109,7 @@ function CapacityStep({
   const tp = useProductT("marketplaceUi.productUi");
   const locked = isTierLocked(t);
   const floor = locked ? t.salesCount : 0;
-  const [limited, setLimited] = useState(!!t.capacity);
+  const [limited, setLimited] = useState(t.capacity.trim() !== "");
   const inputRef = useRef<HTMLInputElement>(null);
 
   function toggleUnlimited(unlimited: boolean) {

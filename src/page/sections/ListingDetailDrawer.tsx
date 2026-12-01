@@ -1,5 +1,6 @@
 "use client";
 
+import { useScrollLock } from "@cobuntu/management-ui-shared";
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { API, authHeaders, jsonHeaders, LISTING_STATUS } from "../helpers";
@@ -35,6 +36,8 @@ export function ListingDetailDrawer({ listing, communityTag, onClose, onRefresh 
   const [actionLoading, setActionLoading] = useState(false);
   const [visible, setVisible] = useState(false);
   const [animating, setAnimating] = useState(false);
+  // T-450: the page behind this must not scroll (iOS included); the shared lock is ref-counted, so stacked popups unlock in any order.
+  useScrollLock(!!listing);
 
   useEffect(() => {
     if (listing) {

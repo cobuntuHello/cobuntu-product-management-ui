@@ -1,5 +1,6 @@
 "use client";
 
+import { useScrollLock } from "@cobuntu/management-ui-shared";
 import { createPortal } from "react-dom";
 import { getProductManagementConfig } from "../config";
 
@@ -43,6 +44,8 @@ export const CURRENCIES = [
 
 // Reusable modal wrapper — portaled to body to escape overflow containers
 export function ModalShell({ children, onClose, width = "w-[420px]" }: { children: React.ReactNode; onClose: () => void; width?: string }) {
+  // T-450: the page behind this must not scroll (iOS included); the shared lock is ref-counted, so stacked popups unlock in any order.
+  useScrollLock(true);
   return createPortal(
     <div /*
         z-[120], not z-50. The community app's sidebar and header sit at
