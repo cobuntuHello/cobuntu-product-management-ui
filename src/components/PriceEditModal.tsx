@@ -58,6 +58,17 @@ import { SortableTierRow } from "./PriceEditModal/TierRow";
 import { StepFade } from "./PriceEditModal/_primitives";
 import { VariantEditView } from "./PriceEditModal/VariantEditView";
 import { StepView } from "./PriceEditModal/StepView";
+import { ItemMemberPricesModal } from "./ItemMemberPricesModal";
+import {
+  inheritedPricesLine,
+  itemMemberPricingSummary,
+  loadItemMemberPricing,
+  saveItemMemberPricing,
+  saveTierMemberPricingSource,
+  tierMemberPricingSource,
+  type ItemMemberPrice,
+} from "./itemMemberPricing";
+import { variantTakesMemberPricing } from "./memberPricesRow";
 import { STEP_TITLES, STEP_SUBTITLES } from "./PriceEditModal/steps";
 import { FooterSlotContext } from "./PriceEditModal/footer-slot";
 import { DonationsSection } from "./PriceEditModal/DonationsSection";
@@ -233,6 +244,15 @@ export interface PriceEditModalProps {
    * own comment for why).
    */
   ownerType?: StripeOwnerType;
+  /**
+   * draftMode only (T-448): the product's member prices as the create form
+   * holds them. A variant on "The product's member prices" shows what its
+   * members pay under these; editing them from the variant editor hands the
+   * new set to onItemMemberPricingChange. On the manage page the modal reads
+   * and writes them itself through the item route.
+   */
+  itemMemberPricing?: ItemMemberPrice[];
+  onItemMemberPricingChange?: (next: ItemMemberPrice[]) => void;
 }
 
 /**
@@ -253,7 +273,7 @@ function stripeNotConnectedMessage(e: unknown): string | null {
   return null;
 }
 
-export function PriceEditModal({ product, communityTag, productId, onClose, onSaved, showToast, manageDetailsUrl, showMemberPricing, memberPricingScope = "community", draftMode, initialDraftTiers, initialDraftDonation, initialDraftSharedForm, initialDraftStockLimit, openProductForm, onDraftCommit, openTierLocalId, openNewTier, focusMemberPricing, productType = "DIGITAL", ownerType = "community" }: PriceEditModalProps) {
+export function PriceEditModal({ product, communityTag, productId, onClose, onSaved, showToast, manageDetailsUrl, showMemberPricing, memberPricingScope = "community", draftMode, initialDraftTiers, initialDraftDonation, initialDraftSharedForm, initialDraftStockLimit, openProductForm, onDraftCommit, openTierLocalId, openNewTier, focusMemberPricing, productType = "DIGITAL", ownerType = "community", itemMemberPricing, onItemMemberPricingChange }: PriceEditModalProps) {
   const tp = useProductT("marketplaceUi.productUi");
   const isDigital = productType !== "PHYSICAL";
   const { apiBaseUrl, authHeaders } = useProductManagementConfig();
@@ -397,6 +417,47 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
     [draftMode],
   );
 
+  /*
+   * The product's member prices (T-448). draftMode: the create form's staged
+   * set (props). Manage: read from the item route; the window below writes it
+   * straight away, as the event package's whole-event window does, because it
+   * is a property of the product rather than of the variant being edited.
+   */
+  const [liveItemPrices, setLiveItemPrices] = useState<ItemMemberPrice[]>([]);
+  const [itemPricesLoading, setItemPricesLoading] = useState(false);
+  const [itemPricesError, setItemPricesError] = useState<string | null>(null);
+  const [itemPricesOpen, setItemPricesOpen] = useState(false);
+  const itemEndpoint = { apiBaseUrl, communityTag, productId, headers: () => jsonHeaders() };
+  const reloadItemPrices = useCallback(async () => {
+    setItemPricesLoading(true);
+    setItemPricesError(null);
+    try {
+      setLiveItemPrices(await loadItemMemberPricing({ apiBaseUrl, communityTag, productId, headers: () => authHeaders() }));
+    } catch (e: any) {
+      setItemPricesError(e?.message || tp("itemMemberPrices.loadFailed"));
+    } finally {
+      setItemPricesLoading(false);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [apiBaseUrl, communityTag, productId]);
+  useEffect(() => {
+    if (draftMode || !showMemberPricing || !productId) return;
+    void reloadItemPrices();
+  }, [draftMode, showMemberPricing, productId, reloadItemPrices]);
+  const itemPrices: ItemMemberPrice[] = draftMode ? (itemMemberPricing ?? []) : liveItemPrices;
+
+  async function saveItemPrices(next: ItemMemberPrice[]) {
+    if (draftMode) {
+      onItemMemberPricingChange?.(next);
+      setItemPricesOpen(false);
+      return;
+    }
+    const { sentForReview } = await saveItemMemberPricing(itemEndpoint, liveItemPrices, next);
+    showToast(sentForReview ? tp("itemMemberPrices.savedForReview") : tp("itemMemberPrices.saved"));
+    setItemPricesOpen(false);
+    await reloadItemPrices();
+  }
+
   const updateMemberPricingRow = useCallback(
     (tierId: string, idx: number, patch: Partial<MemberPricingRow>) => {
       setMemberPricingByTier((prev) => {
@@ -498,6 +559,11 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
               priceMode: t.priceMode === "pwyw" ? "pwyw" : "fixed",
               pwywMin: t.pwywMinAmount != null ? fromSmallestUnit(t.pwywMinAmount, t.products.currency) : "",
               salesCount: typeof t.salesCount === "number" ? t.salesCount : 0,
+              // T-448: where its member prices come from, as saved. Absent
+              // (an API from before T-448) stays absent, so Save never writes it.
+              ...((t as any).memberPricingSource === "OWN" || (t as any).memberPricingSource === "ITEM"
+                ? { memberPricingSource: (t as any).memberPricingSource, savedMemberPricingSource: (t as any).memberPricingSource }
+                : {}),
               installmentEnabled: t.products.installmentTotalPrice != null,
               installmentTotal: t.products.installmentTotalPrice != null ? fromSmallestUnit(t.products.installmentTotalPrice, t.products.currency) : "",
               installmentCount: t.products.installmentCount != null ? String(t.products.installmentCount) : "",
@@ -929,6 +995,10 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
           // slot → nothing the user could have configured; leave the draft's
           // existing draftMemberPricing untouched.
           if (!state || state.loading || state.error) return d;
+          // On the product's prices (T-448): its own rows are not sent (see
+          // draftTiersToCreatePayload), so they are neither validated nor
+          // folded; the draft keeps what it had for a switch back.
+          if (tierMemberPricingSource(d) === "ITEM") return d;
           // Same validation the manage path runs before its network writes.
           const valErr = findFirstValidationError(state.rows);
           if (valErr) throw new Error(valErr);
@@ -994,7 +1064,7 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
           // variant's child product.
           if (t.productId) await syncTierFiles(t.productId, t);
         } else if (!t.deleted) {
-          const res = await fetch(`${apiBaseUrl}/api/communities/${communityTag}/products/${productId}/tiers`, { method: "POST", headers: jsonHeaders(), body: JSON.stringify(body) });
+          const res = await fetch(`${apiBaseUrl}/api/communities/${communityTag}/products/${productId}/tiers`, { method: "POST", headers: jsonHeaders(), body: JSON.stringify(t.memberPricingSource ? { ...body, memberPricingSource: t.memberPricingSource } : body) });
           if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(stripeNotConnectedMessage(e) || e.error || `Failed to create "${t.name}"`); }
           // A tier created on manage: pull its new child product id from the
           // response so any files added in the same session get uploaded.
@@ -1024,6 +1094,9 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
         if (dirtyRows.length === 0) continue;
 
         const tier = drafts.find((d) => d.id === tierId);
+        // A variant on the product's prices (T-448): its own rows are kept
+        // server-side for a switch back, but nothing edited here is written.
+        if (tier && tierMemberPricingSource(tier) === "ITEM") continue;
         const currency = tier?.currency ?? "EUR";
         const isRecurringTier = !!tier?.isRecurring;
         for (const r of dirtyRows) {
@@ -1053,6 +1126,17 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
           }
         }
         memberPricingResets.push([tierId, resetRowsBaseline(tierState.rows)]);
+      }
+      // "This variant uses" changed (T-448). After the rows: writing a tier's
+      // own rows already makes it OWN, so this only ever adds the switch back
+      // to the product's prices, or OWN with no rows (no member price).
+      for (const d of drafts) {
+        if (!d.id || d.deleted || !d.memberPricingSource) continue;
+        if (d.memberPricingSource === d.savedMemberPricingSource) continue;
+        const out = await saveTierMemberPricingSource(
+          { apiBaseUrl, communityTag, headers: () => jsonHeaders() }, d.id, d.memberPricingSource,
+        );
+        if (out.sentForReview) sentForReview = true;
       }
       if (memberPricingResets.length > 0) {
         setMemberPricingByTier((prev) => {
@@ -1413,6 +1497,18 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
           publishToggling={publishToggling}
           onOpenStep={setActiveStep}
           sharedStockLimit={stock && stock.value.trim() !== "" ? parseInt(stock.value, 10) : null}
+          memberPrices={showMemberPricing && memberPricingSegments.length > 0 && variantTakesMemberPricing(activeDraft) ? {
+            source: tierMemberPricingSource(activeDraft),
+            onChooseSource: (source) => {
+              const idx = activeIdx();
+              if (idx != null) updateDraft(idx, { memberPricingSource: source });
+            },
+            line: itemPrices.length === 0
+              ? null
+              : inheritedPricesLine(itemPrices, memberPricingSegments, activeDraft, tp)
+                ?? itemMemberPricingSummary(itemPrices, memberPricingSegments, activeDraft.currency || "EUR", tp),
+            onOpenItemPrices: () => setItemPricesOpen(true),
+          } : null}
           productForm={productFormOn && (draftMode || activeDraft.id) ? {
             form: productForm,
             mode: tierFormMode(activeDraft),
@@ -1620,6 +1716,21 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
       )}
       </div>
       </FooterSlotContext.Provider>
+      {/* The product's member prices (T-448), over this window. */}
+      {itemPricesOpen && (
+        <ItemMemberPricesModal
+          segments={memberPricingSegments}
+          value={itemPrices}
+          currency={drafts.find((d) => !d.deleted)?.currency || product.currency || "EUR"}
+          tiers={drafts.map((d) => ({ ...d, key: d.localId }))}
+          scope={memberPricingScope}
+          loading={!draftMode && itemPricesLoading}
+          loadError={!draftMode ? itemPricesError : null}
+          onSave={saveItemPrices}
+          onClose={() => setItemPricesOpen(false)}
+          onEditTier={(localId) => { setItemPricesOpen(false); setActiveStep(null); setActiveTier(localId); }}
+        />
+      )}
       </MemberPricingScopeContext.Provider>
     </Shell>
   );

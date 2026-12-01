@@ -55,18 +55,14 @@ import {
   Image as ImageIcon, Plus, Check, X,
   PenLine, Wallet, Gift, CreditCard, AlertCircle, ListChecks, BadgePercent, CircleCheck, Users,
 } from "lucide-react";
-import { ValueLinesModal, sumValueLines, formatMoney, useSharedT, type ValueLine, AccessSummaryCard } from "@cobuntu/management-ui-shared";
+import { ValueLinesModal, sumValueLines, formatMoney, type ValueLine, AccessSummaryCard } from "@cobuntu/management-ui-shared";
 import { SectionLabel, V2AddButton, V2Row, V2TicketRow, V2ToggleRow, V2WindowProvider, WizardMotionStyles } from "@cobuntu/management-ui-shared";
 import { StockWindow } from "./StockWindow";
 import { stockOutcome } from "./PriceEditModal/SharedStockCard";
-import { memberPricingSummary, variantTakesMemberPricing } from "./memberPricesRow";
-import { buildRowsFromOverrides, buildUpsertBody, type CommunitySegment, type MemberPricingRow } from "./PriceEditModal/member-pricing";
-import {
-  MemberPricesStep,
-  memberPriceRowError,
-  MEMBER_PRICES_NS,
-  type MemberPricesSegmentsStatus,
-} from "./MemberPricesStep";
+import { variantTakesMemberPricing } from "./memberPricesRow";
+import type { CommunitySegment } from "./PriceEditModal/member-pricing";
+import { ItemMemberPricesModal } from "./ItemMemberPricesModal";
+import { itemMemberPricingSummary, tierMemberPricingSource, type ItemMemberPrice } from "./itemMemberPricing";
 
 import { useProductT, getProductT } from "../i18n/productCopy";
 // draftMode makes ZERO API calls (mount fetch, member-pricing fetch, and
@@ -328,12 +324,19 @@ export interface ProductFormData {
    */
   donation: DonationDraft;
   /**
-   * The first problem with a member price on the "Member prices" step (a
-   * ticked tier with no amount, a percentage over 100), or null. Only ever set
-   * when `memberPricesStep` is on; the wizard refuses Next and submit on it,
-   * the same way it does for a missing variant price.
+   * Always null now. It carried the old "Member prices" step's first error;
+   * that step is gone (T-448) and the whole-item window refuses to save an
+   * invalid price itself. Still emitted so hosts that read it keep compiling.
    */
   memberPricingError?: string | null;
+  /**
+   * The product's (course's) member prices, set once for every paid variant
+   * that inherits them (T-448), as the item route takes them (money in the
+   * smallest unit). The create request has no field for these, so the host
+   * writes them with saveItemMemberPricing once the product id exists (after
+   * the listing request, for a seller's own product). Empty when none.
+   */
+  itemMemberPricing?: ItemMemberPrice[];
   /**
    * Physical-only. NULL on every other product type, and that is enforced
    * rather than assumed: the backend normaliser THROWS if a digital product
@@ -487,12 +490,14 @@ export interface ProductFormProps {
    */
   page?: "listing" | "commerce" | "settings" | "members" | "all" | "details" | "tickets" | "access";
   /**
-   * The create wizard has a "Member prices" step of its own (the shared
-   * resolveCreateSteps' `withMembersStep`). On: `page="members"` renders it,
-   * and the two older ways in step aside so there is ONE place to set a member
-   * price while creating: the "Member prices" row under the prices, and the
-   * member section inside each variant's editor. Off (the default): unchanged,
-   * for hosts that have not added the step (the admin app).
+   * No effect; accepted so existing hosts keep compiling.
+   *
+   * WHY a no-op: it used to move member prices onto a wizard step of their own
+   * (page="members") and hide the row and the variant editor's section. The v2
+   * wizard has no such step, so a host passing true lost member prices
+   * entirely. Since T-448 they are one "Member prices" row for the whole
+   * product, always on the variants step, with each variant choosing the
+   * product's prices or its own in its editor.
    */
   memberPricesStep?: boolean;
   /**
@@ -532,7 +537,7 @@ export function ProductForm(props: ProductFormProps) {
   );
 }
 
-function ProductFormInner({ communityTag, initialData, onChange, showErrors, showTiers, hideVisibility, hideApproval, hideRepeatPurchase, categories, membershipTiers = [], initialViewTierIds, initialBuyTierIds, productType = "DIGITAL", showLinkDeliverables = true, page = "all", showMemberPricing = false, memberPricingScope, memberPricesStep = false, labels, stripeStatusOverride, ownership = "community" }: ProductFormProps) {
+function ProductFormInner({ communityTag, initialData, onChange, showErrors, showTiers, hideVisibility, hideApproval, hideRepeatPurchase, categories, membershipTiers = [], initialViewTierIds, initialBuyTierIds, productType = "DIGITAL", showLinkDeliverables = true, page = "all", showMemberPricing = false, memberPricingScope, labels, stripeStatusOverride, ownership = "community" }: ProductFormProps) {
   const tp = useProductT("marketplaceUi.productUi");
   /* Merged once rather than at each use, so a partial override cannot leave
    * one string reading "course" beside another still reading "product". */
@@ -846,11 +851,11 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
   const effectiveMemberPricingScope: MemberPricingScope =
     memberPricingScope ?? (ownership === "personal" ? "seller" : "community");
   const [pricingSegments, setPricingSegments] = useState<CommunitySegment[]>([]);
-  const [segmentsStatus, setSegmentsStatus] = useState<MemberPricesSegmentsStatus>("loading");
-  const [segmentsReload, setSegmentsReload] = useState(0);
+  const [segmentsStatus, setSegmentsStatus] = useState<"loading" | "ready" | "error">("loading");
+  const segmentsReload = 0;
   const fetchedSegmentsKey = useRef<string | null>(null);
   const wantsSegments = !!showMemberPricing && !!showTiers && !!communityTag
-    && (page === "all" || page === "commerce" || page === "members");
+    && (page === "all" || page === "commerce" || page === "tickets");
   const segmentsKey = `${communityTag}|${effectiveMemberPricingScope}|${segmentsReload}`;
   useEffect(() => {
     if (!wantsSegments || fetchedSegmentsKey.current === segmentsKey) return;
@@ -885,66 +890,18 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
   }, [wantsSegments, segmentsKey]);
 
   /*
-   * The "Member prices" step's rows, one list per variant (keyed by localId),
-   * seeded from the variant's own draftMemberPricing once the tiers are in.
-   *
-   * Kept here rather than in the step so they survive moving between steps,
-   * and kept apart from `tiers` because a row can be mid-edit and invalid (a
-   * ticked tier with no amount yet). Only a VALID set of rows is folded back
-   * into the variant's draftMemberPricing, which is what the create payload
-   * carries; until then the variant keeps its last valid member prices and
-   * `memberPricingError` holds the wizard on this step.
+   * The product's (course's) member prices (T-448): one set for every paid
+   * variant that takes the product's prices, now and later. Held here while
+   * creating and emitted as `itemMemberPricing`; the host writes them once the
+   * product exists. A variant that keeps its own prices carries them on its
+   * draft (draftMemberPricing) as before.
    */
-  // The step's copy (shared.managementUi.memberPricesStep), translated by the host.
-  const tMP = useSharedT(MEMBER_PRICES_NS);
-  const [memberRowsByTier, setMemberRowsByTier] = useState<Map<string, MemberPricingRow[]>>(() => new Map());
-  useEffect(() => {
-    if (!memberPricesStep || segmentsStatus !== "ready" || pricingSegments.length === 0) return;
-    setMemberRowsByTier((prev) => {
-      let changed = false;
-      const next = new Map(prev);
-      for (const t of tiers) {
-        if (t.deleted || next.has(t.localId)) continue;
-        next.set(t.localId, buildRowsFromOverrides(pricingSegments, t.draftMemberPricing ?? [], t.currency || currency));
-        changed = true;
-      }
-      return changed ? next : prev;
-    });
-  }, [memberPricesStep, segmentsStatus, pricingSegments, tiers, currency]);
-
-  const handleMemberRowChange = (localId: string, segmentId: string, patch: Partial<MemberPricingRow>) => {
-    const rows = memberRowsByTier.get(localId);
-    if (!rows) return;
-    const nextRows = rows.map((r) => (r.segmentId === segmentId ? { ...r, ...patch } : r));
-    setMemberRowsByTier((prev) => {
-      const next = new Map(prev);
-      next.set(localId, nextRows);
-      return next;
-    });
-    if (nextRows.some((r) => memberPriceRowError(r, tMP))) return;
-    setTiers((ts) => ts.map((t) => {
-      if (t.localId !== localId) return t;
-      // The same conversion the variant editor's save uses (cents, whole
-      // percentages, recurringScope only on a subscription variant).
-      const folded = nextRows
-        .filter((r) => r.enabled)
-        .map((r) => buildUpsertBody(r, t.currency || currency, !!t.isRecurring));
-      return { ...t, draftMemberPricing: folded.length ? folded : null };
-    }));
-  };
-
-  /** First problem on the step's visible variants, or null (see ProductFormData). */
-  const memberPricingError = useMemo(() => {
-    if (!memberPricesStep) return null;
-    for (const t of tiers) {
-      if (t.deleted || !t.name.trim() || !variantTakesMemberPricing(t)) continue;
-      for (const r of memberRowsByTier.get(t.localId) ?? []) {
-        const e = memberPriceRowError(r, tMP);
-        if (e) return e;
-      }
-    }
-    return null;
-  }, [memberPricesStep, tiers, memberRowsByTier, tMP]);
+  const [itemMemberPricing, setItemMemberPricing] = useState<ItemMemberPrice[]>(
+    () => (Array.isArray(initialData?.itemMemberPricing) ? initialData!.itemMemberPricing! : []),
+  );
+  const [isItemPricesOpen, setIsItemPricesOpen] = useState(false);
+  // The old step's error. Nothing produces one now (see ProductFormData).
+  const memberPricingError: string | null = null;
 
   /**
    * A tier being added but not yet committed.
@@ -1005,12 +962,13 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
       isPhysical ? { ...t, files: [], links: [] } : t;
     /*
      * A variant that stopped charging (set back to free after its member
-     * prices were set) is not shown on the "Member prices" step, so its rows
-     * could neither be seen nor removed there. Dropped on emit, like the
-     * deliverables above: set a price again and they come back.
+     * prices were set) shows no member prices section, so its rows could
+     * neither be seen nor removed. Free variants never get a member price
+     * (T-448), so they are dropped on emit, like the deliverables above: set a
+     * price again and they come back.
      */
     const withoutStrayMemberPricing = (t: DraftTier): DraftTier =>
-      memberPricesStep && t.draftMemberPricing && !variantTakesMemberPricing(t)
+      t.draftMemberPricing && !variantTakesMemberPricing(t)
         ? { ...t, draftMemberPricing: null }
         : t;
 
@@ -1105,17 +1063,35 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
       tiers: named.map(withoutDigitalDelivery).map(withoutStrayMemberPricing),
       donation,
       memberPricingError,
+      itemMemberPricing: showMemberPricing ? itemMemberPricing : [],
       // v2 slices only (T-421); the drawer and admin ("all") keep per-variant forms.
       ...(page === "details" || page === "tickets" || page === "access" ? { sharedForm, stockLimit } : {}),
     });
-  }, [name, description, tags, categoryId, subCategoryId, mediaItems, currency, recurringInterval, ctaText, viewAccess, buyAccess, requiresApproval, refundPolicy, valueLines, allowRepeatPurchase, hideRepeatPurchase, tiers, donation, condition, parcelClass, isPhysical, memberPricingError, sharedForm, stockLimit]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [name, description, tags, categoryId, subCategoryId, mediaItems, currency, recurringInterval, ctaText, viewAccess, buyAccess, requiresApproval, refundPolicy, valueLines, allowRepeatPurchase, hideRepeatPurchase, tiers, donation, condition, parcelClass, isPhysical, memberPricingError, sharedForm, stockLimit, itemMemberPricing, showMemberPricing]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Configured tiers drive the Pricing row summary + tier cards. A blank
   // seed tier ("Standard") counts once the user has named it.
   const configuredTiers = tiers.filter(t => !t.deleted && t.name.trim());
   // The variants a member price applies to (see variantTakesMemberPricing).
   const memberPricedTiers = configuredTiers.filter(variantTakesMemberPricing);
-  const showMemberPricesRow = showMemberPricing && !memberPricesStep && pricingSegments.length > 0 && memberPricedTiers.length > 0;
+  /*
+   * The whole product's "Member prices" row (T-448). Shown once the community
+   * has a membership to price for; while every variant is free it stays,
+   * greyed, saying a paid variant comes first (free variants never get a
+   * member price), so the option is never a surprise.
+   */
+  const showMemberPricesRow = !!showMemberPricing && pricingSegments.length > 0;
+  const memberPricesRowEnabled = memberPricedTiers.length > 0;
+  const itemPricesSummary = itemMemberPricingSummary(itemMemberPricing, pricingSegments, currency, tp);
+  const memberPricesRowSub = !memberPricesRowEnabled
+    ? tp("itemMemberPrices.rowNeedsPaid")
+    : itemPricesSummary ?? tp("itemMemberPrices.rowOff");
+  // "Own member prices" on a paid variant that keeps its own (decision 3).
+  const ownPricesNote = (t: DraftTier): string | null =>
+    showMemberPricesRow && variantTakesMemberPricing(t) && tierMemberPricingSource(t) === "OWN"
+      ? tp("itemMemberPrices.ownRowSub")
+      : null;
+  const openItemPrices = () => { if (memberPricesRowEnabled) setIsItemPricesOpen(true); };
 
   /*
    * Name length. The counter stays hidden until the last fifth of the budget,
@@ -1404,7 +1380,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
                     key={t.localId}
                     icon={<Layers size={19} strokeWidth={1.9} />}
                     name={t.name.trim() || tp("productForm.unnamedVariant")}
-                    sub={[limit, form, published ? null : tp("productForm.variantDraft")].filter(Boolean).join(" · ")}
+                    sub={[limit, form, ownPricesNote(t), published ? null : tp("productForm.variantDraft")].filter(Boolean).join(" · ")}
                     price={variantPriceLabel(t)}
                     priceNeeded={blank}
                     onClick={() => openTierEditor(t.localId)}
@@ -1438,6 +1414,36 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
                 onClick={() => { setEditTierLocalId(undefined); setProductFormOpen(true); setShowTierModal(true); }}
                 testId="product-form-row"
               />
+              {/* T-448: the product's member prices, for every paid variant that
+                  takes them, now and later. Greyed while every variant is free. */}
+              {showMemberPricesRow && (memberPricesRowEnabled ? (
+                <V2Row
+                  icon={<BadgePercent size={19} strokeWidth={1.9} />}
+                  tint="memberPrices"
+                  title={tp("itemMemberPrices.rowTitle")}
+                  sub={memberPricesRowSub}
+                  onClick={openItemPrices}
+                  testId="member-prices-row"
+                />
+              ) : (
+                <button
+                  type="button"
+                  className="cw2-row"
+                  disabled
+                  aria-disabled="true"
+                  data-testid="member-prices-row"
+                  style={{ cursor: "default", background: "#fafafa" }}
+                >
+                  <span className="cw2-bub" aria-hidden style={{ background: "#f4f4f5", color: "#a1a1aa" }}>
+                    <BadgePercent size={19} strokeWidth={1.9} />
+                  </span>
+                  <span className="cw2-t" style={{ color: "#a1a1aa" }}>
+                    <b style={{ color: "#a1a1aa" }}>{tp("itemMemberPrices.rowTitle")}</b>
+                    <span style={{ color: "#a1a1aa" }}>{memberPricesRowSub}</span>
+                  </span>
+                  <ChevronRight size={16} className="shrink-0 text-zinc-200" aria-hidden />
+                </button>
+              ))}
               <V2ToggleRow
                 icon={<CircleCheck size={19} strokeWidth={1.9} />}
                 tint="approval"
@@ -1451,22 +1457,6 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
 
             <SectionLabel className="mt-8">{tp("productForm.sectionOptional")}</SectionLabel>
             <div className="cw2-rows mt-2.5 flex flex-col gap-2.5">
-              {showMemberPricesRow && memberPricedTiers.map((t) => {
-                const summary = memberPricingSummary(t, pricingSegments);
-                const title = memberPricedTiers.length > 1
-                  ? tp("productForm.memberPrices", { name: t.name.trim() })
-                  : summary ? tp("common.memberPrices") : tp("common.addMemberPrices");
-                return (
-                  <V2Row
-                    key={t.localId}
-                    icon={<BadgePercent size={19} strokeWidth={1.9} />}
-                    tint="memberPrices"
-                    title={title}
-                    sub={summary ?? (effectiveMemberPricingScope === "seller" ? tp("productForm.optionalALowerPriceFor") : tp("productForm.memberPricesHintV2"))}
-                    onClick={() => openTierEditor(t.localId, true)}
-                  />
-                );
-              })}
               <V2Row
                 icon={<ListChecks size={19} strokeWidth={1.9} />}
                 tint="included"
@@ -1682,40 +1672,19 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
                 {tp("common.addVariant")}
               </button>
 
-              {/* ── Member prices ── on the step itself (reported 2026-11-10:
-                  sellers creating a product never found member pricing at the
-                  bottom of each variant's editor). One row per variant that
-                  charges; each opens that variant's editor AT its Member
-                  pricing section. Paid variants only, and only when the
-                  community has a tier to price for. */}
+              {/* ── Member prices ── for the whole product (T-448): one row,
+                  inherited by every paid variant that takes the product's
+                  prices. Greyed while every variant is free. */}
               {showMemberPricesRow && (
-                <div className="rounded-2xl bg-zinc-50 overflow-hidden divide-y divide-zinc-100">
-                  {memberPricedTiers.map((t) => {
-                    const summary = memberPricingSummary(t, pricingSegments);
-                    const title = memberPricedTiers.length > 1
-                      ? tp("productForm.memberPrices", { name: t.name.trim() })
-                      : summary ? tp("common.memberPrices") : tp("common.addMemberPrices");
-                    return (
-                      <button key={t.localId} type="button" onClick={() => openTierEditor(t.localId, true)}
-                        className="group w-full flex items-center gap-3 px-4 py-3 text-left transition-colors duration-150 hover:bg-zinc-100 cursor-pointer">
-                        {summary ? (
-                          <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full text-white shrink-0" style={{ background: "var(--brand-color, #18181b)" }}><Check className="h-4 w-4" strokeWidth={3.5} /></span>
-                        ) : (
-                          <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full bg-amber-100 text-amber-600 shrink-0"><BadgePercent className="h-4 w-4" /></span>
-                        )}
-                        <span className="flex-1 min-w-0">
-                          <span className={`block text-sm truncate ${summary ? "font-medium text-zinc-800" : "text-zinc-500"}`}>{title}</span>
-                          <span className={`block text-[12.5px] truncate ${summary ? "text-zinc-500" : "text-zinc-400"}`}>
-                            {summary ?? (effectiveMemberPricingScope === "seller"
-                              ? tp("productForm.optionalALowerPriceFor")
-                              : tp("productForm.optionalALowerPriceFor2"))}
-                          </span>
-                        </span>
-                        <ChevronRight className="h-4 w-4 shrink-0 text-zinc-300 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-zinc-400" />
-                      </button>
-                    );
-                  })}
-                </div>
+                <button type="button" onClick={openItemPrices} disabled={!memberPricesRowEnabled} data-testid="member-prices-row"
+                  className="group w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-zinc-50 text-left transition-colors duration-150 enabled:hover:bg-zinc-100 enabled:cursor-pointer disabled:opacity-60">
+                  <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full shrink-0" style={memberPricesRowEnabled ? { background: "#fef3c7", color: "#b45309" } : { background: "#f4f4f5", color: "#a1a1aa" }}><BadgePercent className="h-4 w-4" /></span>
+                  <span className="flex-1 min-w-0">
+                    <span className={`block text-sm truncate ${itemPricesSummary && memberPricesRowEnabled ? "font-medium text-zinc-800" : "text-zinc-500"}`}>{tp("itemMemberPrices.rowTitle")}</span>
+                    <span className="block text-[12.5px] truncate text-zinc-500">{memberPricesRowSub}</span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-zinc-300 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-zinc-400" />
+                </button>
               )}
             </div>
           )}
@@ -1999,21 +1968,6 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
       )}
 
 
-      {/* ─── Member prices ─── the create wizard's own step (memberPricesStep).
-          See MemberPricesStep for why it is a step and not a row. */}
-      {page === "members" && memberPricesStep && (
-        <MemberPricesStep
-          scope={effectiveMemberPricingScope}
-          status={showMemberPricing ? segmentsStatus : "ready"}
-          segments={showMemberPricing ? pricingSegments : []}
-          tiers={memberPricedTiers}
-          rowsByTier={memberRowsByTier}
-          showErrors={!!showErrors}
-          onRowChange={handleMemberRowChange}
-          onRetry={() => setSegmentsReload((n) => n + 1)}
-        />
-      )}
-
       {/* ─── Description Editor Dialog ─── */}
       {/* The shared dialog (events, products and courses use the same one).
           It edits a draft, so Cancel now really discards: the old dialog wrote
@@ -2118,15 +2072,31 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
              * the fix is to thread its own through, not to fill this in.
              */
             showToast={() => {}}
-            /* With the "Member prices" step on, the step is the one place to
-               set them: the variant editor's section steps aside (Save then
-               leaves draftMemberPricing exactly as the step set it). */
-            showMemberPricing={showMemberPricing && !memberPricesStep}
+            showMemberPricing={showMemberPricing}
+            // T-448: the variant editor reads the product's prices for its
+            // "The product's member prices" line and can edit them in place.
+            itemMemberPricing={itemMemberPricing}
+            onItemMemberPricingChange={setItemMemberPricing}
             // A personal product priced in the create flow is the seller's
             // own: its tiers come from the community's public list.
             memberPricingScope={effectiveMemberPricingScope}
           />
         </ProductManagementConfigProvider>
+      )}
+
+      {/* ─── Member prices for the whole product (T-448) ─── staged here and
+          written by the host once the product exists (itemMemberPricing). */}
+      {isItemPricesOpen && (
+        <ItemMemberPricesModal
+          segments={pricingSegments}
+          value={itemMemberPricing}
+          currency={currency}
+          tiers={configuredTiers.map((t) => ({ ...t, key: t.localId }))}
+          scope={effectiveMemberPricingScope}
+          onSave={(next) => { setItemMemberPricing(next); setIsItemPricesOpen(false); }}
+          onClose={() => setIsItemPricesOpen(false)}
+          onEditTier={(localId) => { setIsItemPricesOpen(false); openTierEditor(localId, true); }}
+        />
       )}
 
       {/* ─── Pricing-preset discard guard ───

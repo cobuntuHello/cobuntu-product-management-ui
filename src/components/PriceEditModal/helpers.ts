@@ -46,6 +46,24 @@ export function fromSmallestUnit(
   return String(currency === "JPY" ? smallestAmount : smallestAmount / 100);
 }
 
+export type MemberPricingSource = "ITEM" | "OWN";
+
+/**
+ * Where a variant's member prices come from.
+ *
+ * WHY the fallback to draftMemberPricing: drafts saved before T-448 carry
+ * per-variant prices and no source. The backend marks any tier that receives
+ * its own rows OWN (and the migration backfilled OWN for every tier that had
+ * rows), so a variant with staged rows of its own reads as OWN here too, and
+ * resuming an old draft keeps the prices it had.
+ */
+export function tierMemberPricingSource(
+  t: Pick<DraftTier, "memberPricingSource" | "draftMemberPricing">,
+): MemberPricingSource {
+  if (t.memberPricingSource === "OWN" || t.memberPricingSource === "ITEM") return t.memberPricingSource;
+  return t.draftMemberPricing && t.draftMemberPricing.length > 0 ? "OWN" : "ITEM";
+}
+
 function newLocalId(): string {
   if (typeof crypto !== "undefined" && crypto.randomUUID) {
     return crypto.randomUUID();
@@ -422,7 +440,16 @@ export function draftTiersToCreatePayload(drafts: DraftTier[]): Record<string, u
       // for a tier that has no id yet. The backend creates each atomically
       // with the tier. On a SAVED product these go through the per-tier
       // member-pricing endpoint instead, so buildTierBody never emits this.
-      if (t.draftMemberPricing?.length) body.memberPricing = t.draftMemberPricing;
+      //
+      // T-448: only a variant that keeps its OWN prices sends rows (the
+      // backend marks a tier that receives rows OWN). A variant on the
+      // product's prices sends source ITEM and no rows, so it inherits the
+      // whole item's prices, which the host writes once the product exists
+      // (saveItemMemberPricing). Its staged rows stay on the draft so switching
+      // back to "Its own" restores them.
+      const source = tierMemberPricingSource(t);
+      body.memberPricingSource = source;
+      if (source === "OWN" && t.draftMemberPricing?.length) body.memberPricing = t.draftMemberPricing;
       return body;
     });
 }

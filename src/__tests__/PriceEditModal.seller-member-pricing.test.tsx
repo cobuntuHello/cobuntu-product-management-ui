@@ -34,6 +34,8 @@ const tier = {
   salesCount: 0,
   priceMode: "fixed",
   pwywMinAmount: null,
+  // Keeps its own member prices (T-448); ITEM tiers show the product's instead.
+  memberPricingSource: "OWN",
   products: { id: "tp-1", price: 27500, currency: "EUR", isRecurring: false, recurringInterval: null },
 };
 

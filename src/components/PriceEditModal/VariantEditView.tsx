@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useV2Window } from "@cobuntu/management-ui-shared";
 import {
   ChevronRight, Calendar, ClipboardList, Eye, EyeOff, Info,
-  File as FileIcon, Upload, Link as LinkIcon, X, Plus, Lock, Pencil,
+  File as FileIcon, Upload, Link as LinkIcon, X, Plus, Lock, Pencil, BadgePercent,
 } from "lucide-react";
 import { ChoiceSelect } from "../../ui/choice-select";
 import {
@@ -12,6 +12,7 @@ import {
 } from "./_primitives";
 import { CapacityControl } from "./CapacityControl";
 import { BasicsStep } from "./steps/BasicsStep";
+import { MembersStep } from "./steps/MembersStep";
 import { VatSection } from "./VatSection";
 import type { VatOptions } from "./types";
 import {
@@ -107,6 +108,20 @@ export interface VariantEditViewProps {
   } | null;
   /** Seller VAT options for this product: undefined = loading, null = not offered. */
   vatOptions?: VatOptions | null;
+  /**
+   * T-448: where this variant's member prices come from. Present when member
+   * pricing is on, the community has memberships and the variant charges (a
+   * free variant never gets a member price). "ITEM" shows what members pay
+   * under the product's prices (a row that opens them); "OWN" shows the
+   * variant's own editor. Absent keeps the older section inside More pricing.
+   */
+  memberPrices?: {
+    source: "ITEM" | "OWN";
+    onChooseSource: (source: "ITEM" | "OWN") => void;
+    /** "Creators membership €32 · Pathseekers Coach €28", or null when the product has none. */
+    line: string | null;
+    onOpenItemPrices: () => void;
+  } | null;
 }
 
 export function VariantEditView({
@@ -126,6 +141,7 @@ export function VariantEditView({
   onOpenStep,
   productForm,
   sharedStockLimit,
+  memberPrices,
 }: VariantEditViewProps) {
   const tp = useProductT("marketplaceUi.productUi");
   const v2 = useV2Window();
@@ -330,7 +346,8 @@ export function VariantEditView({
           <BasicsStep
             t={t}
             onUpdate={onUpdate}
-            showMemberPricing={showMemberPricing}
+            // The member section below replaces this one when it renders (T-448).
+            showMemberPricing={showMemberPricing && !memberPrices}
             memberPricingState={memberPricingState}
             onMemberPricingRowChange={onMemberPricingRowChange}
             showToast={showToast}
@@ -392,6 +409,54 @@ export function VariantEditView({
               value={formSummary(productForm.mode === "own" ? (t.id ? t.savedForm : t.draftForm) : productForm.form) || tp("sharedForm.noQuestions")}
               onClick={() => (productForm.mode === "own" ? onOpenStep("form") : productForm.onOpenProductForm())}
             />
+          </div>
+        </div>
+      )}
+
+      {/* Member prices (T-448): the product's (the default, inherited by every
+          paid variant, now and later) or its own. data-member-pricing-anchor:
+          where the wizard's "Edit" on a variant with its own prices scrolls to. */}
+      {memberPrices && (
+        <div className="scroll-mt-4" data-member-pricing-anchor="" data-testid="variant-member-prices">
+          <Eyebrow>{tp("itemMemberPrices.editorSection")}</Eyebrow>
+          <div className="mt-1.5 space-y-2">
+            <div className="w-full flex items-center gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-2.5">
+              <BadgePercent className="h-[17px] w-[17px] text-zinc-400 shrink-0" />
+              <span className="text-sm flex-1 text-zinc-700">{tp("itemMemberPrices.variantUses")}</span>
+              <ChoiceSelect
+                value={memberPrices.source}
+                onChange={(v) => memberPrices.onChooseSource(v === "OWN" ? "OWN" : "ITEM")}
+                ariaLabel={tp("itemMemberPrices.variantUses")}
+                testId="variant-member-prices-source"
+                options={[
+                  { value: "ITEM", label: tp(isCourse ? "itemMemberPrices.fromCourse" : "itemMemberPrices.fromProduct") },
+                  { value: "OWN", label: tp("itemMemberPrices.itsOwn") },
+                ]}
+              />
+            </div>
+            {memberPrices.source === "ITEM" ? (
+              <button
+                type="button"
+                onClick={memberPrices.onOpenItemPrices}
+                data-testid="variant-inherited-prices"
+                className="w-full flex items-center gap-3 px-4 py-3 text-left border border-zinc-200 bg-white rounded-xl transition-colors hover:border-zinc-300 cursor-pointer min-h-[44px]"
+              >
+                <BadgePercent className="h-[17px] w-[17px] text-zinc-400 shrink-0" />
+                <span className="flex-1 min-w-0">
+                  <span className="block text-[14px] font-medium text-zinc-900">{tp("itemMemberPrices.pricesRow")}</span>
+                  <span className="block text-[12.5px] text-zinc-500">{memberPrices.line ?? tp("itemMemberPrices.rowOff")}</span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-zinc-300" />
+              </button>
+            ) : (
+              <MembersStep
+                t={t}
+                memberPricingState={memberPricingState}
+                onMemberPricingRowChange={onMemberPricingRowChange}
+                showToast={showToast ?? (() => {})}
+                draftMode={draftMode}
+              />
+            )}
           </div>
         </div>
       )}

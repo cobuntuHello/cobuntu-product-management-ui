@@ -98,7 +98,12 @@ function renderView(
   return { onUpdate, showToast };
 }
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  // The member prices section (T-448) reads the community's tiers and the
+  // product's prices on mount; nothing here is about those, so they answer empty.
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, json: async () => ({}) }));
+});
 
 describe("PricingView", () => {
   it("renders a card per variant", () => {
@@ -251,7 +256,7 @@ describe("PricingView donations", () => {
     fireEvent.click(screen.getByText("toggle-donations"));
     fireEvent.click(screen.getByText("Save donations"));
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    const [url, init] = fetchMock.mock.calls[0];
+    const [url, init] = fetchMock.mock.calls.find(([u]: any[]) => String(u).includes("/donations"))!;
     expect(String(url)).toContain("/products/p-1/donations");
     expect(init.method).toBe("PUT");
     vi.unstubAllGlobals();

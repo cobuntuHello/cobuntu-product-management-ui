@@ -127,7 +127,8 @@ describe("PriceEditModal — draftMode (products)", () => {
         {...baseProps({
           onDraftCommit,
           showMemberPricing: true,
-          initialDraftTiers: [{ ...blankTier({ currency: "EUR" }), name: "GA", price: "10" }],
+          // "Its own" member prices (T-448): the per-variant editor shows.
+          initialDraftTiers: [{ ...blankTier({ currency: "EUR" }), name: "GA", price: "10", memberPricingSource: "OWN" }],
         })}
       />,
     );
