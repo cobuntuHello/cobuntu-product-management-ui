@@ -17,12 +17,12 @@
  * saveItemMemberPricing at the bottom.
  */
 import type { DraftTier } from "./PriceEditModal/types";
-import { rowIsDirty, type CommunitySegment, type MemberPricingMode, type MemberPricingRow, type MemberPricingUpsert } from "./PriceEditModal/member-pricing";
+import { percentOffValue, rowIsDirty, type CommunitySegment, type MemberPricingMode, type MemberPricingRow, type MemberPricingUpsert } from "./PriceEditModal/member-pricing";
 import { getSymbol, toDisplay, toSmallestUnit, tierMemberPricingSource, type MemberPricingSource } from "./PriceEditModal/helpers";
 import { getProductT, type ProductT } from "../i18n/productCopy";
 
 export type { MemberPricingSource };
-export { tierMemberPricingSource };
+export { tierMemberPricingSource, percentOffValue };
 
 /** One saved (or staged) whole-item row. Money values are in the smallest unit. */
 export interface ItemMemberPrice extends MemberPricingUpsert {
@@ -203,7 +203,7 @@ export function itemMemberPricingSummary(
   return orderBySegments(live, segments)
     .map((r) => {
       const name = segmentName(segments, r.segmentId, tp);
-      const v = Number(r.value ?? 0);
+      const v = r.mode === "PERCENT_OFF" ? percentOffValue(r.value ?? 0) ?? 0 : Number(r.value ?? 0);
       const what = r.mode === "FREE" || (r.mode === "PERCENT_OFF" && v >= 100)
         ? tp("memberPrices.free")
         : r.mode === "PERCENT_OFF"
@@ -282,10 +282,11 @@ export function draftRowsFromItemPrices(
 /** The row as the API takes it, or null while it is off or not a number yet. */
 export function draftRowToItemPrice(row: ItemPriceDraftRow, currency: string): ItemMemberPrice | null {
   if (!row.on) return null;
-  const n = parseFloat(row.value);
+  const n = parseFloat(row.value.trim().replace(",", "."));
   if (!Number.isFinite(n)) return null;
   const mode: MemberPricingMode = row.kind === "percent" ? "PERCENT_OFF" : "FLAT_OFF";
-  const value = row.kind === "percent" ? Math.round(n) : toSmallestUnit(n, currency);
+  // A percent is saved as the whole percent the screen shows (percentOffValue).
+  const value = row.kind === "percent" ? percentOffValue(n)! : toSmallestUnit(n, currency);
   return { segmentId: row.segmentId, mode, value, ...(row.id ? { id: row.id } : {}) };
 }
 
@@ -323,7 +324,10 @@ export function lowestInheriting(tiers: InheritingTier[]): InheritingTier | null
 }
 
 /**
- * The row's error, or null. Over 100% (or under 1%) is never a price; an
+ * The row's error, or null. Over 100% is never a price, and a percent is judged
+ * as the whole percent it saves as (percentOffValue): 0.4 is 0%, not a
+ * discount, so it gets "Enter a discount above 0." and Save stays off (core
+ * refuses a 0% row with a 400); 0.5 is 1% and is fine. An
  * amount off larger than the cheapest inheriting variant would take that
  * variant below zero, which the board words as "Standard is €40, so the
  * discount can go up to €40." An empty value is not an error yet (the person
@@ -344,10 +348,12 @@ export function draftRowError(
   membershipName?: string,
 ): string | null {
   if (!row.on || row.value.trim() === "") return null;
-  const n = parseFloat(row.value);
+  const n = parseFloat(row.value.trim().replace(",", "."));
   if (!Number.isFinite(n) || n <= 0) return tp("itemMemberPrices.errPositive");
   if (row.kind === "percent") {
-    if (n > 100) return tp("itemMemberPrices.errPercent");
+    const pct = percentOffValue(n)!;
+    if (pct <= 0) return tp("itemMemberPrices.errPositive");
+    if (pct > 100) return tp("itemMemberPrices.errPercent");
     return null;
   }
   const off = toSmallestUnit(n, currency);

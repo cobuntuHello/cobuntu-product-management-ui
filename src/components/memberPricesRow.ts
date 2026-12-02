@@ -11,7 +11,7 @@
  */
 import { formatMoney } from "@cobuntu/management-ui-shared";
 import type { DraftTier } from "./PriceEditModal/types";
-import type { CommunitySegment, MemberPricingUpsert } from "./PriceEditModal/member-pricing";
+import { percentOffValue, type CommunitySegment, type MemberPricingUpsert } from "./PriceEditModal/member-pricing";
 
 import { getProductT } from "../i18n/productCopy";
 /**
@@ -32,7 +32,7 @@ function describe(row: MemberPricingUpsert, currency: string): string {
     case "FREE":
       return getProductT("marketplaceUi.productUi")("memberPrices.free");
     case "PERCENT_OFF":
-      return getProductT("marketplaceUi.productUi")("memberPrices.percentOff", { value: row.value ?? 0 });
+      return getProductT("marketplaceUi.productUi")("memberPrices.percentOff", { value: percentOffValue(row.value ?? 0) ?? 0 });
     case "FLAT_OFF":
       return getProductT("marketplaceUi.productUi")("memberPrices.amountOff", { amount: formatMoney(row.value ?? 0, currency.toUpperCase()) });
     case "FIXED_PRICE":

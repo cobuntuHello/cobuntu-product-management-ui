@@ -25,9 +25,12 @@ import {
   ownRowsFirstError,
   trySaveItemMemberPricing,
   itemMemberPricesNotSavedMessage,
+  percentOffValue,
+  draftRowToItemPrice,
   type ItemMemberPrice,
 } from "../components/itemMemberPricing";
-import { buildRowsFromOverrides, buildUpsertBody } from "../components/PriceEditModal/member-pricing";
+import { buildRowsFromOverrides, buildUpsertBody, findFirstValidationError } from "../components/PriceEditModal/member-pricing";
+import { memberPricingSummary } from "../components/memberPricesRow";
 import { blankTier, draftTiersToCreatePayload } from "../components/PriceEditModal/helpers";
 
 /**
@@ -379,5 +382,72 @@ describe("create payload (draftTiersToCreatePayload)", () => {
   it("a new variant with nothing chosen inherits (ITEM)", () => {
     const [body] = draftTiersToCreatePayload([tier()] as any);
     expect(body.memberPricingSource).toBe("ITEM");
+  });
+});
+
+/*
+ * A percent off is stored as a whole percent (1-100). 0.4 rounded to 0, passed
+ * every check, showed "0% off" and the save got a 400 from core; 0.5 was saved
+ * as 1% by the whole-item window but refused by the variant's own rows. One
+ * helper (percentOffValue, as in the events package) now feeds display,
+ * validation and save.
+ */
+describe("a percent off is judged, shown and saved as the whole percent it rounds to", () => {
+  const first = { name: "Standard", priceMinor: 4000 };
+  const pct = (value: string) => ({ segmentId: "s", on: true, kind: "percent" as const, value });
+
+  it("percentOffValue rounds half up, reads a comma as the decimal point, and is null for non-numbers", () => {
+    expect(percentOffValue("0.4")).toBe(0);
+    expect(percentOffValue("0,4")).toBe(0);
+    expect(percentOffValue("0.5")).toBe(1);
+    expect(percentOffValue("0.99")).toBe(1);
+    expect(percentOffValue(" 12,5 ")).toBe(13);
+    expect(percentOffValue(99.6)).toBe(100);
+    expect(percentOffValue("")).toBeNull();
+    expect(percentOffValue("abc")).toBeNull();
+    expect(percentOffValue(null)).toBeNull();
+  });
+
+  it("a percent that rounds to 0 gets the positive-value error (whole-item window and own rows)", () => {
+    expect(draftRowError(pct("0.4"), first, "EUR")).toBe("Enter a discount above 0.");
+    expect(draftRowError(pct("0,4"), first, "EUR")).toBe("Enter a discount above 0.");
+    expect(draftRowError(pct("0.49"), first, "EUR", undefined, "VIPs")).toBe("Enter a discount above 0.");
+    expect(draftRowError(pct("0"), first, "EUR")).toBe("Enter a discount above 0.");
+  });
+
+  it("0.5 to 0.99 is 1% everywhere: no error, the result line, the saved value", () => {
+    for (const v of ["0.5", "0.75", "0.99", "0,5"]) {
+      expect(draftRowError(pct(v), first, "EUR")).toBeNull();
+      expect(draftRowToItemPrice(pct(v), "EUR")).toEqual({ segmentId: "s", mode: "PERCENT_OFF", value: 1 });
+      expect(resultLine(pct(v), first, "EUR")).toEqual({ before: "Standard €40", after: 3960 });
+    }
+  });
+
+  it("over 100 is judged after rounding: 100.4 is 100% (Free), 100.6 is an error", () => {
+    expect(draftRowError(pct("100.4"), first, "EUR")).toBeNull();
+    expect(resultLine(pct("100.4"), first, "EUR")?.after).toBe(0);
+    expect(draftRowError(pct("100.6"), first, "EUR")).toMatch(/up to 100%/);
+  });
+
+  it("a variant's own rows: 0.4 blocks Save with the same error, 0.6 saves as 1%", () => {
+    const SEGS = [{ id: "seg-vip", name: "VIPs" }];
+    const vip = { name: "VIP", price: "80", currency: "EUR" };
+    const [base] = buildRowsFromOverrides(SEGS, [], "EUR");
+    const typed = (value: string) => ({ ...base, enabled: true, mode: "PERCENT_OFF" as const, value });
+    expect(ownRowErrors([typed("0.4")], vip)).toEqual(["Enter a discount above 0."]);
+    expect(ownRowsFirstError([typed("0.4")], vip)).toBe("Enter a discount above 0.");
+    expect(findFirstValidationError([typed("0.4")])).toMatch(/between 1 and 100/);
+    expect(ownRowsFirstError([typed("0.6")], vip)).toBeNull();
+    // Before, the basic check refused 0.6 (raw value under 1) while the list showed 1%.
+    expect(findFirstValidationError([typed("0.6")])).toBeNull();
+    expect(buildUpsertBody(typed("0.6"), "EUR", false).value).toBe(1);
+    expect(buildUpsertBody(typed("0,6"), "EUR", false).value).toBe(1);
+  });
+
+  it("summaries show the whole percent that is saved", () => {
+    expect(itemMemberPricingSummary([{ segmentId: "seg-creators", mode: "PERCENT_OFF", value: 12.5 }], SEGMENTS, "EUR"))
+      .toBe("Creators membership 13% off");
+    expect(memberPricingSummary({ currency: "EUR", draftMemberPricing: [{ segmentId: "seg-coach", mode: "PERCENT_OFF", value: 12.5 }] } as any, SEGMENTS))
+      .toBe("Pathseekers Coach 13% off");
   });
 });

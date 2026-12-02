@@ -169,12 +169,15 @@ describe("the product's amount off against a variant that inherits it", () => {
     const fetchFn = mockFetch(routes({ source: "ITEM", item: [{ id: "r1", segmentId: "seg-1", mode: "FLAT_OFF", value: 1500 }] }));
     const p = props();
     renderWithConfig(<PriceEditModal {...p} />);
-    expect((await screen.findByTestId("tier-row-error")).textContent).toBe("VIPs gets €15 off, more than this variant costs");
+    const rowErr = await screen.findByTestId("tier-row-error");
+    expect(rowErr.textContent).toBe("VIPs gets €15 off, more than this variant costs");
+    expect(rowErr).toHaveStyle({ color: "#b42318" });
     expect(screen.queryByTestId("tier-row-warning")).toBeNull();
     await user.click(screen.getByRole("button", { name: /Pro/ }));
     const err = await screen.findByTestId("variant-over-price-error");
     expect(err.textContent).toBe(OVER);
     expect(err).toHaveAttribute("role", "alert");
+    expect(err).toHaveStyle({ color: "#b42318" });
     expect(screen.queryByTestId("variant-free-warning")).toBeNull();
     await user.click(screen.getByRole("button", { name: /^save$/i }));
     await waitFor(() => expect(p.showToast).toHaveBeenCalledWith(OVER));
@@ -187,8 +190,16 @@ describe("the product's amount off against a variant that inherits it", () => {
     mockFetch(routes({ source: "ITEM", item: [{ id: "r1", segmentId: "seg-1", mode: "FLAT_OFF", value: 1000 }] }));
     const p = props();
     renderWithConfig(<PriceEditModal {...p} />);
-    expect((await screen.findByTestId("tier-row-warning")).textContent).toBe("VIPs would get this variant free");
+    const rowWarn = await screen.findByTestId("tier-row-warning");
+    expect(rowWarn.textContent).toBe("VIPs would get this variant free");
+    // Amber, not the red of the error that blocks (as the events package's MemberPriceWarning).
+    expect(rowWarn).toHaveStyle({ color: "#b45309" });
     expect(screen.queryByTestId("tier-row-error")).toBeNull();
+    await user.click(screen.getByRole("button", { name: /Pro/ }));
+    const warn = await screen.findByTestId("variant-free-warning");
+    expect(warn).toHaveStyle({ color: "#b45309" });
+    expect(warn).not.toHaveAttribute("role", "alert");
+    expect(screen.queryByTestId("variant-over-price-error")).toBeNull();
     await user.click(screen.getByRole("button", { name: /^save$/i }));
     await waitFor(() => expect(p.onSaved).toHaveBeenCalled());
   });
@@ -216,5 +227,45 @@ describe("the product's amount off against a variant that inherits it", () => {
     expect(onDraftCommit).not.toHaveBeenCalled();
     // Save opened the variant it is about, where the error says it again.
     expect((await screen.findByTestId("variant-over-price-error")).textContent).toMatch(/more than Late costs/);
+  });
+});
+
+describe("'Its own': a percent off is judged and saved as the whole percent it rounds to", () => {
+  const own = [{ id: "o1", segmentId: "seg-1", mode: "PERCENT_OFF", value: 20 }];
+
+  it("0.4 rounds to 0%: the row shows the positive-value error and Save refuses, writing nothing", async () => {
+    const user = userEvent.setup();
+    const fetchFn = mockFetch(routes({ own }));
+    const p = props();
+    renderWithConfig(<PriceEditModal {...p} />);
+    await user.click(await screen.findByRole("button", { name: /Pro/ }));
+    await waitFor(() => expect((screen.getByLabelText("Discount for VIPs") as HTMLInputElement).value).toBe("20"));
+    const list = screen.getByTestId("own-member-prices");
+    fireEvent.change(within(list).getByLabelText("Discount for VIPs"), { target: { value: "0,4" } });
+    expect(within(list).getByRole("alert").textContent).toBe("Enter a discount above 0.");
+    expect(within(list).queryByTestId("member-price-result-below")).toBeNull();
+    await user.click(screen.getByRole("button", { name: /^save$/i }));
+    await waitFor(() => expect(p.showToast).toHaveBeenCalledWith("Enter a discount above 0."));
+    expect(writes(fetchFn)).toEqual([]);
+    expect(p.onSaved).not.toHaveBeenCalled();
+  });
+
+  it("0.5 is 1%: the result line shows it and Save sends 1", async () => {
+    const user = userEvent.setup();
+    const fetchFn = mockFetch(routes({ own }));
+    const p = props();
+    renderWithConfig(<PriceEditModal {...p} />);
+    await user.click(await screen.findByRole("button", { name: /Pro/ }));
+    await waitFor(() => expect((screen.getByLabelText("Discount for VIPs") as HTMLInputElement).value).toBe("20"));
+    const list = screen.getByTestId("own-member-prices");
+    fireEvent.change(within(list).getByLabelText("Discount for VIPs"), { target: { value: "0.5" } });
+    expect(within(list).queryByRole("alert")).toBeNull();
+    expect(within(list).getByTestId("member-price-result-below").textContent).toContain("€9.90");
+    await user.click(screen.getByRole("button", { name: /^save$/i }));
+    await waitFor(() => {
+      const post = fetchFn.mock.calls.find(([url, init]: any) => /\/tiers\/tier-1\/member-pricing$/.test(String(url)) && init?.method === "POST");
+      expect(post).toBeTruthy();
+      expect(JSON.parse((post![1] as RequestInit).body as string)).toMatchObject({ segmentId: "seg-1", mode: "PERCENT_OFF", value: 1 });
+    });
   });
 });

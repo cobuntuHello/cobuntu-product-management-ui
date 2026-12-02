@@ -92,6 +92,25 @@ describe("ItemMemberPricesModal", () => {
     expect(save()).toBeDisabled();
   });
 
+  it("a percent that rounds to 0% (0.4) shows the positive-value error, no result line, and keeps Save off", () => {
+    const p = renderModal();
+    fireEvent.change(within(row("seg-coach")).getByLabelText("Discount for Pathseekers Coach"), { target: { value: "0,4" } });
+    expect(within(row("seg-coach")).getByRole("alert").textContent).toBe("Enter a discount above 0.");
+    expect(within(row("seg-coach")).queryByTestId("item-price-result")).toBeNull();
+    expect(save()).toBeDisabled();
+    fireEvent.click(save());
+    expect(p.onSave).not.toHaveBeenCalled();
+  });
+
+  it("0.5 is 1% off: the result line shows it and Save sends 1", () => {
+    const p = renderModal();
+    fireEvent.change(within(row("seg-coach")).getByLabelText("Discount for Pathseekers Coach"), { target: { value: "0.5" } });
+    expect(within(row("seg-coach")).queryByRole("alert")).toBeNull();
+    expect(within(row("seg-coach")).getByTestId("item-price-result").textContent).toBe("Standard €40 → €39.60");
+    fireEvent.click(save());
+    expect(p.onSave).toHaveBeenCalledWith(expect.arrayContaining([{ id: "r2", segmentId: "seg-coach", mode: "PERCENT_OFF", value: 1 }]));
+  });
+
   it("an amount off above the cheapest inheriting variant is an error naming the membership and the variant; Save stays off", () => {
     renderModal();
     fireEvent.click(within(row("seg-coach")).getByRole("button", { name: "€ off" }));

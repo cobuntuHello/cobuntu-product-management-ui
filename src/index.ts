@@ -257,6 +257,7 @@ export {
   itemMemberPricesNotSavedMessage,
   itemMemberPricesNotListedCopy,
   applyMemberPrice,
+  percentOffValue,
   inheritedFreeMemberships,
   inheritedOverPriceErrors,
   inheritedAmountOffCheck,

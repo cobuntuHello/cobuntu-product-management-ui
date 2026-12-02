@@ -63,7 +63,7 @@ import { variantTakesMemberPricing } from "./memberPricesRow";
 import type { CommunitySegment } from "./PriceEditModal/member-pricing";
 import { ItemMemberPricesModal } from "./ItemMemberPricesModal";
 import { firstInheritedOverPriceError, inheritedAmountOffCheck, itemMemberPricingSummary, tierMemberPricingSource, type ItemMemberPrice } from "./itemMemberPricing";
-import { MemberPriceError } from "./MemberPriceList";
+import { MemberPriceError, MemberPriceWarning } from "./MemberPriceList";
 
 import { useProductT, getProductT } from "../i18n/productCopy";
 // draftMode makes ZERO API calls (mount fetch, member-pricing fetch, and
@@ -1144,7 +1144,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
         <MemberPriceError key={`over-${line}`} row testId="variant-row-over-price-error">{line}</MemberPriceError>
       )),
       ...check.free.map((name) => (
-        <MemberPriceError key={name} row testId="variant-row-free-warning">{tp("itemMemberPrices.wouldBeFreeRow", { name })}</MemberPriceError>
+        <MemberPriceWarning key={name} row testId="variant-row-free-warning">{tp("itemMemberPrices.wouldBeFreeRow", { name })}</MemberPriceWarning>
       )),
     ];
   };

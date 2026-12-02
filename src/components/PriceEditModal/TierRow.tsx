@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { GripVertical, ChevronRight } from "lucide-react";
-import { MemberPriceError } from "../MemberPriceList";
+import { MemberPriceError, MemberPriceWarning } from "../MemberPriceList";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { DraftTier } from "./types";
@@ -88,7 +88,7 @@ export function TierRow({
             <MemberPriceError key={w} row testId="tier-row-error">{w}</MemberPriceError>
           ))}
           {(warnings ?? []).map((w) => (
-            <MemberPriceError key={w} row testId="tier-row-warning">{w}</MemberPriceError>
+            <MemberPriceWarning key={w} row testId="tier-row-warning">{w}</MemberPriceWarning>
           ))}
         </div>
         {t.hasForm && (

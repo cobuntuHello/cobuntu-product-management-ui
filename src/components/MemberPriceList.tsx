@@ -10,6 +10,11 @@ import { shortMoney, type ItemPriceDraftRow } from "./itemMemberPricing";
 const BORDER = "#efe6dd";
 const ACCENT = "#cc8450";
 export const MEMBER_PRICE_ERROR = "#b42318";
+/**
+ * The boards' amber (the "keeps its own member prices" line's colour), for a
+ * note that blocks nothing. Same value as the events package's WARNING.
+ */
+export const MEMBER_PRICE_WARNING = "#b45309";
 
 export interface MemberPriceResult {
   /** "Standard €40" */
@@ -171,6 +176,26 @@ export function MemberPriceError({ children, testId, row }: { children: React.Re
       data-testid={testId}
       className={row ? "flex items-start gap-1 text-[12px] mt-0.5 whitespace-normal" : "flex items-start gap-1.5 text-[13px] m-0 mb-1.5"}
       style={{ color: MEMBER_PRICE_ERROR }}
+    >
+      <CircleAlert size={row ? 13 : 15} aria-hidden className="shrink-0 mt-px" />
+      <span className="min-w-0">{children}</span>
+    </span>
+  );
+}
+
+/**
+ * A note that blocks nothing: an amount off that makes a variant exactly free
+ * ("VIPs would get this variant free"). Amber, like the events package's
+ * MemberPriceWarning, so it never reads as the red error that does block
+ * (an amount off ABOVE the price). Same layout as MemberPriceError, never an
+ * alert.
+ */
+export function MemberPriceWarning({ children, testId, row }: { children: React.ReactNode; testId?: string; row?: boolean }) {
+  return (
+    <span
+      data-testid={testId}
+      className={row ? "flex items-start gap-1 text-[12px] mt-0.5 whitespace-normal" : "flex items-start gap-1.5 text-[13px] m-0 mb-1.5"}
+      style={{ color: MEMBER_PRICE_WARNING }}
     >
       <CircleAlert size={row ? 13 : 15} aria-hidden className="shrink-0 mt-px" />
       <span className="min-w-0">{children}</span>
