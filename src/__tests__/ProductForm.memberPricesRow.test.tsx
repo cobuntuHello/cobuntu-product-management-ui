@@ -127,7 +127,7 @@ describe("ProductForm: Member prices for the whole product", () => {
     expect(screen.getByRole("button", { name: /^Printed guide/ }).textContent).not.toContain("Own member prices");
   });
 
-  it("a variant the product's amount off makes free says so on its row, in the error colour", async () => {
+  it("a variant the product's amount off makes free says so on its row, in amber (a warning, not the red error)", async () => {
     stubSegments();
     renderForm(
       [tier({ name: "Printed guide", price: "25" }), tier({ name: "Sticker", price: "5" })],
@@ -137,6 +137,7 @@ describe("ProductForm: Member prices for the whole product", () => {
     await screen.findByTestId("member-prices-row");
     const warn = await screen.findByTestId("variant-row-free-warning");
     expect(warn.textContent).toBe("Pathseekers Coach would get this variant free");
+    expect(warn).toHaveStyle({ color: "#b45309" });
     expect(screen.getByRole("button", { name: /^Sticker/ }).contains(warn)).toBe(true);
     expect(screen.getByRole("button", { name: /^Printed guide/ }).textContent).not.toContain("would get this variant free");
   });
@@ -162,6 +163,7 @@ describe("ProductForm: Member prices for the whole product", () => {
     );
     const err = await screen.findByTestId("variant-row-over-price-error");
     expect(err.textContent).toBe("Pathseekers Coach gets €8 off, more than this variant costs");
+    expect(err).toHaveStyle({ color: "#b42318" });
     expect(screen.getByRole("button", { name: /^Sticker/ }).contains(err)).toBe(true);
     expect(screen.queryByTestId("variant-row-free-warning")).toBeNull();
     await waitFor(() => expect(lastEmit(onChange).memberPricingError).toBe(

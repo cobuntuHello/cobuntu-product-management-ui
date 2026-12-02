@@ -39,6 +39,21 @@ export interface MemberPricingUpsert {
   priority?: number;
 }
 
+/**
+ * The whole percent a typed "% off" stands for, or null while it is not a
+ * number. The backend stores a whole percent (1-100), so 12.5 is 13% off, 0.5
+ * is 1% and 0.4 is 0% (not a discount, refused before Save). Every place that
+ * shows a percent off (result lines, summaries), judges one (the windows'
+ * errors, Save) and saves one goes through here, so the screen, the check and
+ * the saved row never disagree: before, 0.4 passed the check, showed "0% off"
+ * and the save got a 400 from core. A comma is read as the decimal point.
+ * Same helper as the events package's percentOffValue.
+ */
+export function percentOffValue(typed: string | number | null | undefined): number | null {
+  const n = typeof typed === "number" ? typed : parseFloat(String(typed ?? "").trim().replace(",", "."));
+  return Number.isFinite(n) ? Math.round(n) : null;
+}
+
 export interface CommunitySegment {
   id: string;
   name: string;
@@ -140,11 +155,13 @@ export function findFirstValidationError(rows: MemberPricingRow[]): string | nul
   for (const r of rows) {
     if (!r.enabled) continue;
     if (r.mode === "FREE") continue;
-    const v = parseFloat(r.value);
+    const v = parseFloat(r.value.trim().replace(",", "."));
     if (isNaN(v) || v < 0) {
       return `${r.segmentName}: value must be a non-negative number.`;
     }
-    if (r.mode === "PERCENT_OFF" && (v < 1 || v > 100)) {
+    // Judged as saved: the whole percent percentOffValue keeps (0.5 is 1%).
+    const pct = r.mode === "PERCENT_OFF" ? percentOffValue(r.value) : null;
+    if (r.mode === "PERCENT_OFF" && (pct == null || pct < 1 || pct > 100)) {
       return `${r.segmentName}: percent off must be between 1 and 100.`;
     }
   }
@@ -183,9 +200,9 @@ export function buildUpsertBody(
 ): MemberPricingUpsert {
   let backendValue = 0;
   if (r.mode === "PERCENT_OFF") {
-    // Rounded the way the member-price list's result line rounds it
-    // (draftRowToItemPrice), so "12.5" saves the 13% the line showed.
-    backendValue = Math.round(parseFloat(r.value));
+    // The whole percent the screen shows (percentOffValue), so "12.5" saves
+    // the 13% the result line showed.
+    backendValue = percentOffValue(r.value) ?? 0;
   } else if (r.mode === "FLAT_OFF" || r.mode === "FIXED_PRICE") {
     backendValue = toSmallestUnit(parseFloat(r.value), currencyCode);
   }

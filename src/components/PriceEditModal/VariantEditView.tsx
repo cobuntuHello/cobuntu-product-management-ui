@@ -13,7 +13,7 @@ import {
 import { CapacityControl } from "./CapacityControl";
 import { BasicsStep } from "./steps/BasicsStep";
 import { OwnMemberPrices } from "./OwnMemberPrices";
-import { MemberPriceError } from "../MemberPriceList";
+import { MemberPriceError, MemberPriceWarning } from "../MemberPriceList";
 import { VatSection } from "./VatSection";
 import type { VatOptions } from "./types";
 import {
@@ -479,9 +479,9 @@ export function VariantEditView({
               <MemberPriceError key={line} testId="variant-over-price-error">{line}</MemberPriceError>
             ))}
             {memberPrices.source === "ITEM" && (memberPrices.freeWarnings ?? []).map((name) => (
-              <MemberPriceError key={name} testId="variant-free-warning">
+              <MemberPriceWarning key={name} testId="variant-free-warning">
                 {tp("itemMemberPrices.wouldBeFree", { name })}
-              </MemberPriceError>
+              </MemberPriceWarning>
             ))}
           </div>
         </div>
