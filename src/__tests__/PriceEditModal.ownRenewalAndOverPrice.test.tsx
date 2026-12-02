@@ -169,14 +169,15 @@ describe("the product's amount off against a variant that inherits it", () => {
     const fetchFn = mockFetch(routes({ source: "ITEM", item: [{ id: "r1", segmentId: "seg-1", mode: "FLAT_OFF", value: 1500 }] }));
     const p = props();
     renderWithConfig(<PriceEditModal {...p} />);
-    expect((await screen.findByTestId("tier-row-error")).textContent).toBe("VIPs gets €15 off, more than this variant costs");
+    const rowErr = await screen.findByTestId("tier-row-error");
+    expect(rowErr.textContent).toBe("VIPs gets €15 off, more than this variant costs");
+    expect(rowErr).toHaveStyle({ color: "#b42318" });
     expect(screen.queryByTestId("tier-row-warning")).toBeNull();
     await user.click(screen.getByRole("button", { name: /Pro/ }));
     const err = await screen.findByTestId("variant-over-price-error");
     expect(err.textContent).toBe(OVER);
     expect(err).toHaveAttribute("role", "alert");
     expect(err).toHaveStyle({ color: "#b42318" });
-    expect(screen.getByTestId("tier-row-error")).toHaveStyle({ color: "#b42318" });
     expect(screen.queryByTestId("variant-free-warning")).toBeNull();
     await user.click(screen.getByRole("button", { name: /^save$/i }));
     await waitFor(() => expect(p.showToast).toHaveBeenCalledWith(OVER));
