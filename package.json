@@ -1,6 +1,6 @@
 {
   "name": "@cobuntu/product-management-ui",
-  "version": "0.150.0",
+  "version": "0.150.1",
   "description": "Shared marketplace-product management UI components for the Cobuntu admin app (community-leader-facing) and community app (host-facing /marketplace/[sku]/manage). The single source of truth for product management — both apps consume this as a git dependency. Sibling to @cobuntu/event-management-ui.",
   "private": true,
   "main": "./src/index.ts",
@@ -23,7 +23,7 @@
     "react-dom": ">=19"
   },
   "dependencies": {
-    "@cobuntu/management-ui-shared": "github:cobuntuHello/cobuntu-management-ui-shared#09f8473f10af14fee346c8d9d6714d5a83a9c3d0",
+    "@cobuntu/management-ui-shared": "github:cobuntuHello/cobuntu-management-ui-shared#8141e2f515291c639073e28b041331cc9f5d3f91",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
