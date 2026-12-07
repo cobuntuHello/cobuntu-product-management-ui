@@ -116,9 +116,15 @@ export function DescriptionSection({ product, productId, onSaved }: Props) {
               * Read-only is expressed by making the editor inert, not by
               * re-rendering the stored markdown ourselves. `inert` blocks
               * interaction and takes it out of the tab order in one attribute.
+              *
+              * `inert` is a BOOLEAN prop in React 19 (this package's floor).
+              * It was passed as "" (the React 18 idiom), which React 19 reads
+              * as false and drops: live, a read-only viewer could type in the
+              * description and press Add image, and only the save's 403 said
+              * no (found 2026-12-07 as a community leader on /manage).
               */}
             <div
-                {...(canEdit ? {} : { inert: "" as any, "aria-readonly": true })}
+                {...(canEdit ? {} : { inert: true, "aria-readonly": true })}
                 style={canEdit ? undefined : { opacity: 0.75 }}
             >
                 <MarkdownEditor

@@ -554,7 +554,7 @@ export function ProductManagePage({
     <ManageAccessProvider canEdit={canEdit} capabilities={Array.isArray(product?.viewerCapabilities) ? product.viewerCapabilities : null}>
     <div>
       {header ?? (headerProps ? <ProductManageHeader {...headerProps} /> : null)}
-      {!canEdit && <ReadOnlyNotice product={product} />}
+      {!canEdit && <ReadOnlyNotice product={product} communityTag={communityTag} />}
       <ProductSectionsNav activeView={active} onViewChange={onViewChange} visibleViews={allowed} />
       {content}
 
@@ -579,8 +579,42 @@ export function ProductManagePage({
  * community decides whether it carries this and on what terms, and the seller
  * decides what it is.
  */
-export function ReadOnlyNotice({ product }: { product: any }) {
+export function ReadOnlyNotice({ product, communityTag }: { product: any; communityTag?: string }) {
   const tp = useProductT("marketplaceUi.productUi");
+
+  /*
+   * A product THIS community owns, seen by one of its leaders who is not on
+   * the product's team (2026-12-07: a Método Semillas admin on the funnel
+   * product its founder created). The carried-product text below is wrong
+   * there: there is no listing conversation, no terms or commission, and its
+   * "ask {name}" took the first word of the community's name as a person.
+   * Only when the owner IS the community this page is managed from: a
+   * community-owned product carried by ANOTHER community keeps the carried
+   * text for that community's leaders.
+   */
+  const creator = product?.creator ?? null;
+  const ownedHere = !!creator && (creator.isCommunity || creator.type === "COMMUNITY")
+    && !!communityTag && !!creator.communityTag
+    && String(creator.communityTag).toLowerCase() === communityTag.toLowerCase();
+  if (ownedHere) {
+    const name: string = creator.name || communityTag;
+    return (
+      <div role="note" className="mb-4 flex items-start gap-3 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3">
+        {creator.iconUrl ? (
+          <img src={creator.iconUrl} alt="" className="mt-0.5 h-8 w-8 flex-none rounded-lg object-cover ring-1 ring-zinc-200" />
+        ) : (
+          <span aria-hidden="true" className="mt-0.5 flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-white text-[13px] font-semibold text-zinc-500 ring-1 ring-inset ring-zinc-200">
+            {name.charAt(0).toUpperCase()}
+          </span>
+        )}
+        <div className="min-w-0 text-[13.5px] leading-relaxed text-zinc-600">
+          <p className="font-semibold text-zinc-900">{tp("productManagePage.communityOwnsThis", { name })}</p>
+          <p className="mt-0.5">{tp("productManagePage.communityOwnedReadOnlyBody", { name })}</p>
+        </div>
+      </div>
+    );
+  }
+
   const seller = product?.owner ?? product?.creator ?? null;
   const sellerName: string | null = seller?.name || null;
   const firstName = sellerName ? sellerName.split(/\s+/)[0] : null;
