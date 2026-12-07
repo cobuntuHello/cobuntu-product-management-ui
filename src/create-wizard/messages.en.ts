@@ -1049,6 +1049,8 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
       "productManagePage": {
         "readOnlyBody": "Your community carries it, so you manage the listing: its terms, its commission and whether it stays on your shelf. To change the product itself, ask {name} in the listing conversation.",
         "sellsThis": "{name} sells this",
+        "communityOwnsThis": "{name} owns this product",
+        "communityOwnedReadOnlyBody": "You can see everything here as a leader of {name}. Only the people on its team can change it.",
         "theSeller": "the seller",
         "thisProductBelongsToIts": "This product belongs to its seller"
       },

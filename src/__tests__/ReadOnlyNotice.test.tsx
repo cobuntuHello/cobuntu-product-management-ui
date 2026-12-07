@@ -48,3 +48,33 @@ describe("the read-only notice", () => {
         expect(container.querySelector("svg")).toBeTruthy();
     });
 });
+
+describe("a product the community itself owns (2026-12-07)", () => {
+    const owned = {
+        owner: { name: "Mariaeladia De Moya" },
+        creator: { type: "COMMUNITY", isCommunity: true, name: "Método Semillas", communityTag: "metodosemillas", iconUrl: "https://img/ms.png" },
+    };
+
+    it("says the community owns it, shows its logo, and drops the carried-product text", () => {
+        const { container } = render(<ReadOnlyNotice product={owned} communityTag="MetodoSemillas" />);
+        expect(screen.getByText("Método Semillas owns this product")).toBeTruthy();
+        const note = screen.getByRole("note").textContent ?? "";
+        expect(note).toContain("You can see everything here as a leader of Método Semillas. Only the people on its team can change it.");
+        expect(note).not.toContain("listing conversation");
+        expect(note).not.toContain("sells this");
+        expect(container.querySelector("img")?.getAttribute("src")).toBe("https://img/ms.png");
+        expect(note).not.toContain("—");
+    });
+
+    it("keeps the carried text for ANOTHER community's leader", () => {
+        render(<ReadOnlyNotice product={owned} communityTag="othercommunity" />);
+        expect(screen.queryByText("Método Semillas owns this product")).toBeNull();
+        expect(screen.getByRole("note").textContent).toContain("listing conversation");
+    });
+
+    it("falls back to an initial when the community has no logo", () => {
+        const { container } = render(<ReadOnlyNotice product={{ creator: { ...owned.creator, iconUrl: null } }} communityTag="metodosemillas" />);
+        expect(container.querySelector("img")).toBeNull();
+        expect(screen.getByRole("note").textContent).toContain("M");
+    });
+});
