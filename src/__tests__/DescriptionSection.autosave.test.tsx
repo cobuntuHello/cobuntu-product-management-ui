@@ -186,6 +186,18 @@ describe("images", () => {
 });
 
 describe("read-only", () => {
+  it("makes the editor really inert (React 19 keeps a boolean inert, drops \"\")", () => {
+    // Live, inert was passed as "" and React 19 dropped it: a read-only
+    // viewer could type and press Add image (2026-12-07).
+    setup({ canEdit: false });
+    const wrapper = textarea().closest("[aria-readonly]");
+    expect(wrapper).not.toBeNull();
+    expect(wrapper!.hasAttribute("inert")).toBe(true);
+  });
+  it("leaves an editor's field interactive", () => {
+    setup({ canEdit: true });
+    expect(textarea().closest("[inert]")).toBeNull();
+  });
   it("saves nothing and shows no status", () => {
     const { fetchMock, unmount } = setup({ canEdit: false });
     expect(screen.queryByRole("status")).toBeNull();
