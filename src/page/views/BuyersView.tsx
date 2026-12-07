@@ -11,7 +11,7 @@ import {
     ManageSectionHeader, EmptyState, PeopleIcon, InviteIcon,
     type Recipient, type PersonPickerTierStep, type ExportFormat,
 } from "@cobuntu/management-ui-shared";
-import { buyersExportTable } from "./buyersExport";
+import { buyersExportTable, formAnswerRows } from "./buyersExport";
 import { ModalShell } from "../helpers";
 import {
     TOKENS, ROW_HOVER, OUTLINE_BUTTON, OUTLINE_BUTTON_SMALL, PRIMARY_BUTTON_SMALL, PillButton,
@@ -1245,6 +1245,12 @@ function CustomerDownloadDetailPanel({
         day: "numeric", month: "short", year: "numeric",
     });
     const nothing = !!detail && detail.downloads.length === 0 && detail.linkOpens.length === 0 && !detail.licenseTerms;
+    // Their answers come with the list itself, so they show at once, while the
+    // download detail below is still loading.
+    const answers = formAnswerRows(customer.formAnswers);
+    // A signup-style item (a form, nothing to download) would otherwise end on
+    // "No downloadable content": noise under the thing the seller came to read.
+    const hideDownloads = nothing && answers.length > 0;
 
     return (
         <div className="space-y-6">
@@ -1261,6 +1267,25 @@ function CustomerDownloadDetailPanel({
                 </p>
             </div>
 
+            {answers.length > 0 && (
+                <div>
+                    <div className="mb-3 flex items-baseline gap-1.5">
+                        <h4 className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">{tp("buyersView.answers")}</h4>
+                        <span className="text-[11px] font-medium tabular-nums text-zinc-300">· {answers.length}</span>
+                    </div>
+                    <dl className="flex flex-col divide-y divide-zinc-100 rounded-lg border border-zinc-100">
+                        {answers.map((a) => (
+                            <div key={a.id} className="px-3 py-2.5">
+                                <dt className="text-[12px] leading-snug text-zinc-500">{a.label}</dt>
+                                {/* pre-wrap: a paragraph answer keeps the lines they wrote it in. */}
+                                <dd className="mt-1 whitespace-pre-wrap break-words text-[13.5px] leading-relaxed text-zinc-900">{a.value}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                </div>
+            )}
+
+            {!hideDownloads && (
             <div>
                 <div className="mb-3 flex items-baseline gap-1.5">
                     <h4 className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">{tp("buyersView.downloads")}</h4>
@@ -1315,6 +1340,7 @@ function CustomerDownloadDetailPanel({
                     </div>
                 )}
             </div>
+            )}
 
             {detail?.licenseTerms && (
                 <p className="rounded-lg bg-zinc-50 px-3 py-2 text-[11.5px] leading-relaxed text-zinc-500">

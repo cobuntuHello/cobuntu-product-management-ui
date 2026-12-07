@@ -307,6 +307,86 @@ describe("customers", () => {
             expect((await screen.findAllByText(/12 Aug 2026/))[0]).toBeInTheDocument();
         });
     });
+
+    /*
+     * A signup-style product (a form, nothing to download): the seller opens a
+     * buyer to read what they answered. The answers came only in the Export
+     * before, so the drawer showed an amount and "No downloadable content".
+     */
+    describe("their form answers in the drawer", () => {
+        const FIELDS = [
+            { id: "nombre", type: "SHORT_TEXT", label: "¿Cómo te llamas?", required: true },
+            { id: "talento", type: "LONG_TEXT", label: "¿Qué talento te gustaría compartir?", required: true },
+            { id: "a_quien", type: "LONG_TEXT", label: "¿A quién te gustaría ayudar?", required: false },
+            { id: "ya_hiciste", type: "SINGLE_CHOICE", label: "¿Ya has hecho algo?", required: true,
+              options: [{ id: "si_gratis", label: "Sí, gratis" }, { id: "todavia_no", label: "Todavía no" }] },
+        ];
+        const SIGNUP = [{
+            id: "s1", grossAmount: 0, currency: "EUR", createdAt: "2026-12-07T10:00:00Z", guestEmail: "lucia@example.com", user: null,
+            tier: { id: "t1", name: "Cupo gratis" },
+            formAnswers: { fields: FIELDS, answer: { nombre: "Lucía", talento: "Doy clases de cerámica\ny talleres", ya_hiciste: "si_gratis" } },
+        }];
+        const NO_DOWNLOADS = { method: "GET", url: /\/customers\/s1$/, body: { licenseTerms: null, downloads: [], linkOpens: [] } };
+
+        it("shows each question with what they answered, option ids as their labels", async () => {
+            const user = userEvent.setup();
+            renderWithCustomers(SIGNUP, PRODUCT, [NO_DOWNLOADS]);
+
+            await user.click((await screen.findAllByText("lucia@example.com"))[0]);
+
+            expect((await screen.findAllByText("Answers"))[0]).toBeInTheDocument();
+            expect(screen.getAllByText("¿Cómo te llamas?")[0]).toBeInTheDocument();
+            expect(screen.getAllByText("Lucía")[0]).toBeInTheDocument();
+            expect(screen.getAllByText("Sí, gratis")[0]).toBeInTheDocument();
+            expect(screen.queryByText("si_gratis")).not.toBeInTheDocument();
+        });
+
+        it("keeps the line breaks of a paragraph answer", async () => {
+            const user = userEvent.setup();
+            renderWithCustomers(SIGNUP, PRODUCT, [NO_DOWNLOADS]);
+
+            await user.click((await screen.findAllByText("lucia@example.com"))[0]);
+
+            const dd = (await screen.findAllByText(/Doy clases de cerámica/))[0];
+            expect(dd.textContent).toBe("Doy clases de cerámica\ny talleres");
+            expect(dd.className).toContain("whitespace-pre-wrap");
+        });
+
+        it("leaves out an optional question they skipped", async () => {
+            const user = userEvent.setup();
+            renderWithCustomers(SIGNUP, PRODUCT, [NO_DOWNLOADS]);
+
+            await user.click((await screen.findAllByText("lucia@example.com"))[0]);
+            await screen.findAllByText("Answers");
+
+            expect(screen.queryByText("¿A quién te gustaría ayudar?")).not.toBeInTheDocument();
+        });
+
+        it("drops the empty downloads block when there are answers to read", async () => {
+            const user = userEvent.setup();
+            renderWithCustomers(SIGNUP, PRODUCT, [NO_DOWNLOADS]);
+
+            await user.click((await screen.findAllByText("lucia@example.com"))[0]);
+            await screen.findAllByText("Answers");
+
+            expect(screen.queryByText("No downloadable content on this sale.")).not.toBeInTheDocument();
+        });
+
+        it("shows no answers section for a buyer without a form", async () => {
+            const user = userEvent.setup();
+            renderWithCustomers(
+                [{ id: "s1", grossAmount: 0, currency: "EUR", createdAt: "2026-01-01T00:00:00Z", guestEmail: null,
+                   user: { id: "u-ana", name: "Ana Neto", usertag: "ana-neto", profileImage: null } }],
+                PRODUCT,
+                [NO_DOWNLOADS],
+            );
+
+            await user.click((await screen.findAllByText("Ana Neto"))[0]);
+            await screen.findAllByText("No downloadable content on this sale.");
+
+            expect(screen.queryByText("Answers")).not.toBeInTheDocument();
+        });
+    });
 });
 
 describe("giving access", () => {
