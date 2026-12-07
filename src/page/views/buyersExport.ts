@@ -46,6 +46,31 @@ export function answerText(field: FormField | undefined, value: unknown): string
     return field?.options?.length ? label(value) : String(value);
 }
 
+/**
+ * One buyer's form answers as display rows, in the form's question order.
+ *
+ * The buyer drawer shows these on screen. Before, a seller could only read
+ * what someone answered by exporting the whole list (a funnel product whose
+ * whole point is the signup form had its replies one spreadsheet away).
+ * Built from the same `answerText` the export uses, so the drawer and the
+ * file never disagree. Unanswered optional questions are left out rather than
+ * shown empty.
+ */
+export function formAnswerRows(
+    formAnswers: { fields?: FormField[] | null; answer?: Record<string, unknown> | null } | null | undefined,
+): Array<{ id: string; label: string; value: string }> {
+    const fields = formAnswers?.fields ?? [];
+    const answer = formAnswers?.answer ?? {};
+    const rows: Array<{ id: string; label: string; value: string }> = [];
+    for (const f of fields) {
+        if (!f?.id) continue;
+        const value = answerText(f, answer[f.id]).trim();
+        if (!value) continue;
+        rows.push({ id: f.id, label: f.label || f.id, value });
+    }
+    return rows;
+}
+
 function dateOf(iso: unknown): Date | null {
     if (!iso) return null;
     const d = new Date(String(iso));

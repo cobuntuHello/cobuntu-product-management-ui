@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { toCsv } from "@cobuntu/management-ui-shared";
-import { answerText, buyersExportTable } from "../page/views/buyersExport";
+import { answerText, buyersExportTable, formAnswerRows } from "../page/views/buyersExport";
 
 const fields = [
     { id: "f1", type: "SHORT_TEXT", label: "Company" },
@@ -83,5 +83,28 @@ describe("Buyers export", () => {
         it("leaves the split out when the backend sent none", () => {
             expect(col("Seller gets")).toBe(-1);
         });
+    });
+});
+
+describe("formAnswerRows (the buyer drawer's answers)", () => {
+    it("lists answered questions in the form's order, option ids as labels", () => {
+        expect(formAnswerRows({ fields, answer: { f2: "o1", f1: "INESC TEC" } })).toEqual([
+            { id: "f1", label: "Company", value: "INESC TEC" },
+            { id: "f2", label: "Diet", value: "Vegan" },
+        ]);
+    });
+
+    it("leaves out unanswered and blank questions", () => {
+        expect(formAnswerRows({ fields, answer: { f1: "   " } })).toEqual([]);
+    });
+
+    it("reads a missing form as no rows", () => {
+        expect(formAnswerRows(null)).toEqual([]);
+        expect(formAnswerRows(undefined)).toEqual([]);
+        expect(formAnswerRows({ fields: null, answer: null })).toEqual([]);
+    });
+
+    it("falls back to the field id when a question has no label", () => {
+        expect(formAnswerRows({ fields: [{ id: "x" }], answer: { x: "yes" } })).toEqual([{ id: "x", label: "x", value: "yes" }]);
     });
 });

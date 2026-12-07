@@ -158,6 +158,7 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
         "addedAndGifted": "Added and gifted",
         "addingCountdown": "Adding {count, plural, one {# person} other {# people}} in {sec}s",
         "alreadySentToday": "Already sent today",
+        "answers": "Answers",
         "approvedNotJoinedYet": "Approved, not joined yet",
         "askedToBuyItThey": "Asked to buy it. They still pay.",
         "bought": "Bought",
