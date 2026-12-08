@@ -2,15 +2,12 @@
 
 import * as React from "react";
 import { ProductCard } from "../sections/ProductCard";
-import { OverviewActionCards } from "../sections/OverviewActionCards";
 import { AfterCheckoutCard } from "../sections/AfterCheckoutCard";
 import { useProductManagementConfig, useJsonHeaders } from "../../config";
 import { PriceEditModal } from "../../components/PriceEditModal";
 import { NameEditModal } from "../../components/NameEditModal";
-import { ShareModal, type RenderProductShareQr } from "../../components/ShareModal";
-import { DeleteModal } from "../../components/DeleteModal";
+import type { RenderProductShareQr } from "../../components/ShareModal";
 import { ProductDistributionModal } from "../../components/ProductDistributionModal";
-import { ProductSettingsDrawer } from "../ProductSettingsDrawer";
 import { ProductCtaEditModal } from "../../components/ProductDescriptionEditModal";
 import { DescriptionSection } from "../sections/DescriptionSection";
 import { ProductMediaModal } from "../../components/ProductMediaModal";
@@ -132,16 +129,20 @@ export interface DetailsViewProps {
   renderShareQr?: RenderProductShareQr;
 }
 
+/*
+ * renderShareQr, onDelete and the Settings props (canConfigureAfterCheckout,
+ * requiresApproval, onSaveApproval) stay on the interface for hosts that still
+ * pass them, but this view no longer reads them: Share, Delete and Settings
+ * moved under the header (ManageQuickActions), which the page feeds directly.
+ */
 export function DetailsView({
   publicUrlBase,
-  renderShareQr,
   product,
   communityTag,
   productId,
   isPublished,
   listingId,
   onUpdate,
-  onDelete,
   showToast,
   categories,
   modal: modalProp,
@@ -150,9 +151,6 @@ export function DetailsView({
   setShowEditDrawer: setDrawerProp,
   showMemberPricing,
   isOwnerView,
-  canConfigureAfterCheckout,
-  requiresApproval,
-  onSaveApproval,
   extras,
 }: DetailsViewProps) {
   const tp = useProductT("marketplaceUi.productUi");
@@ -164,7 +162,6 @@ export function DetailsView({
   // in a test) without a wrapper.
   const [ownModal, setOwnModal] = React.useState<ProductModal>(null);
   const [ownDrawer, setOwnDrawer] = React.useState(false);
-  const [settingsOpen, setSettingsOpenState] = React.useState(false);
   const modal = modalProp !== undefined ? modalProp : ownModal;
   const showEditDrawer = drawerProp !== undefined ? drawerProp : ownDrawer;
 
@@ -196,10 +193,6 @@ export function DetailsView({
   const setShowEditDrawer = (v: boolean) => {
     if (!canEdit && v !== false) return;
     rawSetShowEditDrawer(v);
-  };
-  const setSettingsOpen = (v: boolean) => {
-    if (!canEdit && v !== false) return;
-    setSettingsOpenState(v);
   };
 
   /**
@@ -252,15 +245,8 @@ export function DetailsView({
 
   return (
     <div className="space-y-6">
-      <OverviewActionCards
-        isSellable={isPublished}
-        onShare={() => setModal("share")}
-        onSettings={() => setSettingsOpen(true)}
-        onDelete={() => setModal("delete")}
-        readOnly={!canEdit}
-        canDelete={canDelete}
-      />
-
+      {/* Share, Settings and Delete are under the header now, on every tab
+          (ManageQuickActions), as on the event page. */}
       <ProductCard
         publicUrlBase={publicUrlBase}
         product={product}
@@ -339,18 +325,6 @@ export function DetailsView({
           on this view reaches it any more, so keeping the branch would be a
           second, unreachable copy of a surface that already has a home. */}
 
-      {modal === "share" && (
-        <ShareModal
-          productId={productId}
-          communityTag={communityTag}
-          productName={product.name}
-          product={product}
-          publicUrlBase={publicUrlBase}
-          renderQr={renderShareQr}
-          onClose={() => setModal(null)}
-        />
-      )}
-
       {modal === "distribution" && (
         <ProductDistributionModal
           product={product}
@@ -359,14 +333,6 @@ export function DetailsView({
           onClose={() => setModal(null)}
           onSaved={() => { setModal(null); void onUpdate(); }}
           showToast={showToast}
-        />
-      )}
-
-      {modal === "delete" && (
-        <DeleteModal
-          productName={product.name}
-          onDelete={async () => { await onDelete(); }}
-          onClose={() => setModal(null)}
         />
       )}
 
@@ -388,30 +354,6 @@ export function DetailsView({
           showToast={showToast}
         />
       )}
-
-
-      {/*
-        REQUIRE APPROVAL MOVED INTO THE SETTINGS DRAWER.
-
-        It was a full-width card sitting under the product card, which put a
-        configuration switch in the middle of the page's content. It is a
-        setting, and every other setting lives behind the Settings action —
-        which is exactly how the event page is arranged. Same rule, same place.
-      */}
-
-      <ProductSettingsDrawer
-        product={product}
-        communityTag={communityTag}
-        productId={productId}
-        isOpen={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        onSaved={() => void onUpdate()}
-        showToast={showToast}
-        hideAfterCheckout={!canConfigureAfterCheckout}
-        requiresApproval={requiresApproval}
-        onSaveApproval={onSaveApproval}
-      />
-
     </div>
   );
 }

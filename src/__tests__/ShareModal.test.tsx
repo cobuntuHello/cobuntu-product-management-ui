@@ -1,10 +1,31 @@
+import * as React from "react";
 import { describe, it, expect, vi, beforeEach, type Mock } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ShareModal, productShareImage, type RenderProductShareQr } from "../components/ShareModal";
-import { DetailsView } from "../page/views/DetailsView";
+import { ManageQuickActions } from "../page/sections/ManageQuickActions";
+
+/** Share opens from the quick actions under the header (every tab). */
+function ShareHarness({ renderQr }: { renderQr: RenderProductShareQr }) {
+  const [modal, setModal] = React.useState<any>(null);
+  return (
+    <ManageQuickActions
+      product={{ id: "p1", name: "Course one", media: [] }}
+      communityTag="orbis"
+      productId="p1"
+      isPublished
+      onUpdate={() => {}}
+      onDelete={() => {}}
+      showToast={() => {}}
+      publicUrlBase="/learning/"
+      renderShareQr={renderQr}
+      modal={modal}
+      setModal={setModal}
+    />
+  );
+}
 import { renderWithConfig, mockFetch } from "./test-utils";
 
 const URL_SHARED = "https://orbis.cobuntu.com/marketplace/p-1";
@@ -140,27 +161,16 @@ describe("the manage page threads renderShareQr to the Share modal", () => {
   it("Share Product opens the modal with the host app's QR block, for the page's public link", async () => {
     const renderQr = qrSlot();
     renderWithConfig(
-      <DetailsView
-        product={product}
-        communityTag="orbis"
-        productId="p1"
-        isPublished
-        listingId={null}
-        onUpdate={vi.fn()}
-        onDelete={vi.fn()}
-        showToast={vi.fn()}
-        publicUrlBase="/learning/"
-        renderShareQr={renderQr}
-      />,
+      <ShareHarness renderQr={renderQr} />,
     );
     expect(screen.queryByTestId("qr-block")).toBeNull();
     await userEvent.click(screen.getByText("Share Product"));
     expect(await screen.findByTestId("qr-block")).toHaveTextContent("Course one | https://orbis.cobuntu.com/learning/p1");
   });
 
-  it("ProductManagePage passes its renderShareQr prop to the Details view", () => {
+  it("ProductManagePage passes its renderShareQr prop to the quick actions, where Share opens", () => {
     const page = readFileSync(resolve(__dirname, "../page/ProductManagePage.tsx"), "utf8");
-    const details = page.slice(page.indexOf("<DetailsView"), page.indexOf("/>", page.indexOf("<DetailsView")));
-    expect(details).toContain("renderShareQr={renderShareQr}");
+    const actions = page.slice(page.indexOf("<ManageQuickActions"), page.indexOf("/>", page.indexOf("<ManageQuickActions")));
+    expect(actions).toContain("renderShareQr={renderShareQr}");
   });
 });

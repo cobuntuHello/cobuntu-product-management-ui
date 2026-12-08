@@ -11,6 +11,8 @@ import { ProductSectionsNav } from "../page/ProductSectionsNav";
 import { readOnlyAccessCopy } from "../page/ProductManagePage";
 import { getProductT } from "../i18n/productCopy";
 import { ProductManageHeader } from "../page/ProductManageHeader";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 function cards(over: Partial<ComponentProps<typeof OverviewActionCards>> = {}) {
   const props = { isSellable: true, onShare: vi.fn(), onSettings: vi.fn(), onDelete: vi.fn(), ...over };
@@ -108,5 +110,25 @@ describe("the header's app slots", () => {
     render(<ProductManageHeader {...base} onPreview={() => {}} actions={<button className="pmui-hd-btn">Manage listing</button>} />);
     const names = screen.getAllByRole("button").map((b) => b.textContent);
     expect(names.indexOf("Manage listing")).toBeLessThan(names.indexOf("Preview"));
+  });
+});
+
+describe("the quick actions sit under the header on every tab, as on the event page", () => {
+  const page = readFileSync(resolve(__dirname, "../page/ProductManagePage.tsx"), "utf8");
+  const details = readFileSync(resolve(__dirname, "../page/views/DetailsView.tsx"), "utf8");
+  const body = page.slice(page.indexOf("<ManageAccessProvider canEdit"));
+
+  it("renders them between the header and the tabs, outside the per-tab switch", () => {
+    const actions = body.indexOf("<ManageQuickActions");
+    expect(actions).toBeGreaterThan(body.indexOf("<ProductManageHeader"));
+    expect(actions).toBeLessThan(body.indexOf("<ProductSectionsNav"));
+    expect(page.indexOf("<ManageQuickActions")).toBeGreaterThan(page.indexOf("switch (active)"));
+    expect(body).toContain("<ManageQuickActions");
+  });
+
+  it("the Details tab no longer draws a second set", () => {
+    expect(details).not.toContain("<OverviewActionCards");
+    expect(details).not.toContain('modal === "share"');
+    expect(details).not.toContain("<ProductSettingsDrawer");
   });
 });

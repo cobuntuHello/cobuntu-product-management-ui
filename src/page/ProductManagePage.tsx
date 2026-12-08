@@ -3,6 +3,7 @@
 import * as React from "react";
 import { ProductSectionsNav, type ProductViewKey } from "./ProductSectionsNav";
 import { DetailsView, type ProductModal } from "./views/DetailsView";
+import { ManageQuickActions } from "./sections/ManageQuickActions";
 import { PricingView } from "./views/PricingView";
 import { CollaboratorsView } from "./views/CollaboratorsView";
 import { BuyersView } from "./views/BuyersView";
@@ -377,6 +378,15 @@ export function ProductManagePage({
   // loudly, rather than three views deep on a fetch.
   getProductManagementConfig();
 
+  /*
+   * One modal state for the page: the host's when it lifts it, ours when not.
+   * The quick actions under the header (Share, Delete) and the Details tab's
+   * editors read the same one, so a lifted "share" opens the single dialog.
+   */
+  const [ownModal, setOwnModal] = React.useState<ProductModal>(null);
+  const pageModal = modal !== undefined ? modal : ownModal;
+  const setPageModal = setModal ?? setOwnModal;
+
   const allowed = React.useMemo(
     () => visibleProductViews({ product, viewerUserId, forceModerator, hasLedger: !!ledgerSlot, hasSyllabus: !!syllabusSlot, hasReferrals: !!referralsSlot, hasReviews: !!reviewsSlot }),
     [product, viewerUserId, forceModerator, ledgerSlot, syllabusSlot, referralsSlot, reviewsSlot],
@@ -461,8 +471,8 @@ export function ProductManagePage({
           onUpdate={onUpdate}
           onDelete={onDelete}
           showToast={showToast}
-          modal={modal}
-          setModal={setModal}
+          modal={pageModal}
+          setModal={setPageModal}
           showEditDrawer={showEditDrawer}
           setShowEditDrawer={setShowEditDrawer}
           showMemberPricing={showMemberPricing}
@@ -567,6 +577,23 @@ export function ProductManagePage({
         />
       ) : null)}
       {!canEdit && !(headerProps && !header) && <ReadOnlyNotice product={product} communityTag={communityTag} />}
+      {/* As on the event page: the action tiles under the header, on every tab. */}
+      <ManageQuickActions
+        product={product}
+        productId={productId}
+        communityTag={communityTag}
+        publicUrlBase={publicUrlBase}
+        renderShareQr={renderShareQr}
+        isPublished={isPublished}
+        onUpdate={onUpdate}
+        onDelete={onDelete}
+        showToast={showToast}
+        modal={pageModal}
+        setModal={setPageModal}
+        canConfigureAfterCheckout={canConfigureAfterCheckout}
+        requiresApproval={requiresApproval}
+        onSaveApproval={onSaveApproval}
+      />
       <ProductSectionsNav activeView={active} onViewChange={onViewChange} visibleViews={allowed} />
       {content}
 
