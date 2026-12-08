@@ -16,7 +16,7 @@ import { UserAvatarFallback } from "../ui/user-avatar-fallback";
 import type { MemberPricingScope } from "../components/MemberPricingSection";
 import type { RenderProductShareQr } from "../components/ShareModal";
 
-import { useProductT } from "../i18n/productCopy";
+import { useProductT, type ProductT } from "../i18n/productCopy";
 /**
  * THE product manage page. One implementation, both apps.
  *
@@ -372,6 +372,7 @@ export function ProductManagePage({
   // showing someone else's product.
   canEdit = true,
 }: ProductManagePageProps) {
+  const tp = useProductT("marketplaceUi.productUi");
   // Touch the config early so a host app that forgot the provider fails here,
   // loudly, rather than three views deep on a fetch.
   getProductManagementConfig();
@@ -553,8 +554,19 @@ export function ProductManagePage({
      */
     <ManageAccessProvider canEdit={canEdit} capabilities={Array.isArray(product?.viewerCapabilities) ? product.viewerCapabilities : null}>
     <div>
-      {header ?? (headerProps ? <ProductManageHeader {...headerProps} /> : null)}
-      {!canEdit && <ReadOnlyNotice product={product} communityTag={communityTag} />}
+      {/*
+        * As on the event manage page: the read-only explanation is the header's
+        * "Your access" card, not a note under it. A host's own header (`header`)
+        * has no card, so the note stays for it.
+        */}
+      {header ?? (headerProps ? (
+        <ProductManageHeader
+          {...headerProps}
+          kind={headerProps.kind ?? (syllabusSlot ? "course" : "product")}
+          access={headerProps.access !== undefined ? headerProps.access : (!canEdit ? readOnlyAccessCopy(product, communityTag, tp) : undefined)}
+        />
+      ) : null)}
+      {!canEdit && !(headerProps && !header) && <ReadOnlyNotice product={product} communityTag={communityTag} />}
       <ProductSectionsNav activeView={active} onViewChange={onViewChange} visibleViews={allowed} />
       {content}
 
@@ -579,6 +591,29 @@ export function ProductManagePage({
  * community decides whether it carries this and on what terms, and the seller
  * decides what it is.
  */
+/**
+ * ReadOnlyNotice's words as the header's "Your access" card: who owns it, and
+ * where changes happen. Same keys, same cases (community-owned here, or a
+ * carried product's seller).
+ */
+export function readOnlyAccessCopy(product: any, communityTag: string | undefined, tp: ProductT): { title: string; body: string } {
+  const creator = product?.creator ?? null;
+  const ownedHere = !!creator && (creator.isCommunity || creator.type === "COMMUNITY")
+    && !!communityTag && !!creator.communityTag
+    && String(creator.communityTag).toLowerCase() === communityTag.toLowerCase();
+  if (ownedHere) {
+    const name: string = creator.name || communityTag;
+    return { title: tp("productManagePage.communityOwnsThis", { name }), body: tp("productManagePage.communityOwnedReadOnlyBody", { name }) };
+  }
+  const seller = product?.owner ?? product?.creator ?? null;
+  const sellerName: string | null = seller?.name || null;
+  const firstName = sellerName ? sellerName.split(/\s+/)[0] : null;
+  return {
+    title: sellerName ? tp("productManagePage.sellsThis", { name: sellerName }) : tp("productManagePage.thisProductBelongsToIts"),
+    body: tp("productManagePage.readOnlyBody", { name: firstName ?? tp("productManagePage.theSeller") }),
+  };
+}
+
 export function ReadOnlyNotice({ product, communityTag }: { product: any; communityTag?: string }) {
   const tp = useProductT("marketplaceUi.productUi");
 

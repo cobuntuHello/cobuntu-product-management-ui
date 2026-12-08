@@ -3,6 +3,7 @@
 import * as React from "react";
 import { ManageOwnerLine } from "./ManageOwnerLine";
 import type { ManageOwner } from "./manageOwner";
+import { useProductT } from "../i18n/productCopy";
 
 /**
  * The product manage page's header — breadcrumbs, identity, Back and Preview.
@@ -23,8 +24,16 @@ import type { ManageOwner } from "./manageOwner";
  * from one and a relative one from the other — a hardcoded
  * <tag>.cobuntu.com is what broke preview on custom domains.
  *
- * Under the title: the owner and the viewer's relationship to the item (see
- * manageOwner.ts), not its status, kind and price.
+ * THE EVENT PAGE'S DESIGN (Dec 2026). The event manage page was redesigned
+ * (event-management-ui 0.161, EventManageHeader): a tilted badge in the
+ * community's colour, a larger title, the owner with what kind of owner it is
+ * ("Community-owned"), and a "Your access" card on the right saying why this
+ * viewer sees the page. This follows it, class for class, so products, courses
+ * and events read as one product again.
+ *
+ * Under the title: the owner and what kind of owner it is (see manageOwner.ts).
+ * The viewer's relationship ("You manage this as a collaborator") and the
+ * read-only explanation sit in the "Your access" card.
  */
 
 export interface ProductManageHeaderProps {
@@ -51,8 +60,18 @@ export interface ProductManageHeaderProps {
   subtitle?: string;
   onBack: () => void;
   backLabel: string;
-  onPreview: () => void;
+  /**
+   * Opens the public page. Absent: no Preview button (the admin app leaves it
+   * out while a product has no storefront page to open).
+   */
+  onPreview?: () => void;
   previewLabel: string;
+  /**
+   * The app's own extra buttons, drawn before Preview on the breadcrumb row
+   * (or beside Back and Preview without breadcrumbs). Give them the
+   * `pmui-hd-btn h-11 px-4 text-[14px]` classes to match.
+   */
+  actions?: React.ReactNode;
   /**
    * The listing's status AS A CONTROL, under the title (2026-11-10): "On sale
    * in PBN", tappable to take it off the shelf, put it back, open the listing
@@ -66,14 +85,56 @@ export interface ProductManageHeaderProps {
    * Kept so a caller on an older pattern still renders.
    */
   statusControl?: React.ReactNode;
+  /**
+   * The "Your access" card on the right, as on the event manage page. Absent:
+   * the card shows `relationship` when there is one. ProductManagePage passes
+   * the read-only explanation here (it used to be a note under the header).
+   */
+  access?: { title?: string | null; body: string } | null;
+  /** The badge's mark: a tag for a product, a book for a course. ProductManagePage sets it. */
+  kind?: "product" | "course";
 }
 
 const TagIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <path d="M20.59 13.41 12 22l-9-9V3h10l7.59 7.59a2 2 0 0 1 0 2.82Z" />
     <circle cx="7.5" cy="7.5" r="1.5" />
   </svg>
 );
+const BookIcon = () => (
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+  </svg>
+);
+const ExternalIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+    <polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" />
+  </svg>
+);
+const ShieldIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+  </svg>
+);
+
+/*
+ * The event header's own sheet (EventManageHeader HEADER_CSS), prefixed for
+ * this package. It is an unlayered <style>, so it beats Tailwind v4's layered
+ * utilities whatever their weight: never switch a .pmui-hd-btn on or off with
+ * width classes (md:hidden, hidden md:inline-flex). That is how the event page
+ * ended up with two Preview buttons side by side.
+ */
+const HEADER_CSS = `
+.pmui-hd-badge{width:48px;height:48px;border-radius:15px;background:var(--brand-color,#cc8450);color:var(--brand-contrast,#fff);box-shadow:0 4px 0 color-mix(in srgb,var(--brand-color,#cc8450) 70%,#000);transform:rotate(-6deg);display:flex;align-items:center;justify-content:center;flex:none}
+@media (min-width:768px){.pmui-hd-badge{width:60px;height:60px;border-radius:19px;box-shadow:0 5px 0 color-mix(in srgb,var(--brand-color,#cc8450) 70%,#000)}}
+.pmui-hd-card{background:#fff;border:2px solid #efe6dd;border-bottom-width:4px;border-radius:18px}
+.pmui-hd-wash{background:color-mix(in srgb,var(--brand-color,#cc8450) 10%,#fff);color:color-mix(in srgb,var(--brand-color,#cc8450) 78%,#000)}
+.pmui-hd-lbl{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#8a6a52}
+.pmui-hd-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:#18181b;border:2px solid #efe6dd;border-bottom-width:4px;border-radius:12px;font-weight:600;cursor:pointer;transition:border-color .15s ease,transform .15s ease}
+.pmui-hd-btn:hover{border-color:var(--brand-color,#cc8450)}
+.pmui-hd-btn:active{transform:translateY(2px)}
+`;
 
 export function ProductManageHeader({
   breadcrumbs,
@@ -86,119 +147,103 @@ export function ProductManageHeader({
   onPreview,
   previewLabel,
   statusControl,
+  access,
+  kind = "product",
+  actions,
 }: ProductManageHeaderProps) {
-  const mobileActionsMoved = breadcrumbs.length > 0;
+  const tp = useProductT("marketplaceUi.productUi");
+  const hasCrumbs = breadcrumbs.length > 0;
+  // The card says why this viewer is here; the owner line says what the item is.
+  const card = access ?? (relationship ? { title: null, body: relationship } : null);
+  const ownership = owner
+    ? (owner.kind === "community" ? tp("productManageHeader.communityOwned") : tp("productManageHeader.memberOwned"))
+    : null;
+
   return (
-    <div className="mb-8">
+    <div className="mb-7">
+      <style>{HEADER_CSS}</style>
       {/*
-        * THE BREADCRUMB ROW CARRIES THE ACTION ON A PHONE.
-        *
-        * Back and Preview used to take a row of their own below the title. A
-        * phone shows about seven rows above the fold, and one of them was two
-        * buttons. This row already ran half empty, so Preview moves into that
-        * space and the row count drops by one.
-        *
-        * Back does not come with it. The first crumb IS back -- same label,
-        * same destination -- and shipping both is a desktop habit copied onto
-        * a screen that cannot afford it. From md up nothing moves. The event
-        * page's twin.
+        * The breadcrumb row carries Preview at every width; the first crumb IS
+        * Back, so Back does not come with it. One labelled Preview: no
+        * icon-only twin for phones (see HEADER_CSS).
         */}
-      {breadcrumbs.length > 0 && (
-        <div className="flex items-center gap-3 mb-4 md:mb-5">
-          {/* Scrolls rather than wraps: a two-line breadcrumb is the row we
-              just reclaimed, given back. The bar itself is hidden -- the
-              truncated crumb is the affordance. */}
-          <div className="flex-1 min-w-0 flex items-center gap-2 text-[13px] overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {hasCrumbs && (
+        <div className="mb-5 flex items-center gap-3 md:mb-7">
+          {/* Scrolls rather than wraps on a phone. */}
+          <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto whitespace-nowrap text-[14px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {breadcrumbs.map((crumb, i) => (
               <span key={i} className="flex items-center gap-2">
-                {i > 0 && (
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-zinc-300 shrink-0" aria-hidden>
-                    <polyline points="9 18 15 12 9 6" />
-                  </svg>
-                )}
+                {i > 0 && <span aria-hidden className="text-zinc-300">/</span>}
                 {crumb.onClick ? (
-                  <button onClick={crumb.onClick} className="text-zinc-400 hover:text-zinc-600 transition-colors cursor-pointer">
+                  <button onClick={crumb.onClick} className="cursor-pointer text-zinc-500 transition-colors hover:text-zinc-800">
+                    {i === 0 && (
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="mr-1.5 inline -mt-0.5">
+                        <polyline points="15 18 9 12 15 6" />
+                      </svg>
+                    )}
                     {crumb.label}
                   </button>
                 ) : (
-                  <span className="text-zinc-700 font-medium">{crumb.label}</span>
+                  <span className="truncate font-medium text-zinc-800">{crumb.label}</span>
                 )}
               </span>
             ))}
           </div>
-          {/* 44px square: the icon is small, the target is not. */}
-          <button
-            onClick={onPreview}
-            aria-label={previewLabel}
-            title={previewLabel}
-            className="md:hidden shrink-0 -my-1.5 h-11 w-11 inline-flex items-center justify-center bg-zinc-900 text-white rounded-lg hover:bg-zinc-800 cursor-pointer"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-              <polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" />
-            </svg>
-          </button>
+          {actions ? <div className="-my-1.5 flex shrink-0 items-center gap-2">{actions}</div> : null}
+          {onPreview ? (
+            <button onClick={onPreview} className="pmui-hd-btn -my-1.5 h-11 shrink-0 px-4 text-[14px]">
+              <ExternalIcon />
+              {previewLabel}
+            </button>
+          ) : null}
         </div>
       )}
 
-      {/*
-        * ON A PHONE THE TITLE GETS THE ROW TO ITSELF.
-        *
-        * Back and Preview sat beside it at every width, so a name of any real
-        * length was truncated to make room for two controls that are not what
-        * you came to read -- "Test Product - Mem..." beside a button you could
-        * have reached anyway. They now live on the breadcrumb row above:
-        * Preview as an icon, Back as the crumb it duplicated.
-        *
-        * `mobileActionsMoved` is the guard for a caller that passes no
-        * breadcrumbs: there is then no row above to move Preview onto, so the
-        * pair stays here at every width rather than becoming unreachable.
-        */}
-      <div className="flex flex-col gap-3 md:flex-row md:items-start md:gap-4">
-        <div className="flex items-start gap-3">
-        <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl shrink-0 flex items-center justify-center bg-zinc-100 text-zinc-500">
-          <TagIcon />
-        </div>
-        <div className="flex-1 min-w-0">
-          {/*
-            * Wraps on a phone, truncates from md up where the actions return to
-            * the same row and the space is genuinely contested.
-            */}
-          <h1 className="text-xl font-semibold text-zinc-900 md:truncate">{title}</h1>
-          <ManageOwnerLine owner={owner} relationship={relationship} />
-          {statusControl ? (
-            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-              {statusControl}
-              {subtitle && <span className="text-sm text-zinc-500">{subtitle}</span>}
-            </div>
-          ) : (
-            subtitle && <p className="text-sm text-zinc-500">{subtitle}</p>
-          )}
-        </div>
+      <div className="flex flex-col gap-5 md:flex-row md:items-start md:gap-6">
+        <div className="flex min-w-0 flex-1 items-start gap-4 md:gap-5">
+          <span className="pmui-hd-badge mt-1" aria-hidden data-testid="header-badge" data-kind={kind}>
+            {kind === "course" ? <BookIcon /> : <TagIcon />}
+          </span>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-[24px] font-semibold leading-tight text-zinc-900 md:text-[30px]">{title}</h1>
+            <ManageOwnerLine owner={owner} relationship={ownership} className="mt-2" />
+            {statusControl ? (
+              <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+                {statusControl}
+                {subtitle && <span className="text-sm text-zinc-500">{subtitle}</span>}
+              </div>
+            ) : (
+              subtitle && <p className="mt-1 text-sm text-zinc-500">{subtitle}</p>
+            )}
+          </div>
         </div>
 
-        <div className={`${mobileActionsMoved ? "hidden md:flex" : "flex"} items-center gap-2 md:shrink-0 md:ml-auto [&>*]:flex-1 md:[&>*]:flex-none`}>
-          <button
-            onClick={onBack}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-[13px] font-medium text-zinc-600 bg-zinc-100 rounded-lg hover:bg-zinc-200 cursor-pointer"
-            title={backLabel}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <polyline points="15 18 9 12 15 6" />
-            </svg>
-            {backLabel}
-          </button>
-          <button
-            onClick={onPreview}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-[13px] font-medium bg-zinc-900 text-white rounded-lg hover:bg-zinc-800 cursor-pointer"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-              <polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" />
-            </svg>
-            {previewLabel}
-          </button>
-        </div>
+        {card && (
+          <aside className="pmui-hd-card flex items-start gap-3 px-4 py-3.5 md:w-[340px] md:shrink-0" data-testid="header-access">
+            <span className="pmui-hd-wash flex h-9 w-9 flex-none items-center justify-center rounded-[11px]" aria-hidden><ShieldIcon /></span>
+            <div className="min-w-0">
+              <h2 className="pmui-hd-lbl m-0">{tp("productManageHeader.yourAccess")}</h2>
+              {card.title ? <p className="mt-1 text-[14px] font-semibold text-zinc-900">{card.title}</p> : null}
+              <p className={`${card.title ? "mt-0.5 text-[13px] text-zinc-600" : "mt-1 text-[14px] text-zinc-800"} leading-relaxed`}>{card.body}</p>
+            </div>
+          </aside>
+        )}
+
+        {/* No breadcrumb row to carry Preview: Back and Preview stay here at every width. */}
+        {!hasCrumbs && (
+          <div className="flex items-center gap-2 md:shrink-0 [&>*]:flex-1 md:[&>*]:flex-none">
+            <button onClick={onBack} className="pmui-hd-btn h-11 px-4 text-[14px]" title={backLabel}>
+              {backLabel}
+            </button>
+            {actions}
+            {onPreview ? (
+              <button onClick={onPreview} className="pmui-hd-btn h-11 px-4 text-[14px]">
+                <ExternalIcon />
+                {previewLabel}
+              </button>
+            ) : null}
+          </div>
+        )}
       </div>
     </div>
   );

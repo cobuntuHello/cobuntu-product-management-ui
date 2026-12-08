@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { ModalShell } from "../ui/modal-shell";
+import { ActionDialog } from "./ActionDialog";
 
 import { useProductT } from "../i18n/productCopy";
 /**
@@ -101,11 +101,8 @@ export function ShareModal({ productId, communityTag, productName, onClose, prod
   ];
 
   return (
-    <ModalShell onClose={onClose} width="w-[420px]">
-      {/* No visible title (the product is the headline, as on the profile
-          sheet), so screen readers still hear what it is. */}
-      <h3 className="sr-only">{tp("shareModal.share")}</h3>
-      <CloseButton onClick={onClose} />
+    /* The event manage page's window (ActionDialog): the badge in Share's colour, a bottom sheet on a phone. */
+    <ActionDialog tone="share" title={tp("shareModal.share")} subtitle={tp("shareModal.subtitle")} onClose={onClose}>
 
       {renderQr ? (
         /* With a code: the product over it, centred, as the profile sheet
@@ -147,27 +144,10 @@ export function ShareModal({ productId, communityTag, productName, onClose, prod
           {copied ? tp("shareModal.copied") : tp("shareModal.copy")}
         </button>
       </div>
-    </ModalShell>
+    </ActionDialog>
   );
 }
 
-function CloseButton({ onClick }: { onClick: () => void }) {
-  const tp = useProductT("marketplaceUi.productUi");
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={tp("common.close")}
-      className="absolute top-3 right-3 z-10 w-8 h-8 rounded-full flex items-center justify-center cursor-pointer opacity-60 hover:opacity-100 transition-opacity"
-      style={{ background: FIELD_BG, color: "inherit" }}
-    >
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-        <line x1="18" y1="6" x2="6" y2="18" />
-        <line x1="6" y1="6" x2="18" y2="18" />
-      </svg>
-    </button>
-  );
-}
 
 /** The product's banner, or its initial on the community colour when it has none. */
 function ItemThumb({ imageUrl, name, size }: { imageUrl?: string | null; name: string; size: number }) {
