@@ -288,6 +288,13 @@ export interface ProductManagePageProps {
   /** The Referrals tab. A slot like the ledger: the host fetches and renders it. */
   referralsSlot?: React.ReactNode;
   /**
+   * What the Communities tab's "Add a community or review requests" opens: the
+   * host's own listing manager (the community app has one for a member's
+   * item: every listing with its state, package and rate). Omitted, the
+   * package's ListingsSection. The event page's `communitiesSlot`, the same.
+   */
+  communitiesSlot?: React.ReactNode;
+  /**
    * The Reviews tab (unified reviews): the seller's reviews panel, with reply,
    * hide-the-comment and the reviews switches. A slot like the ledger: the host
    * owns the API client. Absent means no tab.
@@ -365,6 +372,7 @@ export function ProductManagePage({
   referralsSlot,
   reviewsSlot,
   syllabusSlot,
+  communitiesSlot,
   publicUrlBase,
   renderShareQr,
   onMessageCollaborator,
@@ -451,6 +459,7 @@ export function ProductManagePage({
           showToast={showToast}
           onShowDetail={setDetailListing}
           hubs={hubs}
+          manageSlot={communitiesSlot}
         />
       );
       break;

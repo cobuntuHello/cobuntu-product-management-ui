@@ -88,9 +88,11 @@ export interface CommunitiesViewProps {
   /** Opens one listing's detail drawer (the page owns it, it overlays the page). */
   onShowDetail: (listing: any) => void;
   hubs?: React.ComponentProps<typeof ListingsSection>["hubs"];
+  /** The host's own listing manager, in place of ListingsSection (see ProductManagePage `communitiesSlot`). */
+  manageSlot?: React.ReactNode;
 }
 
-export function CommunitiesView({ product, productId, communityTag, kind, onUpdate, showToast, onShowDetail, hubs }: CommunitiesViewProps) {
+export function CommunitiesView({ product, productId, communityTag, kind, onUpdate, showToast, onShowDetail, hubs, manageSlot }: CommunitiesViewProps) {
   const tp = useProductT("marketplaceUi.productUi");
   const t = (key: string, values?: Record<string, string | number>) => tp(`communitiesView.${key}`, values);
   const { apiBaseUrl, authHeaders } = useProductManagementConfig();
@@ -224,7 +226,7 @@ export function CommunitiesView({ product, productId, communityTag, kind, onUpda
           </button>
           {managing && (
             <div className="mt-4">
-              <ListingsSection
+              {manageSlot ?? <ListingsSection
                 productId={id}
                 communityTag={communityTag}
                 inline
@@ -234,7 +236,7 @@ export function CommunitiesView({ product, productId, communityTag, kind, onUpda
                 onListingsChange={() => void onUpdate()}
                 showToast={showToast}
                 hubs={hubs}
-              />
+              />}
             </div>
           )}
         </div>

@@ -111,6 +111,19 @@ describe("the Communities tab", () => {
   });
 });
 
+describe("the host's own listing manager", () => {
+  it("replaces the package's when the host passes one", async () => {
+    renderView({ viewerRole: "owner", listings: [row()] }, { manageSlot: <p>Host listing manager</p> });
+    fireEvent.click(await screen.findByRole("button", { name: "Add a community or review requests" }));
+    expect(screen.getByText("Host listing manager")).toBeInTheDocument();
+  });
+
+  it("is threaded from the page's communitiesSlot", () => {
+    const src = readFileSync(resolve(__dirname, "../page/ProductManagePage.tsx"), "utf8");
+    expect(src).toContain("manageSlot={communitiesSlot}");
+  });
+});
+
 describe("the helpers", () => {
   it("prefer the backend's share, else the gross at the rate", () => {
     expect(productGrossShareOf(row({ communityGrossShare: 12 }) as any)).toBe(12);
