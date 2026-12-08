@@ -212,10 +212,10 @@ export function ProductSectionsNav({
      * wrong size, and the fade is the affordance that replaces it. The event
      * page's twin.
      */
-    <div className="relative -mx-1 mb-6 border-b border-zinc-200">
+    <div className="relative -mx-1 mb-6 border-b-2 border-[#efe6dd]">
       <div
         ref={scrollerRef}
-        className="flex items-center gap-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="relative flex items-center gap-1 overflow-x-auto px-1 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {shown.map((s) => {
           const active = s.key === activeView;
@@ -224,10 +224,17 @@ export function ProductSectionsNav({
               key={s.key}
               ref={(el) => { tabRefs.current.set(s.key, el); }}
               onClick={() => onViewChange(s.key)}
-              className={`inline-flex items-center px-3 py-3 text-[14px] whitespace-nowrap cursor-pointer transition-colors border-b-2 -mb-px ${
+              aria-current={active ? "page" : undefined}
+              /*
+               * The event manage page's tab strip (event-management-ui
+               * SectionsNav): the active tab is a pill in the community's
+               * colour, a wash behind it and the darker shade of the brand for
+               * text; 44px tall at every width.
+               */
+              className={`relative inline-flex min-h-11 items-center rounded-xl px-3.5 text-[14px] whitespace-nowrap transition-colors cursor-pointer ${
                 active
-                  ? "text-zinc-900 font-medium border-zinc-900"
-                  : "text-zinc-400 hover:text-zinc-700 border-transparent"
+                  ? "font-bold bg-[color-mix(in_srgb,var(--brand-color,#cc8450)_10%,#fff)] text-[color-mix(in_srgb,var(--brand-color,#cc8450)_78%,#000)]"
+                  : "font-medium text-zinc-600 hover:bg-[#f6efe8] hover:text-zinc-900"
               }`}
             >
               {getProductT("marketplaceUi.productUi")(`productSectionsNav.${s.key}`)}

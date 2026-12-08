@@ -1,11 +1,20 @@
 "use client";
+import * as React from "react";
 import { useProductT } from "../../i18n/productCopy";
+import { ActionIcon, toneStyle, type ActionTone } from "./actionTones";
 
+/*
+ * THE EVENT PAGE'S QUICK ACTIONS (Dec 2026). The event manage page draws its
+ * actions as tiles in one row that slides sideways (event-management-ui
+ * OverviewActionCards, QUICK_ACTIONS_CSS): an icon on a tinted square above a
+ * short label, a 2px border with a heavier bottom edge. This is the same row,
+ * class for class (prefixed pmui-), with the product's own actions: Share,
+ * Settings, Delete. No action was added to match the event page.
+ */
 interface Card {
+  key: string;
   label: string;
-  icon: React.ReactNode;
-  iconBg: string;
-  iconColor: string;
+  tone: ActionTone;
   disabled?: boolean;
   destructive?: boolean;
   onClick: () => void;
@@ -52,10 +61,9 @@ export function OverviewActionCards({
   const tp = useProductT("marketplaceUi.productUi");
   const cards: Card[] = [
     {
+      key: "share",
       label: tp("overviewActionCards.shareProduct"),
-      icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>,
-      iconBg: "bg-blue-50",
-      iconColor: "text-blue-500",
+      tone: "share",
       /*
        * Sharing a link nobody can buy through is the one thing this card
        * should not offer. It read `!isPublished`, which never existed on a
@@ -80,10 +88,9 @@ export function OverviewActionCards({
     // "Distribution" opened one modal. It is now "Settings", opening the
     // shared Settings drawer every item kind uses.
     {
+      key: "settings",
       label: tp("common.settings"),
-      icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>,
-      iconBg: "bg-violet-50",
-      iconColor: "text-violet-500",
+      tone: "settings",
       disabled: readOnly,
       onClick: onSettings,
     },
@@ -110,38 +117,118 @@ export function OverviewActionCards({
      * own caller audit.
      */
     {
+      key: "delete",
       label: tp("overviewActionCards.deleteProduct"),
-      icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>,
-      iconBg: "bg-red-50",
-      iconColor: "text-red-500",
+      tone: "delete",
       destructive: true,
       disabled: readOnly || !canDelete,
       onClick: onDelete,
     },
   ];
 
+  const rail = useRailScroll();
+  const tile = (c: Card) => (
+    <button
+      key={c.key}
+      type="button"
+      data-action={c.key}
+      onClick={c.disabled ? undefined : c.onClick}
+      disabled={c.disabled}
+      className={["pmui-qa-tile", c.destructive ? "pmui-qa-del" : ""].filter(Boolean).join(" ")}
+      style={toneStyle(c.tone)}
+    >
+      <span className="pmui-qa-ico"><ActionIcon tone={c.tone} /></span>
+      <span className="pmui-qa-lbl">{c.label}</span>
+    </button>
+  );
+
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-      {cards.map((c) => (
-        <button
-          key={c.label}
-          onClick={c.disabled ? undefined : c.onClick}
-          disabled={c.disabled}
-          className={`flex items-center gap-3 p-4 rounded-xl bg-zinc-50 text-left transition-colors ${
-            c.disabled
-              ? "opacity-40 cursor-not-allowed"
-              : c.destructive
-                ? "hover:bg-red-50/60 cursor-pointer"
-                : "hover:bg-zinc-100 cursor-pointer"
-          }`}>
-          <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${c.iconBg} ${c.iconColor}`}>
-            {c.icon}
-          </div>
-          <span className={`text-[14px] font-medium ${c.destructive ? "text-red-600" : "text-zinc-900"}`}>
-            {c.label}
-          </span>
-        </button>
-      ))}
-    </div>
+    <>
+      <style>{QUICK_ACTIONS_CSS}</style>
+      <div className="pmui-qa-wrap" data-prev={rail.canPrev || undefined} data-next={rail.canNext || undefined}>
+        <nav ref={rail.ref} className="pmui-qa" aria-label={tp("overviewActionCards.label")}>
+          {cards.map(tile)}
+        </nav>
+        {rail.canPrev && (
+          <button type="button" className="pmui-qa-arrow pmui-qa-prev" aria-label={tp("overviewActionCards.scrollPrev")} onClick={() => rail.page(-1)}>
+            <Chevron dir="left" />
+          </button>
+        )}
+        {rail.canNext && (
+          <button type="button" className="pmui-qa-arrow pmui-qa-next" aria-label={tp("overviewActionCards.scrollNext")} onClick={() => rail.page(1)}>
+            <Chevron dir="right" />
+          </button>
+        )}
+      </div>
+    </>
   );
 }
+
+/** The event row's: whether more tiles sit past either edge, and a way to slide by most of a view. */
+function useRailScroll() {
+  const ref = React.useRef<HTMLElement>(null);
+  const [edges, setEdges] = React.useState({ canPrev: false, canNext: false });
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => {
+      const max = el.scrollWidth - el.clientWidth;
+      const next = { canPrev: el.scrollLeft > 2, canNext: el.scrollLeft < max - 2 };
+      setEdges((cur) => (cur.canPrev === next.canPrev && cur.canNext === next.canNext ? cur : next));
+    };
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    ro?.observe(el);
+    return () => {
+      el.removeEventListener("scroll", update);
+      ro?.disconnect();
+    };
+  }, []);
+  const page = (dir: 1 | -1) => {
+    const el = ref.current;
+    if (!el) return;
+    const still = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: still ? "auto" : "smooth" });
+  };
+  return { ref, ...edges, page };
+}
+
+function Chevron({ dir }: { dir: "left" | "right" }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={dir === "left" ? "M15 18l-6-6 6-6" : "M9 18l6-6-6-6"} />
+    </svg>
+  );
+}
+
+/** event-management-ui QUICK_ACTIONS_CSS, prefixed. Unlayered: never toggle these by Tailwind width classes. */
+export const QUICK_ACTIONS_CSS = `
+.pmui-qa-wrap{position:relative;--qa-fade:48px}
+.pmui-qa{display:flex;align-items:center;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 2px;padding:2px 2px 8px;scrollbar-width:none;overscroll-behavior-x:contain}
+.pmui-qa::-webkit-scrollbar{display:none}
+.pmui-qa-wrap[data-next] .pmui-qa{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - var(--qa-fade)),transparent);mask-image:linear-gradient(to right,#000 calc(100% - var(--qa-fade)),transparent)}
+.pmui-qa-wrap[data-prev] .pmui-qa{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - var(--qa-fade)),transparent);mask-image:linear-gradient(to left,#000 calc(100% - var(--qa-fade)),transparent)}
+.pmui-qa-wrap[data-prev][data-next] .pmui-qa{-webkit-mask-image:linear-gradient(to right,transparent,#000 var(--qa-fade),#000 calc(100% - var(--qa-fade)),transparent);mask-image:linear-gradient(to right,transparent,#000 var(--qa-fade),#000 calc(100% - var(--qa-fade)),transparent)}
+.pmui-qa-tile{flex:1 0 118px;scroll-snap-align:start;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:88px;padding:12px 6px 10px;box-sizing:border-box;border-radius:16px;background:#fff;border:2px solid #efe6dd;border-bottom-width:4px;font:inherit;font-size:13.5px;font-weight:600;line-height:1.25;color:#18181b;text-align:center;cursor:pointer;transition:transform .18s ease,border-color .18s ease}
+.pmui-qa-tile:hover:not(:disabled){transform:translateY(-2px);border-color:var(--act-fg)}
+.pmui-qa-tile:active:not(:disabled){transform:translateY(1px)}
+.pmui-qa-tile:focus-visible{outline:3px solid var(--act-fg);outline-offset:2px}
+.pmui-qa-ico{width:40px;height:40px;border-radius:12px;background:var(--act-bg);color:var(--act-fg);display:flex;align-items:center;justify-content:center;flex:none}
+.pmui-qa-del{color:#b42318}
+.pmui-qa-tile:disabled{opacity:.45;cursor:not-allowed}
+.pmui-qa-arrow{display:none;position:absolute;top:calc(50% - 4px);transform:translateY(-50%);z-index:1;width:36px;height:36px;border-radius:999px;border:2px solid #efe6dd;background:#fff;color:#18181b;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 8px rgba(24,24,27,.08);transition:transform .15s ease,border-color .15s ease}
+.pmui-qa-arrow:hover{border-color:#18181b}
+.pmui-qa-arrow:active{transform:translateY(-50%) scale(.94)}
+.pmui-qa-arrow:focus-visible{outline:3px solid #18181b;outline-offset:2px}
+.pmui-qa-prev{left:-6px}
+.pmui-qa-next{right:-6px}
+@media (hover:hover) and (pointer:fine){.pmui-qa-arrow{display:flex}}
+@media (max-width:767px){
+  .pmui-qa-wrap{--qa-fade:56px}
+  .pmui-qa{gap:8px;scroll-padding:0 16px;margin:0 -16px;padding:2px 16px 8px}
+  .pmui-qa-tile{flex:0 0 84px;min-height:84px;font-size:12px;padding:11px 4px 9px}
+  .pmui-qa-ico{width:38px;height:38px}
+}
+@media (prefers-reduced-motion:reduce){.pmui-qa-tile,.pmui-qa-arrow{transition:none}}
+`;

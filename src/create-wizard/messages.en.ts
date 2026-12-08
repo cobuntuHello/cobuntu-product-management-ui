@@ -765,6 +765,9 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
       },
       "overviewActionCards": {
         "deleteProduct": "Delete Product",
+        "label": "Actions",
+        "scrollNext": "More actions",
+        "scrollPrev": "Previous actions",
         "shareProduct": "Share Product"
       },
       "ownershipToggle": {
@@ -1046,6 +1049,11 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
         "youCanAlwaysAddMore": "You can always add more variants, upload files, set a licence or track stock for each one later.",
         "youLlBeTakenTo": "You'll be taken to Stripe to connect your account. You can come back and finish this listing afterward."
       },
+      "productManageHeader": {
+        "communityOwned": "Community-owned",
+        "memberOwned": "Member-owned",
+        "yourAccess": "Your access"
+      },
       "productManagePage": {
         "readOnlyBody": "Your community carries it, so you manage the listing: its terms, its commission and whether it stays on your shelf. To change the product itself, ask {name} in the listing conversation.",
         "sellsThis": "{name} sells this",
@@ -1156,7 +1164,8 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
         "email": "Email",
         "orCopyLink": "Or copy link",
         "share": "Share",
-        "shareVia": "Share via"
+        "shareVia": "Share via",
+        "subtitle": "Anyone with the link can open its page."
       },
       "sortableMediaGallery": {
         "addUpToPhotosThe": "Add up to {maxItems} photos · the first is the cover",
