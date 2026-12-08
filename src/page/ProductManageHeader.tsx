@@ -60,8 +60,18 @@ export interface ProductManageHeaderProps {
   subtitle?: string;
   onBack: () => void;
   backLabel: string;
-  onPreview: () => void;
+  /**
+   * Opens the public page. Absent: no Preview button (the admin app leaves it
+   * out while a product has no storefront page to open).
+   */
+  onPreview?: () => void;
   previewLabel: string;
+  /**
+   * The app's own extra buttons, drawn before Preview on the breadcrumb row
+   * (or beside Back and Preview without breadcrumbs). Give them the
+   * `pmui-hd-btn h-11 px-4 text-[14px]` classes to match.
+   */
+  actions?: React.ReactNode;
   /**
    * The listing's status AS A CONTROL, under the title (2026-11-10): "On sale
    * in PBN", tappable to take it off the shelf, put it back, open the listing
@@ -139,6 +149,7 @@ export function ProductManageHeader({
   statusControl,
   access,
   kind = "product",
+  actions,
 }: ProductManageHeaderProps) {
   const tp = useProductT("marketplaceUi.productUi");
   const hasCrumbs = breadcrumbs.length > 0;
@@ -178,10 +189,13 @@ export function ProductManageHeader({
               </span>
             ))}
           </div>
-          <button onClick={onPreview} className="pmui-hd-btn -my-1.5 h-11 shrink-0 px-4 text-[14px]">
-            <ExternalIcon />
-            {previewLabel}
-          </button>
+          {actions ? <div className="-my-1.5 flex shrink-0 items-center gap-2">{actions}</div> : null}
+          {onPreview ? (
+            <button onClick={onPreview} className="pmui-hd-btn -my-1.5 h-11 shrink-0 px-4 text-[14px]">
+              <ExternalIcon />
+              {previewLabel}
+            </button>
+          ) : null}
         </div>
       )}
 
@@ -221,10 +235,13 @@ export function ProductManageHeader({
             <button onClick={onBack} className="pmui-hd-btn h-11 px-4 text-[14px]" title={backLabel}>
               {backLabel}
             </button>
-            <button onClick={onPreview} className="pmui-hd-btn h-11 px-4 text-[14px]">
-              <ExternalIcon />
-              {previewLabel}
-            </button>
+            {actions}
+            {onPreview ? (
+              <button onClick={onPreview} className="pmui-hd-btn h-11 px-4 text-[14px]">
+                <ExternalIcon />
+                {previewLabel}
+              </button>
+            ) : null}
           </div>
         )}
       </div>

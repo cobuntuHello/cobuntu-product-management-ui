@@ -10,6 +10,7 @@ import { OverviewActionCards } from "../page/sections/OverviewActionCards";
 import { ProductSectionsNav } from "../page/ProductSectionsNav";
 import { readOnlyAccessCopy } from "../page/ProductManagePage";
 import { getProductT } from "../i18n/productCopy";
+import { ProductManageHeader } from "../page/ProductManageHeader";
 
 function cards(over: Partial<ComponentProps<typeof OverviewActionCards>> = {}) {
   const props = { isSellable: true, onShare: vi.fn(), onSettings: vi.fn(), onDelete: vi.fn(), ...over };
@@ -86,5 +87,26 @@ describe("the read-only explanation as the Your access card", () => {
     const copy = readOnlyAccessCopy({}, undefined, tp);
     expect(copy.title).toBe("This product belongs to its seller");
     expect(copy.body).toContain("ask the seller in the listing conversation");
+  });
+});
+
+describe("the header's app slots", () => {
+  const base = {
+    breadcrumbs: [{ label: "Marketplace", onClick: () => {} }, { label: "Kiln" }],
+    title: "Kiln",
+    onBack: () => {},
+    backLabel: "Back",
+    previewLabel: "Preview",
+  };
+
+  it("draws no Preview without onPreview (a product with no page to open)", () => {
+    render(<ProductManageHeader {...base} />);
+    expect(screen.queryByRole("button", { name: "Preview" })).toBeNull();
+  });
+
+  it("draws the app's own buttons on the breadcrumb row, before Preview", () => {
+    render(<ProductManageHeader {...base} onPreview={() => {}} actions={<button className="pmui-hd-btn">Manage listing</button>} />);
+    const names = screen.getAllByRole("button").map((b) => b.textContent);
+    expect(names.indexOf("Manage listing")).toBeLessThan(names.indexOf("Preview"));
   });
 });
