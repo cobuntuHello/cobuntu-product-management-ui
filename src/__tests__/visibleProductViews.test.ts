@@ -21,8 +21,8 @@ import { SECTION_KEYS } from "../page/ProductSectionsNav";
  * with more per listing than that tab ever showed. The KEY still resolves so an
  * existing ?view=listings link keeps working; it is simply not a tab.
  */
-const SELLER_SET = ["overview", "details", "pricing", "collaborators", "buyers", "activity"];
-const MODERATOR_SET = ["overview", "details", "pricing", "collaborators", "buyers", "activity"];
+const SELLER_SET = ["overview", "communities", "details", "pricing", "collaborators", "buyers", "activity"];
+const MODERATOR_SET = ["overview", "communities", "details", "pricing", "collaborators", "buyers", "activity"];
 
 describe("visibleProductViews", () => {
   it("gives the owner every tab", () => {
@@ -116,7 +116,7 @@ describe("the syllabus tab", () => {
             product: owner, viewerUserId: "u1", hasSyllabus: true, hasLedger: true,
         });
         expect(views).toEqual([
-            "overview", "details", "pricing", "syllabus", "collaborators", "buyers", "ledger", "activity",
+            "overview", "communities", "details", "pricing", "syllabus", "collaborators", "buyers", "ledger", "activity",
         ]);
     });
 
@@ -150,7 +150,7 @@ describe("the ledger tab", () => {
 
     it("appears after the people tabs when it does", () => {
         const views = visibleProductViews({ product: owner, viewerUserId: "u1", hasLedger: true });
-        expect(views).toEqual(["overview", "details", "pricing", "collaborators", "buyers", "ledger", "activity"]);
+        expect(views).toEqual(["overview", "communities", "details", "pricing", "collaborators", "buyers", "ledger", "activity"]);
     });
 
     /*
@@ -201,12 +201,12 @@ describe("the ledger tab", () => {
      */
     it("is offered to a moderator, alongside the other read-only tabs", () => {
         const views = visibleProductViews({ product: owner, forceModerator: true, hasLedger: true });
-        expect(views).toEqual(["overview", "details", "pricing", "collaborators", "buyers", "ledger", "activity"]);
+        expect(views).toEqual(["overview", "communities", "details", "pricing", "collaborators", "buyers", "ledger", "activity"]);
     });
 
     it("is still absent for a moderator when no panel is passed", () => {
         expect(visibleProductViews({ product: owner, forceModerator: true }))
-            .toEqual(["overview", "details", "pricing", "collaborators", "buyers", "activity"]);
+            .toEqual(["overview", "communities", "details", "pricing", "collaborators", "buyers", "activity"]);
     });
 });
 
@@ -309,7 +309,7 @@ describe("the reviews tab", () => {
  */
 describe("the tab order", () => {
     const ORDER = [
-        "overview", "details", "pricing", "syllabus",
+        "overview", "communities", "details", "pricing", "syllabus",
         "collaborators", "buyers", "referrals", "reviews",
         "ledger", "activity",
     ];

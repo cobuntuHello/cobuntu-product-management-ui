@@ -7,6 +7,7 @@ import { ManageQuickActions } from "./sections/ManageQuickActions";
 import { PricingView } from "./views/PricingView";
 import { CollaboratorsView } from "./views/CollaboratorsView";
 import { BuyersView } from "./views/BuyersView";
+import { CommunitiesView } from "./views/CommunitiesView";
 import { ListingsSection } from "./sections/ListingsSection";
 import { ListingDetailDrawer } from "./sections/ListingDetailDrawer";
 import { ProductActivityTab } from "../components/activity/ProductActivityTab";
@@ -140,9 +141,9 @@ export function visibleProductViews(opts: {
    * The events package never made this distinction: its base set includes
    * details for everyone and hands carriers a read-only view. This is that.
    *
-   * "listings" is deliberately absent: Overview carries the listings now, with
-   * more per listing than that tab showed. The KEY still resolves, so an
-   * existing ?view=listings link keeps working rather than falling through.
+   * "listings" is deliberately absent: the Communities tab carries the
+   * listings now, with more per listing than that tab showed. The page maps
+   * an existing ?view=listings link onto it rather than falling through.
    */
   /*
    * In the nav's order (Overview, Details, Pricing, Syllabus, Collaborators,
@@ -154,7 +155,8 @@ export function visibleProductViews(opts: {
     // carrier's leader gets the read-only version of both. Listed HERE as well
     // as in SECTIONS -- the nav renders the intersection, so a key in one and
     // not the other is silently dropped.
-    "overview", "details", "pricing",
+    // Communities second, as on the event page (8 Dec 2026).
+    "overview", "communities", "details", "pricing",
     // Listed HERE as well as in SECTIONS — the nav renders the intersection,
     // so a tab in one and not the other is silently dropped.
     ...(opts.hasSyllabus ? (["syllabus"] as ProductViewKey[]) : []),
@@ -394,7 +396,9 @@ export function ProductManagePage({
 
   // A `view` this viewer may not use falls back rather than rendering an
   // empty frame — these URLs get shared between people with different roles.
-  const active: ProductViewKey = allowed.includes(view) ? view : "overview";
+  // The old Listings tab's key opens Communities, which took its place.
+  const wanted: ProductViewKey = view === "listings" ? "communities" : view;
+  const active: ProductViewKey = allowed.includes(wanted) ? wanted : "overview";
   const isSeller = allowed.includes("collaborators");
 
   // The Listings tab opens a drawer for one listing. Kept at page level
@@ -430,22 +434,22 @@ export function ProductManagePage({
         />
       );
       break;
-    case "listings":
+    /*
+     * COMMUNITIES (the old Listings key arrives here, see `wanted`): the
+     * per-community table, with the listing manager folded under it. The
+     * manager mounts INLINE: as a drawer it slid over the page and left the
+     * tab panel empty.
+     */
+    case "communities":
       content = (
-        <ListingsSection
-          productId={product?.id ?? productId}
+        <CommunitiesView
+          product={product}
+          productId={productId}
           communityTag={communityTag}
-          /*
-            INLINE. Mounted as a drawer, this slid its content over the page
-            and left the tab panel empty — the tab looked broken because the
-            content was somewhere else entirely.
-          */
-          inline
-          isOpen
-          onClose={() => onViewChange("overview")}
-          onShowDetail={setDetailListing}
-          onListingsChange={() => void onUpdate()}
+          kind={headerProps?.kind ?? (syllabusSlot ? "course" : "product")}
+          onUpdate={onUpdate}
           showToast={showToast}
+          onShowDetail={setDetailListing}
           hubs={hubs}
         />
       );

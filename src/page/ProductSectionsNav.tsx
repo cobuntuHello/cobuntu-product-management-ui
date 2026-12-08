@@ -13,7 +13,7 @@ import { getProductT } from "../i18n/productCopy";
  * of its own. This is view-state, like events, so tabs are cheap to add.
  */
 
-export type ProductViewKey = "overview" | "details" | "pricing" | "syllabus" | "collaborators" | "referrals" | "buyers" | "reviews" | "listings" | "ledger" | "activity";
+export type ProductViewKey = "overview" | "communities" | "details" | "pricing" | "syllabus" | "collaborators" | "referrals" | "buyers" | "reviews" | "listings" | "ledger" | "activity";
 
 /**
  * The tab strip, IN ORDER.
@@ -24,6 +24,12 @@ export type ProductViewKey = "overview" | "details" | "pricing" | "syllabus" | "
  */
 const SECTIONS: Array<{ key: ProductViewKey; label: string }> = [
   { key: "overview", label: "Overview" },
+  /*
+   * COMMUNITIES, second, as on the event page (8 Dec 2026): every community
+   * selling this, with its own views, sales, commission and share. It left the
+   * Overview when that took the event layout exactly.
+   */
+  { key: "communities", label: "Communities" },
   /*
    * Details is where the editing went.
    *
@@ -118,13 +124,9 @@ const SECTIONS: Array<{ key: ProductViewKey; label: string }> = [
    */
   { key: "ledger", label: "Ledger" },
   /*
-   * "listings" is still a valid KEY -- a link or a saved URL may carry it, and
-   * the host may still render that view -- but it is no longer a TAB.
-   *
-   * Overview shows one section per community with that listing's own views,
-   * sales, earnings and terms, plus the way to ask another community to carry
-   * this. A tab whose whole content is a less informative copy of the first
-   * screen is a second place to look for the same answer.
+   * "listings" is still a valid KEY -- a link or a saved URL may carry it --
+   * but it is no longer a TAB: the page opens it as Communities, which holds
+   * the per-community numbers and, folded under them, the listing manager.
    */
   // Activity landed with feat/product-audits (product_audits + the
   // /activity endpoint), so the tab this file used to say could not exist
