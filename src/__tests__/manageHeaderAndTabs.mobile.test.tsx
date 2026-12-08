@@ -59,31 +59,24 @@ function actionsRow(container: HTMLElement) {
   return container.querySelector<HTMLElement>("div.items-center.gap-2.md\\:shrink-0");
 }
 
-/*
- * Two buttons answer to "Preview": the icon a phone sees and the labelled one
- * md+ sees. Both are always in the DOM -- which is the point, the breakpoint
- * chooses -- so the tests have to say which they mean.
- */
-function mobilePreview(container: HTMLElement) {
-  return container.querySelector<HTMLElement>("button.md\\:hidden[aria-label='Preview']");
-}
-
 describe("ProductManageHeader on a phone", () => {
-  it("hides the Back/Preview row and puts Preview on the breadcrumb row", () => {
+  it("has no Back/Preview row under the title: one labelled Preview sits on the breadcrumb row", () => {
     const { container, onPreview } = renderHeader();
-    expect(actionsRow(container)!.className).toContain("hidden md:flex");
-
-    const preview = mobilePreview(container)!;
-    expect(preview).toBeTruthy();
-    fireEvent.click(preview);
+    // As on the event manage page: Back is the first crumb, Preview is on the crumb row.
+    expect(actionsRow(container)).toBeNull();
+    // One Preview, labelled, at every width. An icon-only twin switched by
+    // md:hidden showed beside it in Tailwind v4 apps (the header's unlayered
+    // <style> beats layered utilities), so there is none.
+    const previews = screen.getAllByRole("button", { name: "Preview" });
+    expect(previews).toHaveLength(1);
+    expect(previews[0].className).not.toMatch(/\bmd:hidden\b|\bhidden\b/);
+    fireEvent.click(previews[0]);
     expect(onPreview).toHaveBeenCalledTimes(1);
   });
 
-  it("gives that icon a 44px target, since it carries no label to widen it", () => {
-    const { container } = renderHeader();
-    const preview = mobilePreview(container)!;
-    expect(preview.className).toMatch(/\bh-11\b/);
-    expect(preview.className).toMatch(/\bw-11\b/);
+  it("gives Preview a 44px target", () => {
+    renderHeader();
+    expect(screen.getByRole("button", { name: "Preview" }).className).toMatch(/\bh-11\b/);
   });
 
   it("drops Back on a phone, because the first crumb already is Back", () => {
@@ -95,7 +88,6 @@ describe("ProductManageHeader on a phone", () => {
   it("keeps the pair visible when there is no breadcrumb row to move it to", () => {
     const { container } = renderHeader({ breadcrumbs: [] });
     expect(actionsRow(container)!.className).not.toContain("hidden");
-    expect(mobilePreview(container)).toBeNull();
     expect(screen.getAllByRole("button", { name: "Preview" })).toHaveLength(1);
   });
 });

@@ -180,7 +180,7 @@ describe("ManageOwnerLine", () => {
 });
 
 describe("ProductManageHeader", () => {
-  it("puts the owner and relationship under the title, with no state, kind or price", () => {
+  it("puts the owner and what kind of owner under the title; the relationship goes to the Your access card", () => {
     render(
       <ProductManageHeader
         breadcrumbs={[{ label: "Marketplace", onClick: vi.fn() }, { label: "Kiln course" }]}
@@ -195,7 +195,32 @@ describe("ProductManageHeader", () => {
     );
     const line = screen.getByTestId("manage-owner-line");
     expect(line.textContent).toContain("Maria Silva");
-    expect(line.textContent).toContain("You review this as a community leader (view only)");
+    expect(line.textContent).toContain("Member-owned");
+    // The event page's design: why this viewer is here is the "Your access" card.
+    const card = screen.getByTestId("header-access");
+    expect(card.textContent).toContain("Your access");
+    expect(card.textContent).toContain("You review this as a community leader (view only)");
     expect(document.body.textContent).not.toMatch(/On sale|Digital product|EUR/);
+  });
+
+  it("an explicit access card wins over the relationship, and a course gets the book badge", () => {
+    render(
+      <ProductManageHeader
+        breadcrumbs={[{ label: "Learning", onClick: vi.fn() }, { label: "Kiln course" }]}
+        title="Kiln course"
+        owner={productManageOwner(memberProduct())}
+        relationship="You manage this as a collaborator"
+        access={{ title: "Maria Silva sells this", body: "Ask Maria in the listing conversation." }}
+        kind="course"
+        onBack={vi.fn()}
+        backLabel="Back"
+        onPreview={vi.fn()}
+        previewLabel="Preview"
+      />,
+    );
+    const card = screen.getByTestId("header-access");
+    expect(card.textContent).toContain("Maria Silva sells this");
+    expect(card.textContent).not.toContain("You manage this as a collaborator");
+    expect(screen.getByTestId("header-badge").getAttribute("data-kind")).toBe("course");
   });
 });
