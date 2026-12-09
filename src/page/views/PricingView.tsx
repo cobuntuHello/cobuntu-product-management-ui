@@ -27,7 +27,7 @@ import {
 } from "../../components/itemMemberPricing";
 
 import { useProductT, getProductT } from "../../i18n/productCopy";
-import { MemberPriceError } from "../../components/MemberPriceList";
+import { MemberPriceError, MemberPriceWarning } from "../../components/MemberPriceList";
 /**
  * PRICING TAB — the variant list, as the create wizard shows it.
  *
@@ -341,9 +341,10 @@ export function PricingView({
                         <MemberPriceError key={line} row testId="pricing-variant-over-price-error">{line}</MemberPriceError>
                       ))}
                       {amountOff(t.id).free.map((name) => (
-                        <MemberPriceError key={name} row testId="pricing-variant-free-warning">
+                        // Blocks nothing, so amber (MemberPriceWarning), never the red error (T-448).
+                        <MemberPriceWarning key={name} row testId="pricing-variant-free-warning">
                           {tp("itemMemberPrices.wouldBeFreeRow", { name })}
-                        </MemberPriceError>
+                        </MemberPriceWarning>
                       ))}
                     </div>
                     <ChevronRight className="h-4 w-4 shrink-0 text-zinc-300 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-zinc-400" />

@@ -59,15 +59,16 @@ describe("ShareModal", () => {
     expect(screen.getByText("https://orbis.cobuntu.com/learning/p-1")).toBeInTheDocument();
   });
 
-  it("leads with the product's name and banner", () => {
+  // T-504: the name alone; the picture above or beside it read as a random icon.
+  it("leads with the product's name and draws no picture of it", () => {
     renderWithConfig(<ShareModal {...baseProps({ product: { media: [{ url: "https://img.test/a.png", order: 0 }] } })} />);
     expect(screen.getByText("Cool product")).toBeInTheDocument();
-    expect(document.body.querySelector('img[src="https://img.test/a.png"]')).not.toBeNull();
+    expect(document.body.querySelector('img[src="https://img.test/a.png"]')).toBeNull();
   });
 
-  it("shows the product's initial when it has no image", () => {
+  it("draws no initial tile when the product has no image", () => {
     renderWithConfig(<ShareModal {...baseProps()} />);
-    expect(screen.getByText("C")).toBeInTheDocument();
+    expect(screen.queryByText("C")).toBeNull();
   });
 
   it("offers WhatsApp, Facebook, X, LinkedIn and Email, each a link carrying this product's URL", () => {

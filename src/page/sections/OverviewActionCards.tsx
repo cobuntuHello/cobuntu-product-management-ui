@@ -202,7 +202,11 @@ function Chevron({ dir }: { dir: "left" | "right" }) {
   );
 }
 
-/** event-management-ui QUICK_ACTIONS_CSS, prefixed. Unlayered: never toggle these by Tailwind width classes. */
+/**
+ * event-management-ui QUICK_ACTIONS_CSS, prefixed. Unlayered: never toggle these by Tailwind width classes.
+ * Every tile has one fixed width (132px, 84px on a phone) and never grows: three
+ * tiles stretched across the row read as a fixed column grid (T-502).
+ */
 export const QUICK_ACTIONS_CSS = `
 .pmui-qa-wrap{position:relative;--qa-fade:48px}
 .pmui-qa{display:flex;align-items:center;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 2px;padding:2px 2px 8px;scrollbar-width:none;overscroll-behavior-x:contain}
@@ -210,7 +214,7 @@ export const QUICK_ACTIONS_CSS = `
 .pmui-qa-wrap[data-next] .pmui-qa{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - var(--qa-fade)),transparent);mask-image:linear-gradient(to right,#000 calc(100% - var(--qa-fade)),transparent)}
 .pmui-qa-wrap[data-prev] .pmui-qa{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - var(--qa-fade)),transparent);mask-image:linear-gradient(to left,#000 calc(100% - var(--qa-fade)),transparent)}
 .pmui-qa-wrap[data-prev][data-next] .pmui-qa{-webkit-mask-image:linear-gradient(to right,transparent,#000 var(--qa-fade),#000 calc(100% - var(--qa-fade)),transparent);mask-image:linear-gradient(to right,transparent,#000 var(--qa-fade),#000 calc(100% - var(--qa-fade)),transparent)}
-.pmui-qa-tile{flex:1 0 118px;scroll-snap-align:start;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:88px;padding:12px 6px 10px;box-sizing:border-box;border-radius:16px;background:#fff;border:2px solid #efe6dd;border-bottom-width:4px;font:inherit;font-size:13.5px;font-weight:600;line-height:1.25;color:#18181b;text-align:center;cursor:pointer;transition:transform .18s ease,border-color .18s ease}
+.pmui-qa-tile{flex:0 0 132px;scroll-snap-align:start;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:88px;padding:12px 6px 10px;box-sizing:border-box;border-radius:16px;background:#fff;border:2px solid #efe6dd;border-bottom-width:4px;font:inherit;font-size:13.5px;font-weight:600;line-height:1.25;color:#18181b;text-align:center;cursor:pointer;transition:transform .18s ease,border-color .18s ease}
 .pmui-qa-tile:hover:not(:disabled){transform:translateY(-2px);border-color:var(--act-fg)}
 .pmui-qa-tile:active:not(:disabled){transform:translateY(1px)}
 .pmui-qa-tile:focus-visible{outline:3px solid var(--act-fg);outline-offset:2px}
