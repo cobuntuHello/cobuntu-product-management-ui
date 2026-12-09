@@ -642,7 +642,7 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
         // their tiers come from the public-tiers route. See memberPricingScope.
         // A leader's come from the same route with scope=community: the
         // leaders' `segments` list needs COMMUNITY_MANAGE_TIERS, which a leader
-        // who may create and price items (MARKETPLACE_CREATE / EVENTS_CREATE)
+        // who may create and price items (MARKETPLACE_MANAGE / EVENTS_MANAGE / LEARNING_MANAGE)
         // often lacks, so the section said "No segments configured yet" to
         // them (2026-11-12).
         const path = memberPricingScope === "seller"

@@ -83,7 +83,7 @@ export function ListingsSection({ productId, communityTag, isOpen, onClose, onSh
     communityTag: h.community.communityTag,
     communityName: h.community.name,
     communityIconUrl: h.community.iconUrl,
-    isLeader: h.roleGroups?.some((rg: any) => rg.isSystem || rg.permissions?.includes("MARKETPLACE_MANAGE_LISTINGS")) || false,
+    isLeader: h.roleGroups?.some((rg: any) => rg.isSystem || rg.permissions?.includes("MARKETPLACE_MANAGE")) || false,
     isAlreadyAdded: addedTags.has(h.community.communityTag.toLowerCase()),
   }));
   const leaderCommunities = communities.filter(c => c.isLeader && !c.isAlreadyAdded);

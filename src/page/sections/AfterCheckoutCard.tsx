@@ -14,7 +14,7 @@ import { ChoiceSelect } from "../../ui/choice-select";
  * seller's own ("send to a page").
  *
  * Who may set what (T-444, enforced by the after-checkout route):
- *   - a COMMUNITY-OWNED product: a leader with MARKETPLACE_CREATE, any mode.
+ *   - a COMMUNITY-OWNED product: a leader with MARKETPLACE_MANAGE, any mode.
  *   - a MEMBER's own product: whoever manages it, the normal confirmation or
  *     send to a page. The membership upsell promotes a community's
  *     membership, and a member's product has no community of its own, so the

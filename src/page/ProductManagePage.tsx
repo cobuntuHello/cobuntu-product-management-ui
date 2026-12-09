@@ -253,7 +253,7 @@ export interface ProductManagePageProps {
   canConfigureSettings?: boolean;
 
   /**
-   * Leader capability (MARKETPLACE_CREATE), resolved by the host app. Drops
+   * Leader capability (MARKETPLACE_MANAGE), resolved by the host app. Drops
    * the After checkout row on a community's product when false; a member's
    * own product ignores it.
    */
