@@ -79,7 +79,6 @@ export function ShareModal({ productId, communityTag, productName, onClose, prod
   const [copied, setCopied] = useState(false);
   const url = `https://${communityTag}.cobuntu.com${publicUrlBase}${productId}`;
   const message = tp("shareModal.checkOut", { productName: productName, url: url });
-  const imageUrl = productShareImage(product);
 
   // A "Copied!" left over from another link must not claim this one is copied.
   useEffect(() => { setCopied(false); }, [url]);
@@ -104,19 +103,19 @@ export function ShareModal({ productId, communityTag, productName, onClose, prod
     /* The event manage page's window (ActionDialog): the badge in Share's colour, a bottom sheet on a phone. */
     <ActionDialog tone="share" title={tp("shareModal.share")} subtitle={tp("shareModal.subtitle")} onClose={onClose}>
 
+      {/* The product's NAME only, no picture beside or above it (T-504): the
+          picture was the product's image or, without one, its initial on the
+          community colour, and it read as a random icon. The QR code already
+          carries the community's mark in its middle. */}
       {renderQr ? (
-        /* With a code: the product over it, centred, as the profile sheet
+        /* With a code: the name over it, centred, as the profile sheet
            leads with your code. */
         <div className="flex flex-col items-center gap-3 pt-1 text-center">
-          <ItemThumb imageUrl={imageUrl} name={productName} size={56} />
           <p className="max-w-full px-6 text-[16px] font-semibold leading-tight line-clamp-2">{productName}</p>
           <div className="w-full">{renderQr({ url, name: productName, product })}</div>
         </div>
       ) : (
-        <div className="flex items-center gap-3 pr-9">
-          <ItemThumb imageUrl={imageUrl} name={productName} size={48} />
-          <p className="min-w-0 flex-1 text-[15px] font-semibold leading-tight line-clamp-2">{productName}</p>
-        </div>
+        <p className="pr-9 text-[15px] font-semibold leading-tight line-clamp-2">{productName}</p>
       )}
 
       <div className="-mx-6 my-4" style={{ borderTop: DIVIDER }} />
@@ -149,23 +148,6 @@ export function ShareModal({ productId, communityTag, productName, onClose, prod
 }
 
 
-/** The product's banner, or its initial on the community colour when it has none. */
-function ItemThumb({ imageUrl, name, size }: { imageUrl?: string | null; name: string; size: number }) {
-  const box = { width: size, height: size, borderRadius: "var(--thumb-radius, 12px)" };
-  if (imageUrl) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={imageUrl} alt="" className="shrink-0 object-cover" style={box} />;
-  }
-  return (
-    <div
-      aria-hidden="true"
-      className="shrink-0 flex items-center justify-center text-[16px] font-semibold"
-      style={{ ...box, background: "var(--brand-color, #18181b)", color: "var(--brand-contrast, #ffffff)" }}
-    >
-      {(name || "?").charAt(0).toUpperCase()}
-    </div>
-  );
-}
 
 interface ShareTargetProps {
   label: string;

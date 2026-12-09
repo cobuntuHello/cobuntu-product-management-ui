@@ -6,7 +6,7 @@
 import type { ComponentProps } from "react";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import { OverviewActionCards } from "../page/sections/OverviewActionCards";
+import { OverviewActionCards, QUICK_ACTIONS_CSS } from "../page/sections/OverviewActionCards";
 import { ProductSectionsNav } from "../page/ProductSectionsNav";
 import { readOnlyAccessCopy } from "../page/ProductManagePage";
 import { getProductT } from "../i18n/productCopy";
@@ -21,6 +21,13 @@ function cards(over: Partial<ComponentProps<typeof OverviewActionCards>> = {}) {
 }
 
 describe("quick actions, as the event page draws them", () => {
+  // T-502: three tiles that grew to fill the row read as a fixed column grid.
+  it("gives every tile one fixed width that never grows", () => {
+    expect(QUICK_ACTIONS_CSS).toMatch(/\.pmui-qa-tile\{flex:0 0 132px;/);
+    expect(QUICK_ACTIONS_CSS).toMatch(/\.pmui-qa-tile\{flex:0 0 84px;/);
+    expect(QUICK_ACTIONS_CSS).not.toMatch(/\.pmui-qa-tile\{flex:1/);
+  });
+
   it("are the product's own three actions, as tiles in Share, Settings and Delete's tones", () => {
     const { container } = render(<OverviewActionCards isSellable onShare={vi.fn()} onSettings={vi.fn()} onDelete={vi.fn()} />);
     const tiles = Array.from(container.querySelectorAll<HTMLButtonElement>("button.pmui-qa-tile"));
