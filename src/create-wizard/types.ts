@@ -56,7 +56,7 @@ export interface MemberStripeStatus {
 }
 
 export interface ProductWizardPermissions {
-  /** MARKETPLACE_CREATE in this community: may create on the community's behalf. */
+  /** MARKETPLACE_MANAGE in this community: may create on the community's behalf. */
   marketplaceCreate: boolean;
 }
 
@@ -277,7 +277,7 @@ export interface ProductCreateWizardProps {
    */
   portal?: "inline" | "body";
   /**
-   * EVENTS_CREATE's product equivalent (MARKETPLACE_CREATE), when the host
+   * EVENTS_MANAGE's product equivalent (MARKETPLACE_MANAGE), when the host
    * already knows it. Omitted, the wizard asks transport.permissions().
    */
   canCreateForCommunity?: boolean;

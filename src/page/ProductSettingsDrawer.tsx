@@ -88,7 +88,7 @@ export interface ProductSettingsDrawerProps {
   showToast: (msg: string) => void;
   /**
    * Drops the After checkout row on a COMMUNITY-OWNED product whose viewer is
-   * not a leader there (the host's MARKETPLACE_CREATE answer). Ignored on a
+   * not a leader there (the host's MARKETPLACE_MANAGE answer). Ignored on a
    * member's own product: the host derives it from a community permission a
    * member product never needs, and its after-checkout is the seller's now.
    */

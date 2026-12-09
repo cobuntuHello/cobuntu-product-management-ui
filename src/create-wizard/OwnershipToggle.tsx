@@ -11,7 +11,7 @@ import { useProductT } from "../i18n/productCopy";
  * identical pattern to @cobuntu/event-management-ui's create-wizard/
  * OwnershipToggle.tsx. Same cards, same copy (marketplaceUi.ownership).
  *
- * Only leaders (MARKETPLACE_CREATE) see this: the backend refuses community
+ * Only leaders (MARKETPLACE_MANAGE) see this: the backend refuses community
  * ownership for anyone else, so offering it would be offering a lie.
  */
 export type ProductOwnership = "community" | "personal";

@@ -48,7 +48,7 @@ import { useProductT } from "../i18n/productCopy";
  *
  * The flow, unchanged from CreateProductClient:
  *   - steps are DERIVED (resolveCreateSteps): a member gets details, pricing,
- *     policies and the arrangement; a leader (MARKETPLACE_CREATE) first
+ *     policies and the arrangement; a leader (MARKETPLACE_MANAGE) first
  *     chooses who sells it, and community ownership swaps the arrangement for
  *     access;
  *   - unfinished drafts are offered as a first step, autosave keeps the row
@@ -68,7 +68,7 @@ export function ProductCreateWizard(props: ProductCreateWizardProps) {
   const draftId = localResume?.id ?? props.draftId ?? null;
   const draftStepFromUrl = localResume ? localResume.step : props.draftStepFromUrl ?? null;
 
-  // MARKETPLACE_CREATE: from the host when it knows, else asked once.
+  // MARKETPLACE_MANAGE: from the host when it knows, else asked once.
   const [askedPermission, setAskedPermission] = useState<boolean | undefined>(undefined);
   const knowsPermission = props.canCreateForCommunity !== undefined;
   useEffect(() => {

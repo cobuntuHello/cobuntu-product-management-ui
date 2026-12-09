@@ -1,7 +1,7 @@
 /**
  * T-376 (2026-11-22), carried into the shared drawer (T-444): a collaborator
  * may edit a community-owned product, but who can see it, who can buy it, the
- * landing page and after checkout stay with a MARKETPLACE_CREATE leader of the
+ * landing page and after checkout stay with a MARKETPLACE_MANAGE leader of the
  * owning community. The read says so in `viewerCanConfigureAccess` (and, on an
  * older payload, `viewerCanConfigureCommunity`); an explicit false shows those
  * rows locked with one line on who can change them, instead of editors whose

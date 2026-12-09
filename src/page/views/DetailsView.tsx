@@ -107,7 +107,7 @@ export interface DetailsViewProps {
 
   /**
    * After-checkout config on a COMMUNITY's product is a leader capability
-   * (MARKETPLACE_CREATE), resolved by the host; false drops that row there.
+   * (MARKETPLACE_MANAGE), resolved by the host; false drops that row there.
    * A member's own product ignores it: its after-checkout is the seller's.
    */
   canConfigureAfterCheckout?: boolean;
