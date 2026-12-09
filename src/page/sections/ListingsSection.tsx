@@ -155,6 +155,25 @@ export function ListingsSection({ productId, communityTag, isOpen, onClose, onSh
         <div className={inline ? "space-y-2 pt-4" : "flex-1 overflow-y-auto p-5 space-y-2"}>
         {activeListings.length > 0 ? (
           activeListings.map((l: any) => {
+            // Another community's listing, seen by a community that only carries
+            // the product (fair trade, T-506): the backend sends its name and
+            // icon with `id: null` and `otherCommunity`. Who sells it, nothing
+            // else: no terms, no status, nothing to open.
+            if (l.otherCommunity || !l.id) {
+              return (
+                <div key={`other-${l.communityId ?? l.community?.id ?? l.community?.name}`} data-testid="listing-row-other"
+                  className="w-full flex items-center gap-3 px-5 py-3.5 rounded-xl border border-zinc-200 bg-white text-left">
+                  {l.community?.iconUrl ? (
+                    <img src={l.community.iconUrl} alt="" className="w-9 h-9 rounded-lg object-cover shrink-0" />
+                  ) : (
+                    <div className="w-9 h-9 rounded-lg bg-zinc-100 flex items-center justify-center text-[13px] font-semibold text-zinc-500 shrink-0">
+                      {l.community?.name?.[0] || "?"}
+                    </div>
+                  )}
+                  <p className="flex-1 min-w-0 truncate text-sm font-medium text-zinc-900">{l.community?.name || tp("common.community")}</p>
+                </div>
+              );
+            }
             const sc = getStatusConfig(l);
             const commissionRate = l.commissionRate ?? 0;
             return (
