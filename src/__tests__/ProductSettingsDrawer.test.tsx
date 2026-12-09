@@ -3,7 +3,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithConfig, mockFetch } from "./test-utils";
 import { ProductSettingsDrawer } from "../page/ProductSettingsDrawer";
-import { DetailsView } from "../page/views/DetailsView";
+import { ManageQuickActions } from "../page/sections/ManageQuickActions";
 
 /**
  * Products and courses render the SHARED Settings drawer (T-444 step 3c,
@@ -194,17 +194,16 @@ describe("a viewer who cannot configure a community's product", () => {
 describe("a member's own product", () => {
   it("gets the Settings action on its manage page, and the drawer opens", async () => {
     renderWithConfig(
-      <DetailsView
+      <ManageQuickActions
         product={memberProduct()}
         communityTag="pbn"
         productId="p2"
         isPublished
-        listingId={null}
         onUpdate={vi.fn()}
         onDelete={vi.fn()}
         showToast={vi.fn()}
-        // An older host still passing the old hide switch must not hide it.
-        canConfigureSettings={false}
+        modal={null}
+        setModal={vi.fn()}
       />,
     );
     await userEvent.click(screen.getByRole("button", { name: "Settings" }));

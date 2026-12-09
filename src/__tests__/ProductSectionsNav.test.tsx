@@ -15,7 +15,7 @@ describe("ProductSectionsNav", () => {
   it("renders the tabs in the redesign order, with Affiliates", () => {
     render(<ProductSectionsNav activeView="overview" onViewChange={() => {}} />);
     expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
-      "Overview", "Details", "Pricing", "Syllabus",
+      "Overview", "Communities", "Details", "Pricing", "Syllabus",
       "Collaborators", "Buyers", "Affiliates", "Reviews",
       "Ledger", "Activity",
     ]);

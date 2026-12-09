@@ -1,8 +1,10 @@
+import * as React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithConfig, mockFetch } from "./test-utils";
 import { DetailsView } from "../page/views/DetailsView";
+import { ManageQuickActions } from "../page/sections/ManageQuickActions";
 
 /**
  * Every row on the Overview tab must actually OPEN its editor.
@@ -42,6 +44,28 @@ function renderOverview(over: Record<string, any> = {}) {
       showToast={vi.fn()}
       {...over}
     />,
+  );
+}
+
+/**
+ * Share, Settings and Delete live under the header now (ManageQuickActions),
+ * on every tab, as on the event page. Rendered with real modal state so a
+ * click opens what it opens on the page.
+ */
+function QuickActionsHarness({ isPublished = false }: { isPublished?: boolean }) {
+  const [modal, setModal] = React.useState<any>(null);
+  return (
+    <ManageQuickActions
+      product={product}
+      productId="p1"
+      communityTag="belaescala"
+      isPublished={isPublished}
+      onUpdate={vi.fn()}
+      onDelete={vi.fn()}
+      showToast={vi.fn()}
+      modal={modal}
+      setModal={setModal}
+    />
   );
 }
 
@@ -105,14 +129,14 @@ describe("every Overview row opens its editor", () => {
   });
 
   it("delete", async () => {
-    renderOverview();
+    renderWithConfig(<QuickActionsHarness />);
     await userEvent.click(screen.getByText("Delete Product"));
     await expectSomethingOpened();
   });
 
   it("share", async () => {
     // Share is disabled until published — publish it so the action is live.
-    renderOverview({ isPublished: true });
+    renderWithConfig(<QuickActionsHarness isPublished />);
     await userEvent.click(screen.getByText("Share Product"));
     await expectSomethingOpened();
   });
@@ -128,7 +152,11 @@ describe("the branches exist at all", () => {
      */
     const { readFileSync } = await import("node:fs");
     const { resolve } = await import("node:path");
-    const src = readFileSync(resolve(__dirname, "../page/views/DetailsView.tsx"), "utf8");
+    // Share and Delete open from the quick actions under the header; every
+    // other key from the Details view. Each must have its branch somewhere.
+    const src =
+      readFileSync(resolve(__dirname, "../page/views/DetailsView.tsx"), "utf8") +
+      readFileSync(resolve(__dirname, "../page/sections/ManageQuickActions.tsx"), "utf8");
     /*
      * "description" and "unpublish" are absent BY DESIGN, not by omission.
      * "description" left the ProductModal union when the description moved to

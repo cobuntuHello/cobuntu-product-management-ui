@@ -3,9 +3,11 @@
 import * as React from "react";
 import { ProductSectionsNav, type ProductViewKey } from "./ProductSectionsNav";
 import { DetailsView, type ProductModal } from "./views/DetailsView";
+import { ManageQuickActions } from "./sections/ManageQuickActions";
 import { PricingView } from "./views/PricingView";
 import { CollaboratorsView } from "./views/CollaboratorsView";
 import { BuyersView } from "./views/BuyersView";
+import { CommunitiesView } from "./views/CommunitiesView";
 import { ListingsSection } from "./sections/ListingsSection";
 import { ListingDetailDrawer } from "./sections/ListingDetailDrawer";
 import { ProductActivityTab } from "../components/activity/ProductActivityTab";
@@ -139,9 +141,9 @@ export function visibleProductViews(opts: {
    * The events package never made this distinction: its base set includes
    * details for everyone and hands carriers a read-only view. This is that.
    *
-   * "listings" is deliberately absent: Overview carries the listings now, with
-   * more per listing than that tab showed. The KEY still resolves, so an
-   * existing ?view=listings link keeps working rather than falling through.
+   * "listings" is deliberately absent: the Communities tab carries the
+   * listings now, with more per listing than that tab showed. The page maps
+   * an existing ?view=listings link onto it rather than falling through.
    */
   /*
    * In the nav's order (Overview, Details, Pricing, Syllabus, Collaborators,
@@ -153,7 +155,8 @@ export function visibleProductViews(opts: {
     // carrier's leader gets the read-only version of both. Listed HERE as well
     // as in SECTIONS -- the nav renders the intersection, so a key in one and
     // not the other is silently dropped.
-    "overview", "details", "pricing",
+    // Communities second, as on the event page (8 Dec 2026).
+    "overview", "communities", "details", "pricing",
     // Listed HERE as well as in SECTIONS — the nav renders the intersection,
     // so a tab in one and not the other is silently dropped.
     ...(opts.hasSyllabus ? (["syllabus"] as ProductViewKey[]) : []),
@@ -285,6 +288,13 @@ export interface ProductManagePageProps {
   /** The Referrals tab. A slot like the ledger: the host fetches and renders it. */
   referralsSlot?: React.ReactNode;
   /**
+   * What the Communities tab's "Add a community or review requests" opens: the
+   * host's own listing manager (the community app has one for a member's
+   * item: every listing with its state, package and rate). Omitted, the
+   * package's ListingsSection. The event page's `communitiesSlot`, the same.
+   */
+  communitiesSlot?: React.ReactNode;
+  /**
    * The Reviews tab (unified reviews): the seller's reviews panel, with reply,
    * hide-the-comment and the reviews switches. A slot like the ledger: the host
    * owns the API client. Absent means no tab.
@@ -362,6 +372,7 @@ export function ProductManagePage({
   referralsSlot,
   reviewsSlot,
   syllabusSlot,
+  communitiesSlot,
   publicUrlBase,
   renderShareQr,
   onMessageCollaborator,
@@ -377,6 +388,15 @@ export function ProductManagePage({
   // loudly, rather than three views deep on a fetch.
   getProductManagementConfig();
 
+  /*
+   * One modal state for the page: the host's when it lifts it, ours when not.
+   * The quick actions under the header (Share, Delete) and the Details tab's
+   * editors read the same one, so a lifted "share" opens the single dialog.
+   */
+  const [ownModal, setOwnModal] = React.useState<ProductModal>(null);
+  const pageModal = modal !== undefined ? modal : ownModal;
+  const setPageModal = setModal ?? setOwnModal;
+
   const allowed = React.useMemo(
     () => visibleProductViews({ product, viewerUserId, forceModerator, hasLedger: !!ledgerSlot, hasSyllabus: !!syllabusSlot, hasReferrals: !!referralsSlot, hasReviews: !!reviewsSlot }),
     [product, viewerUserId, forceModerator, ledgerSlot, syllabusSlot, referralsSlot, reviewsSlot],
@@ -384,7 +404,9 @@ export function ProductManagePage({
 
   // A `view` this viewer may not use falls back rather than rendering an
   // empty frame — these URLs get shared between people with different roles.
-  const active: ProductViewKey = allowed.includes(view) ? view : "overview";
+  // The old Listings tab's key opens Communities, which took its place.
+  const wanted: ProductViewKey = view === "listings" ? "communities" : view;
+  const active: ProductViewKey = allowed.includes(wanted) ? wanted : "overview";
   const isSeller = allowed.includes("collaborators");
 
   // The Listings tab opens a drawer for one listing. Kept at page level
@@ -420,23 +442,24 @@ export function ProductManagePage({
         />
       );
       break;
-    case "listings":
+    /*
+     * COMMUNITIES (the old Listings key arrives here, see `wanted`): the
+     * per-community table, with the listing manager folded under it. The
+     * manager mounts INLINE: as a drawer it slid over the page and left the
+     * tab panel empty.
+     */
+    case "communities":
       content = (
-        <ListingsSection
-          productId={product?.id ?? productId}
+        <CommunitiesView
+          product={product}
+          productId={productId}
           communityTag={communityTag}
-          /*
-            INLINE. Mounted as a drawer, this slid its content over the page
-            and left the tab panel empty — the tab looked broken because the
-            content was somewhere else entirely.
-          */
-          inline
-          isOpen
-          onClose={() => onViewChange("overview")}
-          onShowDetail={setDetailListing}
-          onListingsChange={() => void onUpdate()}
+          kind={headerProps?.kind ?? (syllabusSlot ? "course" : "product")}
+          onUpdate={onUpdate}
           showToast={showToast}
+          onShowDetail={setDetailListing}
           hubs={hubs}
+          manageSlot={communitiesSlot}
         />
       );
       break;
@@ -461,8 +484,8 @@ export function ProductManagePage({
           onUpdate={onUpdate}
           onDelete={onDelete}
           showToast={showToast}
-          modal={modal}
-          setModal={setModal}
+          modal={pageModal}
+          setModal={setPageModal}
           showEditDrawer={showEditDrawer}
           setShowEditDrawer={setShowEditDrawer}
           showMemberPricing={showMemberPricing}
@@ -567,6 +590,23 @@ export function ProductManagePage({
         />
       ) : null)}
       {!canEdit && !(headerProps && !header) && <ReadOnlyNotice product={product} communityTag={communityTag} />}
+      {/* As on the event page: the action tiles under the header, on every tab. */}
+      <ManageQuickActions
+        product={product}
+        productId={productId}
+        communityTag={communityTag}
+        publicUrlBase={publicUrlBase}
+        renderShareQr={renderShareQr}
+        isPublished={isPublished}
+        onUpdate={onUpdate}
+        onDelete={onDelete}
+        showToast={showToast}
+        modal={pageModal}
+        setModal={setPageModal}
+        canConfigureAfterCheckout={canConfigureAfterCheckout}
+        requiresApproval={requiresApproval}
+        onSaveApproval={onSaveApproval}
+      />
       <ProductSectionsNav activeView={active} onViewChange={onViewChange} visibleViews={allowed} />
       {content}
 
