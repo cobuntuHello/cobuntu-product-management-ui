@@ -58,6 +58,14 @@ describe("preset-card selection sync", () => {
     expect(screen.getByRole("button", { name: "Free with donations" })).toHaveAttribute("aria-pressed", "false");
   });
 
+  it("shows the pick as a brand ring, one treatment for every preset (refined look)", () => {
+    renderWithConfig(<ProductForm {...base} initialData={{ tiers: [seedTier("0")] }} />);
+    const picked = screen.getByRole("button", { name: /^Free$/ });
+    expect(picked.className).toContain("shadow-[inset_0_0_0_1px_var(--brand-color,#151515)]");
+    expect(picked.className).not.toMatch(/emerald|violet|blue-/);
+    expect(screen.getByRole("button", { name: /^Paid/ }).className).toContain("border-black/[.08]");
+  });
+
   it("selects Paid when price is positive and donations are off", () => {
     renderWithConfig(<ProductForm {...base} initialData={{ tiers: [seedTier("25")] }} />);
     expect(screen.getByRole("button", { name: /^Paid/ })).toHaveAttribute("aria-pressed", "true");
