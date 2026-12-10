@@ -13,6 +13,7 @@ import { ListingDetailDrawer } from "./sections/ListingDetailDrawer";
 import { ProductActivityTab } from "../components/activity/ProductActivityTab";
 import { getProductManagementConfig } from "../config";
 import { ProductManageHeader, type ProductManageHeaderProps } from "./ProductManageHeader";
+import { ManageAccessGrid } from "@cobuntu/management-ui-shared";
 import { productManageAccess, productManageFacts } from "./manageAccess";
 import { ManageAccessProvider } from "../lib/manageAccess";
 import { UserAvatarFallback } from "../ui/user-avatar-fallback";
@@ -566,6 +567,28 @@ export function ProductManagePage({
       content = overviewSlot ?? null;
   }
 
+  /*
+   * The access grid (You / You can / Listed on), filled in here from the
+   * product and `canEdit`, the same truth the views enforce. An app passes
+   * `viewer` in headerProps so leaders are recognised.
+   *
+   * It opens the OVERVIEW tab, not the header (10 Dec 2026), as on the event
+   * page: the header says who owns it, its price and category; what the
+   * viewer is and may do sits with the overview of the thing. Only with the
+   * package's own header: a custom `header` slot keeps its note.
+   */
+  const accessGrid = headerProps && !header
+    ? (headerProps.accessGrid !== undefined
+        ? headerProps.accessGrid
+        : productManageAccess(product, {
+            kind: headerProps.kind ?? (syllabusSlot ? "course" : "product"),
+            viewer: headerProps.viewer ?? (viewerUserId ? { viewerUserId, communityTag } : null),
+            forceModerator,
+            canEdit,
+          }))
+    : null;
+  const openListings = headerProps?.onOpenListings ?? (allowed.includes("communities") ? () => onViewChange("communities") : undefined);
+
   return (
     /*
      * The nav sits outside the read-only effect on purpose: moving between
@@ -579,11 +602,11 @@ export function ProductManagePage({
     <ManageAccessProvider canEdit={canEdit} capabilities={Array.isArray(product?.viewerCapabilities) ? product.viewerCapabilities : null}>
     <div>
       {/*
-        * As on the event manage page: the header carries the state, price and
-        * category, and the access grid (You / You can / Listed on), filled in
-        * here from the product and `canEdit`, the same truth the views enforce.
-        * An app passes `viewer` in headerProps so leaders are recognised. A
-        * host's own header (`header`) has none of this, so the note stays for it.
+        * As on the event manage page: the header carries the state, owner,
+        * price and category. It is handed the access grid only so it knows not
+        * to draw the Your access card the grid replaces; the grid itself opens
+        * the Overview tab, below. A host's own header (`header`) has none of
+        * this, so the note stays for it.
         */}
       {header ?? (headerProps ? (
         <ProductManageHeader
@@ -591,17 +614,9 @@ export function ProductManagePage({
           kind={headerProps.kind ?? (syllabusSlot ? "course" : "product")}
           state={headerProps.state ?? (isPublished ? "live" : "draft")}
           facts={headerProps.facts !== undefined ? headerProps.facts : productManageFacts(product, tp)}
-          accessGrid={
-            headerProps.accessGrid !== undefined
-              ? headerProps.accessGrid
-              : productManageAccess(product, {
-                  kind: headerProps.kind ?? (syllabusSlot ? "course" : "product"),
-                  viewer: headerProps.viewer ?? (viewerUserId ? { viewerUserId, communityTag } : null),
-                  forceModerator,
-                  canEdit,
-                })
-          }
-          onOpenListings={headerProps.onOpenListings ?? (allowed.includes("communities") ? () => onViewChange("communities") : undefined)}
+          accessGrid={accessGrid}
+          accessGridOnOverview
+          onOpenListings={openListings}
           access={headerProps.access !== undefined ? headerProps.access : (!canEdit ? readOnlyAccessCopy(product, communityTag, tp) : undefined)}
         />
       ) : null)}
@@ -624,7 +639,12 @@ export function ProductManagePage({
         onSaveApproval={onSaveApproval}
       />
       <ProductSectionsNav activeView={active} onViewChange={onViewChange} visibleViews={allowed} />
-      {content}
+      {active === "overview" && accessGrid ? (
+        <div className="flex flex-col gap-5">
+          <ManageAccessGrid {...accessGrid} onOpenListings={openListings} />
+          {content}
+        </div>
+      ) : content}
 
       {detailListing && (
         <ListingDetailDrawer

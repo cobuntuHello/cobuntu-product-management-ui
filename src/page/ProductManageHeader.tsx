@@ -107,6 +107,12 @@ export interface ProductManageHeaderProps {
    * present it replaces the Your access card.
    */
   accessGrid?: ManageAccessInput | null;
+  /**
+   * The page draws the grid at the top of its Overview tab (ProductManagePage
+   * does, since 10 Dec 2026): the header then draws neither the grid nor the
+   * card it replaces, and stays who owns it, its price and category.
+   */
+  accessGridOnOverview?: boolean;
   /** Opens the Communities tab from the grid's "Listed on" count. */
   onOpenListings?: () => void;
   /** Who is looking, for ProductManagePage to tell their role. The header never reads it. */
@@ -195,6 +201,7 @@ export function ProductManageHeader({
   kind = "product",
   actions,
   accessGrid,
+  accessGridOnOverview,
   onOpenListings,
   state,
   facts,
@@ -325,7 +332,7 @@ export function ProductManageHeader({
         )}
       </div>
 
-      {accessGrid ? <ManageAccessGrid {...accessGrid} onOpenListings={onOpenListings} className="mt-5 md:mt-6" /> : null}
+      {accessGrid && !accessGridOnOverview ? <ManageAccessGrid {...accessGrid} onOpenListings={onOpenListings} className="mt-5 md:mt-6" /> : null}
     </div>
   );
 }
