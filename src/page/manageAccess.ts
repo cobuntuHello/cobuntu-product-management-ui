@@ -108,7 +108,8 @@ export function productManageFacts(
   const price =
     Number.isFinite(own) && own > 0 ? formatMoney(own, currency)
     : tierPrices.length ? tp("productManageHeader.from", { price: formatMoney(Math.min(...tierPrices), currency) })
-    : tp("productManageHeader.free");
+    // Zero is an amount like any other (€0.00 in the item's currency), never "Free".
+    : formatMoney(0, currency);
   const out: ProductManageFact[] = [{ icon: "price", label: price }];
   const name = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
   const category = name(product?.category?.name);

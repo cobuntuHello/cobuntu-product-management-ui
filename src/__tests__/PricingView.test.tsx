@@ -118,9 +118,10 @@ describe("PricingView", () => {
     expect(screen.queryByText("€2500.00")).toBeNull();
   });
 
-  it("shows a zero price as Free", () => {
+  it("shows a zero price as an amount in its currency, never Free", () => {
     renderView();
-    expect(screen.getByText("Free")).toBeTruthy();
+    expect(screen.getByText("€0.00")).toBeTruthy();
+    expect(screen.queryByText("Free")).toBeNull();
   });
 
   it("labels a recurring price with its interval", () => {

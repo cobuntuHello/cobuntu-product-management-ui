@@ -119,7 +119,7 @@ export function TierRow({
           </span>
         )}
         <span className="text-[13px] font-semibold text-zinc-700 tabular-nums shrink-0">
-          {t.price && parseFloat(t.price) > 0 ? `${sym}${t.price}` : tp("common.free")}
+          {/* Zero is an amount (€0), never "Free". */}{t.price && parseFloat(t.price) > 0 ? `${sym}${t.price}` : `${sym}0`}
         </span>
         {/* Chevron is a decorative affordance only — the whole row is the
             click target (onSelect). Delete + Duplicate moved to the L2

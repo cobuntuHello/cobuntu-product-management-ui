@@ -74,6 +74,7 @@ export function ManageQuickActions({
     <>
       <div className="mb-5">
         <OverviewActionCards
+          isCourse={product?.productType === "COURSE"}
           isSellable={isPublished}
           onShare={() => setModal("share")}
           onSettings={() => setSettingsOpen(true)}
@@ -98,6 +99,7 @@ export function ManageQuickActions({
       {modal === "delete" && (
         <DeleteModal
           productName={product?.name}
+          isCourse={product?.productType === "COURSE"}
           onDelete={async () => { await onDelete(); }}
           onClose={() => setModal(null)}
         />

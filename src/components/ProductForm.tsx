@@ -110,8 +110,9 @@ function variantPriceLabel(t: DraftTier): string {
   // price (PBN Bug 1, 2026-11-05).
   if ((t.price ?? "").trim() === "") return getProductT("marketplaceUi.productUi")("productForm.priceNeeded");
   const p = parseFloat(t.price);
-  if (Number.isNaN(p) || p <= 0) return getProductT("marketplaceUi.productUi")("common.free");
-  const base = `${getCurrencySymbol(t.currency)}${t.price}`;
+  if (Number.isNaN(p)) return getProductT("marketplaceUi.productUi")("productForm.priceNeeded");
+  // Zero is an amount like any other (€0), never "Free".
+  const base = `${getCurrencySymbol(t.currency)}${p <= 0 ? "0" : t.price}`;
   return t.isRecurring ? `${base}/${t.recurringInterval || "mo"}` : base;
 }
 /**

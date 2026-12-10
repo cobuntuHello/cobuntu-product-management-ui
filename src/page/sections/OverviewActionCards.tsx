@@ -24,6 +24,8 @@ interface Props {
   /** Is there any ACTIVE listing, i.e. can anyone actually buy this. */
   isSellable: boolean;
   onShare: () => void;
+  /** A course says "Course" on its Share and Delete cards, not "Product". */
+  isCourse?: boolean;
   /** Unused since the Edit Product tile went. Optional so a host that still
    *  passes it does not break; drop it once both apps have. */
   onEdit?: () => void;
@@ -53,6 +55,7 @@ interface Props {
 }
 
 export function OverviewActionCards({
+  isCourse = false,
   isSellable,
   onShare, onEdit, onSettings, onDelete,
   readOnly = false,
@@ -62,7 +65,7 @@ export function OverviewActionCards({
   const cards: Card[] = [
     {
       key: "share",
-      label: tp("overviewActionCards.shareProduct"),
+      label: tp(isCourse ? "overviewActionCards.shareCourse" : "overviewActionCards.shareProduct"),
       tone: "share",
       /*
        * Sharing a link nobody can buy through is the one thing this card
@@ -118,7 +121,7 @@ export function OverviewActionCards({
      */
     {
       key: "delete",
-      label: tp("overviewActionCards.deleteProduct"),
+      label: tp(isCourse ? "overviewActionCards.deleteCourse" : "overviewActionCards.deleteProduct"),
       tone: "delete",
       destructive: true,
       disabled: readOnly || !canDelete,
