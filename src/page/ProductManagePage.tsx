@@ -14,7 +14,7 @@ import { ProductActivityTab } from "../components/activity/ProductActivityTab";
 import { getProductManagementConfig } from "../config";
 import { ProductManageHeader, type ProductManageHeaderProps } from "./ProductManageHeader";
 import { ManageAccessGrid } from "@cobuntu/management-ui-shared";
-import { productManageAccess, productManageFacts } from "./manageAccess";
+import { productManageAccess, productManageState } from "./manageAccess";
 import { ManageAccessProvider } from "../lib/manageAccess";
 import { UserAvatarFallback } from "../ui/user-avatar-fallback";
 import type { MemberPricingScope } from "../components/MemberPricingSection";
@@ -612,8 +612,9 @@ export function ProductManagePage({
         <ProductManageHeader
           {...headerProps}
           kind={headerProps.kind ?? (syllabusSlot ? "course" : "product")}
-          state={headerProps.state ?? (isPublished ? "live" : "draft")}
-          facts={headerProps.facts !== undefined ? headerProps.facts : productManageFacts(product, tp)}
+          state={headerProps.state ?? productManageState(product, isPublished)}
+          // No price or category in the header (Dec 2026): who owns it and its state.
+          facts={headerProps.facts ?? null}
           accessGrid={accessGrid}
           accessGridOnOverview
           onOpenListings={openListings}

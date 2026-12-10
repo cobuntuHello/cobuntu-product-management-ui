@@ -9,7 +9,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { productManageAccess, productManageFacts } from "../page/manageAccess";
+import { productManageAccess, productManageFacts, productManageState } from "../page/manageAccess";
 import { ProductManageHeader } from "../page/ProductManageHeader";
 
 const MS = { id: "c-ms", name: "Método Semillas", communityTag: "ms" };
@@ -126,8 +126,8 @@ describe("ProductManageHeader with the grid", () => {
         accessGrid={{ kind: "course", role: "leaderHosting", owner: { kind: "community", name: "Método Semillas" }, canEdit: true, listings: [{ name: "Método Semillas" }] }}
       />,
     );
-    expect(screen.getByTestId("header-state").textContent).toBe("Live");
-    expect(document.body.textContent).toContain("Course");
+    expect(screen.getByTestId("header-state").textContent).toBe("Active");
+    expect(screen.getByRole("img", { name: "Course" })).toBe(screen.getByTestId("header-badge"));
     expect(screen.getByRole("heading", { level: 1 }).className).toContain("pmui-hd-title");
     expect(screen.getByTestId("header-fact-price").textContent).toContain("€0.00");
     expect(screen.getByTestId("header-fact-category").textContent).toContain("Courses and programmes");
@@ -170,15 +170,45 @@ describe("ProductManageHeader with the grid", () => {
     expect(screen.queryByTestId("header-access")).toBeNull();
   });
 
-  it("wears no community's colour", () => {
+  it("draws the kind badge two rows tall from 768px, tinted in the community's colour (Dec 2026)", () => {
     const src = readFileSync(resolve(__dirname, "../page/ProductManageHeader.tsx"), "utf8");
-    expect(src).not.toMatch(/--brand-color/);
-    expect(src).toMatch(/\.pmui-hd-badge\{[^}]*background:rgba\(21,21,21,\.06\)/);
+    expect(src).toMatch(/\.pmui-hd-badge\{--pmui-kind:var\(--brand-color,#52525b\)/);
+    expect(src).toMatch(/@media \(min-width:768px\)\{\.pmui-hd-badge\{width:120px;height:120px/);
+  });
+
+  it("words and colours every state: Active green, Draft amber, Unpublished grey", () => {
+    const cases: Array<["live" | "draft" | "unpublished", string, string]> = [
+      ["live", "Active", "#16a34a"],
+      ["draft", "Draft", "#d97706"],
+      ["unpublished", "Unpublished", "#52525b"],
+    ];
+    for (const [state, word, color] of cases) {
+      const { unmount } = render(<ProductManageHeader {...props} state={state} />);
+      const fact = screen.getByTestId("header-state");
+      expect(fact.textContent).toBe(word);
+      expect((fact.querySelector(".pmui-hd-statetile") as HTMLElement).style.getPropertyValue("--pmui-state")).toBe(color);
+      unmount();
+    }
+  });
+});
+
+describe("productManageState", () => {
+  it("tells an unfinished draft from a finished product nobody lists", () => {
+    expect(productManageState({ status: "DRAFT" }, true)).toBe("draft");
+    expect(productManageState({ status: "CREATED" }, true)).toBe("live");
+    expect(productManageState({ status: "CREATED" }, false)).toBe("unpublished");
+    // An older payload with no status keeps the old answer.
+    expect(productManageState({}, false)).toBe("draft");
+    expect(productManageState({}, true)).toBe("live");
   });
 });
 
 describe("the page wiring", () => {
   const page = readFileSync(resolve(__dirname, "../page/ProductManagePage.tsx"), "utf8");
+  it("passes no price or category to the header, and the state from productManageState", () => {
+    expect(page).toContain("facts={headerProps.facts ?? null}");
+    expect(page).toContain("state={headerProps.state ?? productManageState(product, isPublished)}");
+  });
   it("fills the grid from canEdit, the same truth the views enforce", () => {
     expect(page).toMatch(/productManageAccess\(product, \{[\s\S]*?canEdit,\s*\}\)/);
   });

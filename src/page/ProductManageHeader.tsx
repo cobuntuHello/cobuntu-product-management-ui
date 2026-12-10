@@ -117,23 +117,50 @@ export interface ProductManageHeaderProps {
   onOpenListings?: () => void;
   /** Who is looking, for ProductManagePage to tell their role. The header never reads it. */
   viewer?: ManageViewer | null;
-  /** The chip over the title. ProductManagePage fills it. */
-  state?: "live" | "draft" | null;
-  /** Price and category, as fact tiles beside the owner. ProductManagePage fills them. */
+  /**
+   * The state, drawn as a fact beside the owner (Dec 2026). ProductManagePage
+   * fills it (productManageState):
+   *   draft        unfinished (the item is still a DRAFT)
+   *   unpublished  finished, and no community lists it as active
+   *   live         a community lists it as active (worded "Active")
+   */
+  state?: ProductManageState | null;
+  /**
+   * Extra fact tiles beside the owner. ProductManagePage no longer passes
+   * price and category (Dec 2026: the header is who owns it and its state;
+   * the price lives on the Tickets tab). Kept for a host that passes its own.
+   */
   facts?: ProductManageFact[] | null;
 }
 
-const TagIcon = () => (
-  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-    <path d="M20.59 13.41 12 22l-9-9V3h10l7.59 7.59a2 2 0 0 1 0 2.82Z" />
-    <circle cx="7.5" cy="7.5" r="1.5" />
+export type ProductManageState = "live" | "draft" | "unpublished";
+
+/*
+ * The kind, drawn two-tone in the community's colour (Dec 2026, the picked
+ * header, as on the event page): a tinted body with a solid detail. A plain
+ * grey outline read as a placeholder at this size.
+ */
+const TagArt = () => (
+  <svg className="pmui-hd-art" viewBox="0 0 48 48" fill="none" aria-hidden>
+    <path d="M24.6 5.2A4 4 0 0 0 21.8 4H8a4 4 0 0 0-4 4v13.8a4 4 0 0 0 1.2 2.8l17.4 17.4a4.8 4.8 0 0 0 6.8 0l13.2-13.2a4.8 4.8 0 0 0 0-6.8z" fill="var(--pmui-kind-tint)" stroke="var(--pmui-kind)" strokeWidth="2.5" strokeLinejoin="round" />
+    <circle cx="14" cy="14" r="4" fill="var(--pmui-kind)" />
+    <path d="M21 27l7-7M25 31l7-7" stroke="var(--pmui-kind)" strokeWidth="2.5" strokeLinecap="round" opacity=".45" />
   </svg>
 );
-const BookIcon = () => (
-  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-    <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+const BookArt = () => (
+  <svg className="pmui-hd-art" viewBox="0 0 48 48" fill="none" aria-hidden>
+    <path d="M9 39V9a5 5 0 0 1 5-5h24a2 2 0 0 1 2 2v34a2 2 0 0 1-2 2H13a4 4 0 0 1-4-4z" fill="var(--pmui-kind-tint)" stroke="var(--pmui-kind)" strokeWidth="2.5" strokeLinejoin="round" />
+    <path d="M9 39a4 4 0 0 1 4-4h27" stroke="var(--pmui-kind)" strokeWidth="2.5" />
+    <path d="M27 4v15l-4-3-4 3V4z" fill="var(--pmui-kind)" />
   </svg>
 );
+
+/* One icon and one colour per state, so the state reads before its word. */
+const STATE_LOOK: Record<ProductManageState, { color: string; icon: React.ReactNode }> = {
+  live: { color: "#16a34a", icon: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="3.5" fill="currentColor" /></> },
+  draft: { color: "#d97706", icon: <><path d="M12 20h9" /><path d="M16.4 3.6a2.1 2.1 0 0 1 3 3L7.4 18.6a2 2 0 0 1-.9.5l-2.9.8.8-2.9a2 2 0 0 1 .5-.9z" /></> },
+  unpublished: { color: "#52525b", icon: <><path d="M10.7 5.1A10.7 10.7 0 0 1 21.9 11.7a1 1 0 0 1 0 .7 10.7 10.7 0 0 1-1.4 2.5" /><path d="M14.1 14.2a3 3 0 0 1-4.2-4.2" /><path d="M17.5 17.5A10.7 10.7 0 0 1 2.1 12.3a1 1 0 0 1 0-.7 10.7 10.7 0 0 1 4.4-5.1" /><path d="m2 2 20 20" /></> },
+};
 const ExternalIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
@@ -165,11 +192,13 @@ const GridIcon = () => (
 );
 
 const HEADER_CSS = `
-.pmui-hd-badge{width:52px;height:52px;border-radius:14px;background:rgba(21,21,21,.06);color:#151515;display:flex;align-items:center;justify-content:center;flex:none}
-@media (min-width:768px){.pmui-hd-badge{width:64px;height:64px;border-radius:16px}.pmui-hd-badge svg{width:28px;height:28px}}
-.pmui-hd-state,.pmui-hd-kind{display:inline-flex;align-items:center;font-size:13px;font-weight:500;color:rgba(21,21,21,.44)}
-.pmui-hd-title{margin:10px 0 0;font-family:var(--font-bebas,'Bebas Neue'),'Bebas Neue',Oswald,ui-sans-serif,sans-serif;font-weight:400;font-size:38px;line-height:1;color:#18181b;text-wrap:balance;overflow-wrap:anywhere}
-@media (min-width:768px){.pmui-hd-title{font-size:56px;margin-top:12px}}
+.pmui-hd-badge{--pmui-kind:var(--brand-color,#52525b);--pmui-kind-tint:color-mix(in srgb,var(--pmui-kind) 18%,#fff);width:56px;height:56px;border-radius:15px;background:linear-gradient(180deg,color-mix(in srgb,var(--pmui-kind) 9%,#fff),color-mix(in srgb,var(--pmui-kind) 5%,#fff));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pmui-kind) 14%,transparent);display:flex;align-items:center;justify-content:center;flex:none}
+.pmui-hd-art{width:30px;height:30px}
+/* Two rows tall from 768px: level with the title (56px) and the facts under
+   it (20px gap + 44px tiles), so it fills the space left of the facts. */
+@media (min-width:768px){.pmui-hd-badge{width:120px;height:120px;border-radius:24px}.pmui-hd-art{width:56px;height:56px}}
+.pmui-hd-title{margin:0;font-family:var(--font-bebas,'Bebas Neue'),'Bebas Neue',Oswald,ui-sans-serif,sans-serif;font-weight:400;font-size:38px;line-height:1;color:#18181b;text-wrap:balance;overflow-wrap:anywhere}
+@media (min-width:768px){.pmui-hd-title{font-size:56px}}
 .pmui-hd-ico{color:rgba(21,21,21,.44)}
 .pmui-hd-card{background:#fff;border:1px solid rgba(21,21,21,.08);border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 1px 4px rgba(0,0,0,.03)}
 .pmui-hd-wash{background:rgba(21,21,21,.06);color:rgba(21,21,21,.64);border-radius:999px!important}
@@ -178,8 +207,10 @@ const HEADER_CSS = `
 .pmui-hd-btn:hover{background:rgba(21,21,21,.08)}
 /* The facts under the title (B1, as on the event header): a 44px tile, then two short lines. */
 .pmui-hd-fact{display:flex;align-items:center;gap:12px;min-width:0}
-.pmui-hd-tile{width:44px;height:44px;flex:none;border-radius:12px;background:#fff;border:1px solid rgba(21,21,21,.08);color:rgba(21,21,21,.64);display:flex;align-items:center;justify-content:center}
-.pmui-hd-tile svg{width:18px;height:18px}
+.pmui-hd-tile{width:44px;height:44px;flex:none;border-radius:12px;background:rgba(21,21,21,.05);color:#27272a;display:flex;align-items:center;justify-content:center}
+.pmui-hd-tile svg{width:20px;height:20px}
+/* The state's tile takes the state's colour (green Active, amber Draft, grey Unpublished). */
+.pmui-hd-statetile{background:color-mix(in srgb,var(--pmui-state) 12%,transparent);color:var(--pmui-state)}
 .pmui-hd-f1{font-size:15px;font-weight:600;line-height:1.25;color:#18181b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pmui-hd-f2{font-size:13px;line-height:1.35;color:rgba(21,21,21,.44);margin-top:2px}
 `;
@@ -205,6 +236,7 @@ export function ProductManageHeader({
   facts,
 }: ProductManageHeaderProps) {
   const tp = useProductT("marketplaceUi.productUi");
+  const look = state ? STATE_LOOK[state] : null;
   const hasCrumbs = breadcrumbs.length > 0;
   // The card says why this viewer is here; the owner line says what the item is.
   const card = access ?? (relationship ? { title: null, body: relationship } : null);
@@ -254,14 +286,11 @@ export function ProductManageHeader({
 
       <div className="flex flex-col gap-5 md:flex-row md:items-start md:gap-6">
         <div className="flex min-w-0 flex-1 items-start gap-4 md:gap-5">
-          <span className="pmui-hd-badge mt-1 md:mt-2" aria-hidden data-testid="header-badge" data-kind={kind}>
-            {kind === "course" ? <BookIcon /> : <TagIcon />}
+          {/* The kind, as a picture: the word is its accessible name. */}
+          <span className="pmui-hd-badge" role="img" aria-label={tp("productManageHeader.kind", { kind })} data-testid="header-badge" data-kind={kind}>
+            {kind === "course" ? <BookArt /> : <TagArt />}
           </span>
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2.5">
-              {state ? <span className="pmui-hd-state" data-testid="header-state">{tp("productManageHeader.state", { state })}</span> : null}
-              <span className="pmui-hd-kind">{tp("productManageHeader.kind", { kind })}</span>
-            </div>
             <h1 className="pmui-hd-title">{title}</h1>
             {/*
               * The owner, price and category as fact tiles, each a tile and two
@@ -269,7 +298,7 @@ export function ProductManageHeader({
               * by side on a desktop, stacked on a phone. No "·" or "|" joins
               * them, so none can be stranded at the end of a wrapped line.
               */}
-            {(owner || facts?.length) ? (
+            {(owner || facts?.length || look) ? (
               <div className="mt-5 flex flex-col gap-3.5 md:flex-row md:flex-wrap md:gap-x-10">
                 {owner && (
                   <div className="pmui-hd-fact" data-testid="manage-owner-line">
@@ -289,6 +318,21 @@ export function ProductManageHeader({
                     </div>
                   </div>
                 ))}
+                {/*
+                  * The state, a fact at the size of the owner (Dec 2026): it
+                  * used to be a small grey word over the title. Its tile takes
+                  * the state's colour and icon.
+                  */}
+                {state && look && (
+                  <div className="pmui-hd-fact" data-testid="header-state" data-state={state}>
+                    <span className="pmui-hd-tile pmui-hd-statetile" style={{ "--pmui-state": look.color } as React.CSSProperties} aria-hidden>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{look.icon}</svg>
+                    </span>
+                    <div className="min-w-0">
+                      <div className="pmui-hd-f1">{tp("productManageHeader.state", { state })}</div>
+                    </div>
+                  </div>
+                )}
               </div>
             ) : null}
             {statusControl ? (
