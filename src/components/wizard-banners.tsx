@@ -23,37 +23,24 @@ export function WizardStepBanner({
   subtitle: string;
 }) {
   /*
-   * Tinted off the COMMUNITY's own brand color (var(--brand-color), the same
-   * custom property ProductForm's answered-state checkmarks already read),
-   * not a fixed violet palette — a banner hardcoded to one hue looked like a
-   * generic template no matter whose community it rendered in. color-mix
-   * lightens/darkens the single brand color into a background tint, an
-   * icon-circle tint and a readable text tint, so the banner looks native to
-   * whichever brand color is set. #6d28d9 (violet-700) is the fallback for a
-   * community with no brand color configured, keeping roughly today's look.
+   * Refined look (manage pages + wizards): a neutral lead-in, not a brand-tinted
+   * panel. The brand color is kept for on/picked states and primary buttons
+   * only, so the banner is a soft grey fill with a grey icon well and ink text.
    */
-  const BRAND_FALLBACK = "#27272a"; /* zinc-800 — neutral, not purple, when no brand color is set */
-  const brand = `var(--brand-color, ${BRAND_FALLBACK})`;
   return (
     <div
-      className="flex items-start gap-3 rounded-2xl px-4 py-3.5"
-      style={{
-        background: `color-mix(in srgb, ${brand} 8%, white)`,
-        boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${brand} 16%, white)`,
-      }}
+      className="flex items-start gap-3 rounded-[14px] px-4 py-3.5"
+      style={{ background: "rgba(21,21,21,.04)" }}
     >
       <span
         className="flex items-center justify-center w-9 h-9 rounded-full shrink-0"
-        style={{
-          background: `color-mix(in srgb, ${brand} 18%, white)`,
-          color: `color-mix(in srgb, ${brand} 85%, black)`,
-        }}
+        style={{ background: "rgba(21,21,21,.06)", color: "rgba(21,21,21,.64)" }}
       >
         {icon}
       </span>
       <div className="min-w-0">
-        <p className="text-[14px] font-semibold leading-snug" style={{ color: `color-mix(in srgb, ${brand} 70%, black)` }}>{title}</p>
-        <p className="text-[12.5px] mt-0.5 leading-snug" style={{ color: `color-mix(in srgb, ${brand} 55%, black)` }}>{subtitle}</p>
+        <p className="text-[14px] font-semibold leading-snug text-[#151515]">{title}</p>
+        <p className="text-[12.5px] mt-0.5 leading-snug" style={{ color: "rgba(21,21,21,.64)" }}>{subtitle}</p>
       </div>
     </div>
   );
@@ -172,11 +159,10 @@ export function DismissibleTipBanner({
           : undefined),
         ...(isClosing ? { opacity: 0, maxHeight: 0, marginTop: 0, paddingTop: 0, paddingBottom: 0, overflow: "hidden" } : undefined),
       }}
-      className={`relative flex items-start gap-3 rounded-2xl bg-blue-50 ring-1 ring-blue-100 px-4 py-3.5 transition-[transform,opacity,max-height,padding,margin] duration-150 ${isClosing ? "" : "cursor-grab"}`}
+      className={`relative flex items-start gap-3 rounded-[14px] bg-black/[.04] px-4 py-3.5 transition-[transform,opacity,max-height,padding,margin] duration-150 ${isClosing ? "" : "cursor-grab"}`}
     >
-      {/* Info-blue, not gray — this is an informational note, and flat zinc
-          read as a muted aside rather than "worth knowing" per feedback. */}
-      <span className="flex items-center justify-center w-7 h-7 rounded-full bg-blue-100 text-blue-600 shrink-0 mt-0.5">
+      {/* Refined look: neutral grey fill + grey icon well, ink title. */}
+      <span className="flex items-center justify-center w-7 h-7 rounded-full bg-black/[.06] text-black/[.64] shrink-0 mt-0.5">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <circle cx="12" cy="12" r="10" />
           <line x1="12" y1="16" x2="12" y2="11" />
@@ -184,16 +170,16 @@ export function DismissibleTipBanner({
         </svg>
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-semibold text-blue-900">{title}</p>
-        <p className="text-[12px] text-blue-700/80 mt-0.5 leading-relaxed">{body}</p>
+        <p className="text-[13px] font-semibold text-[#151515]">{title}</p>
+        <p className="text-[12px] text-black/[.64] mt-0.5 leading-relaxed">{body}</p>
       </div>
       <button
         type="button"
         onClick={close}
         aria-label={tp("wizardBanners.dismiss")}
-        className="w-7 h-7 rounded-full bg-blue-100 hover:bg-blue-200 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+        className="w-7 h-7 rounded-full bg-black/[.06] hover:bg-black/[.1] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
       >
-        <X className="h-3.5 w-3.5 text-blue-600" />
+        <X className="h-3.5 w-3.5 text-black/[.64]" />
       </button>
     </div>
   );

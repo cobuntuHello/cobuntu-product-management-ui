@@ -1184,11 +1184,11 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
    */
   const valueLinesRow = (
     <button type="button" onClick={() => setIsValueLinesOpen(true)}
-      className="group w-full flex items-center gap-3 rounded-2xl bg-zinc-50 ring-1 ring-zinc-100/0 px-4 py-3 text-left transition-all duration-150 hover:ring-zinc-200 hover:shadow-[0_10px_22px_-16px_rgba(60,40,30,0.5)] cursor-pointer">
+      className="group w-full flex items-center gap-3 rounded-[14px] bg-white border border-black/[.08] px-4 py-3 text-left transition-[border-color] duration-150 hover:border-black/[.2] cursor-pointer">
       {valueLines.length > 0 ? (
         <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full text-white shrink-0" style={{ background: "var(--brand-color, #18181b)" }}><Check className="h-4 w-4" strokeWidth={3.5} /></span>
       ) : (
-        <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full bg-emerald-100 text-emerald-600 shrink-0"><ListChecks className="h-4 w-4" /></span>
+        <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full bg-black/[.06] text-black/[.64] shrink-0"><ListChecks className="h-4 w-4" /></span>
       )}
       <span className="flex-1 min-w-0">
         <span className={`block text-sm truncate ${valueLines.length > 0 ? "font-medium text-zinc-800" : "text-zinc-500"}`}>{valueLines.length > 0 ? tp("productForm.whatBuyersGet") : tp("productForm.addWhatBuyersGet")}</span>
@@ -1229,7 +1229,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
             message together, never color alone. Validation logic
             unchanged — still only shows when showErrors && no name. */}
         {showErrors && !name.trim() && (
-          <p className="inline-flex items-center gap-1.5 mt-2 rounded-full bg-amber-50 px-3 py-1.5 text-[13px] text-amber-700">
+          <p className="inline-flex items-center gap-1.5 mt-2 text-[13px] font-medium text-amber-700">
             <AlertCircle className="h-3.5 w-3.5 shrink-0" />
             {tp("productForm.giveYourProductAName")}
           </p>
@@ -1271,14 +1271,14 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
       {showListing && (
       <div className="space-y-2.5">
         <button type="button" onClick={() => setIsDescriptionOpen(true)}
-          className="group w-full flex items-center gap-3 rounded-2xl bg-zinc-50 ring-1 ring-zinc-100/0 px-4 py-3 text-left transition-all duration-150 hover:ring-zinc-200 hover:shadow-[0_10px_22px_-16px_rgba(60,40,30,0.5)] cursor-pointer">
+          className="group w-full flex items-center gap-3 rounded-[14px] bg-white border border-black/[.08] px-4 py-3 text-left transition-[border-color] duration-150 hover:border-black/[.2] cursor-pointer">
           {descriptionPreview ? (
             <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full text-white shrink-0" style={{ background: "var(--brand-color, #18181b)" }}><Check className="h-4 w-4" strokeWidth={3.5} /></span>
           ) : (
             // Colored badge, not a flat icon — distinct accent per row type
             // so the list reads as several kinds of thing, not one repeated
             // glyph (feat/wizard-presets-and-banners).
-            <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full bg-amber-100 text-amber-600 shrink-0"><FileText className="h-4 w-4" /></span>
+            <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full bg-black/[.06] text-black/[.64] shrink-0"><FileText className="h-4 w-4" /></span>
           )}
           <span className="flex-1 min-w-0">
             <span className={`block text-sm truncate ${descriptionPreview ? "font-medium text-zinc-800" : "text-zinc-500"}`}>{descriptionPreview ? tp("common.description") : tp("productForm.addDescription")}</span>
@@ -1307,11 +1307,11 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
         />
 
         <button type="button" onClick={() => setIsTagsOpen(true)}
-          className="group w-full flex items-center gap-3 rounded-2xl bg-zinc-50 ring-1 ring-zinc-100/0 px-4 py-3 text-left transition-all duration-150 hover:ring-zinc-200 hover:shadow-[0_10px_22px_-16px_rgba(60,40,30,0.5)] cursor-pointer">
+          className="group w-full flex items-center gap-3 rounded-[14px] bg-white border border-black/[.08] px-4 py-3 text-left transition-[border-color] duration-150 hover:border-black/[.2] cursor-pointer">
           {tags.length > 0 ? (
             <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full text-white shrink-0" style={{ background: "var(--brand-color, #18181b)" }}><Check className="h-4 w-4" strokeWidth={3.5} /></span>
           ) : (
-            <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full bg-purple-100 text-purple-600 shrink-0"><TagIcon className="h-4 w-4" /></span>
+            <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full bg-black/[.06] text-black/[.64] shrink-0"><TagIcon className="h-4 w-4" /></span>
           )}
           <span className="flex-1 min-w-0">
             <span className={`block text-sm truncate ${tags.length > 0 ? "font-medium text-zinc-800" : "text-zinc-500"}`}>{tags.length > 0 ? tp("common.tags") : tp("productForm.addTags")}</span>
@@ -1326,11 +1326,11 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
         {page === "all" && valueLinesRow}
 
         <button type="button" onClick={() => setIsCtaOpen(true)}
-          className="group w-full flex items-center gap-3 rounded-2xl bg-zinc-50 ring-1 ring-zinc-100/0 px-4 py-3 text-left transition-all duration-150 hover:ring-zinc-200 hover:shadow-[0_10px_22px_-16px_rgba(60,40,30,0.5)] cursor-pointer">
+          className="group w-full flex items-center gap-3 rounded-[14px] bg-white border border-black/[.08] px-4 py-3 text-left transition-[border-color] duration-150 hover:border-black/[.2] cursor-pointer">
           {ctaText.trim() ? (
             <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full text-white shrink-0" style={{ background: "var(--brand-color, #18181b)" }}><Check className="h-4 w-4" strokeWidth={3.5} /></span>
           ) : (
-            <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full bg-blue-100 text-blue-600 shrink-0"><MousePointerClick className="h-4 w-4" /></span>
+            <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full bg-black/[.06] text-black/[.64] shrink-0"><MousePointerClick className="h-4 w-4" /></span>
           )}
           <span className="flex-1 min-w-0">
             <span className={`block text-sm truncate ${ctaText.trim() ? "font-medium text-zinc-800" : "text-zinc-500"}`}>{tp("productForm.callToActionLabel")}<span className="font-normal text-zinc-400 text-[12.5px]">{ctaText.trim() ? "" : ` · ${tp("common.optional")}`}</span></span>
@@ -1622,20 +1622,20 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
                   {
                     kind: "free" as const, label: tp("common.free"), icon: Gift,
                     desc: tp("productForm.noPaymentRequiredToGet"),
-                    cardSelected: "cursor-pointer border-emerald-300 bg-emerald-50",
-                    badgeSelected: "bg-emerald-100 text-emerald-600",
+                    cardSelected: "cursor-pointer border-[var(--brand-color,#151515)] bg-white shadow-[inset_0_0_0_1px_var(--brand-color,#151515)]",
+                    badgeSelected: "bg-[var(--brand-color,#151515)] text-white",
                   },
                   {
                     kind: "paid" as const, label: tp("productForm.paid"), icon: Wallet,
                     desc: tp("productForm.buyersPayToGetAccess"),
-                    cardSelected: "cursor-pointer border-blue-300 bg-blue-50",
-                    badgeSelected: "bg-blue-100 text-blue-600",
+                    cardSelected: "cursor-pointer border-[var(--brand-color,#151515)] bg-white shadow-[inset_0_0_0_1px_var(--brand-color,#151515)]",
+                    badgeSelected: "bg-[var(--brand-color,#151515)] text-white",
                   },
                   {
                     kind: "donations" as const, label: tp("productForm.freeWithDonations"), icon: CreditCard,
                     desc: tp("productForm.freeWithAnOptionalTip"),
-                    cardSelected: "cursor-pointer border-violet-300 bg-violet-50",
-                    badgeSelected: "bg-violet-100 text-violet-600",
+                    cardSelected: "cursor-pointer border-[var(--brand-color,#151515)] bg-white shadow-[inset_0_0_0_1px_var(--brand-color,#151515)]",
+                    badgeSelected: "bg-[var(--brand-color,#151515)] text-white",
                   },
                   // Explicit per-card classnames, not an interpolated
                   // `border-${accent}-300` string: Tailwind only generates
@@ -1669,12 +1669,12 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
                       }}
                       aria-pressed={selected}
                       className={cn(
-                        "group h-full flex flex-col items-start text-left rounded-xl border px-3.5 py-3 transition-all duration-150 cursor-pointer",
+                        "group h-full flex flex-col items-start text-left rounded-[14px] border px-3.5 py-3 transition-[border-color,box-shadow] duration-150 cursor-pointer",
                         needsStripe
-                          ? "border-zinc-100 bg-zinc-50 hover:border-zinc-200"
+                          ? "border-black/[.08] bg-black/[.02] hover:border-black/[.2]"
                           : selected
                             ? cardSelected
-                            : "border-zinc-100 bg-white hover:border-zinc-200 hover:bg-zinc-50",
+                            : "border-black/[.08] bg-white hover:border-black/[.2]",
                       )}
                     >
                       {/* Bigger icon + badge — a real visual anchor for the
@@ -1683,7 +1683,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
                           regardless of label/description length. */}
                       <span className={cn(
                         "flex items-center justify-center w-10 h-10 rounded-full mb-2 shrink-0",
-                        needsStripe ? "bg-zinc-200 text-zinc-400" : selected ? badgeSelected : "bg-zinc-100 text-zinc-500",
+                        needsStripe ? "bg-black/[.06] text-black/[.32]" : selected ? badgeSelected : "bg-black/[.06] text-black/[.64]",
                       )}>
                         <PresetIcon className="h-5 w-5" />
                       </span>
@@ -1747,7 +1747,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
                   prices. Greyed while every variant is free. */}
               {showMemberPricesRow && (
                 <button type="button" onClick={openItemPrices} disabled={!memberPricesRowEnabled} data-testid="member-prices-row"
-                  className="group w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-zinc-50 text-left transition-colors duration-150 enabled:hover:bg-zinc-100 enabled:cursor-pointer disabled:opacity-60">
+                  className="group w-full flex items-center gap-3 px-4 py-3 rounded-[14px] bg-white border border-black/[.08] text-left transition-[border-color] duration-150 enabled:hover:border-black/[.2] enabled:cursor-pointer disabled:opacity-60">
                   <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full shrink-0" style={memberPricesRowEnabled ? { background: "#fef3c7", color: "#b45309" } : { background: "#f4f4f5", color: "#a1a1aa" }}><BadgePercent className="h-4 w-4" /></span>
                   <span className="flex-1 min-w-0">
                     <span className={`block text-sm truncate ${itemPricesSummary && memberPricesRowEnabled ? "font-medium text-zinc-800" : "text-zinc-500"}`}>{tp("itemMemberPrices.rowTitle")}</span>
@@ -1822,7 +1822,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
           {showApproval && !hideApproval && (
             <div>
               <p className="text-[12.5px] font-medium text-zinc-400 mb-2">{tp("productForm.approval")}</p>
-              <div className="rounded-2xl bg-zinc-50 ring-1 ring-zinc-100/0 divide-y divide-zinc-100 overflow-hidden">
+              <div className="rounded-[14px] bg-white border border-black/[.08] divide-y divide-black/[.08] overflow-hidden">
 
               {/* Buyer applies, seller approves; the payment is held meanwhile.
                   Icon badge + title/subtitle + "Recommended for…" pill mirrors
@@ -1841,7 +1841,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
                 onClick={() => setRequiresApproval(!requiresApproval)}
                 className="w-full flex items-center justify-between px-5 py-4 cursor-pointer hover:bg-zinc-100/60 transition-colors">
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="flex items-center justify-center w-9 h-9 rounded-full bg-indigo-100 text-indigo-600 shrink-0">
+                  <span className="flex items-center justify-center w-9 h-9 rounded-full bg-black/[.06] text-black/[.64] shrink-0">
                     <ShieldCheck className="h-[18px] w-[18px]" />
                   </span>
                   <div className="min-w-0">
@@ -1881,14 +1881,14 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
           {showRepeat && !hideRepeatPurchase && (
           <div>
             <p className="text-[12.5px] font-medium text-zinc-400 mb-2">{tp("productForm.purchases")}</p>
-            <div className="rounded-2xl bg-zinc-50 ring-1 ring-zinc-100/0 divide-y divide-zinc-100 overflow-hidden">
+            <div className="rounded-[14px] bg-white border border-black/[.08] divide-y divide-black/[.08] overflow-hidden">
               <div
                 onClick={() => setAllowRepeatPurchase(!repeatShown)}
                 className="w-full flex items-center justify-between px-5 py-4 cursor-pointer hover:bg-zinc-100/60 transition-colors">
                 <div className="flex items-center gap-3 min-w-0">
                   {/* Was a bare icon, no badge at all — the one row on this
                       step with no colored anchor, matching feedback. */}
-                  <span className="flex items-center justify-center w-9 h-9 rounded-full bg-cyan-100 text-cyan-600 shrink-0">
+                  <span className="flex items-center justify-center w-9 h-9 rounded-full bg-black/[.06] text-black/[.64] shrink-0">
                     <Repeat className="h-[18px] w-[18px]" />
                   </span>
                   <div className="min-w-0">
@@ -1947,7 +1947,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
           {showCommunityAccess && (
             <div>
               <p className="text-[12.5px] font-medium text-zinc-400 mb-2">{tp("productForm.communityAccess")}</p>
-              <div className="rounded-2xl bg-zinc-50 ring-1 ring-zinc-100/0 divide-y divide-zinc-100 overflow-hidden">
+              <div className="rounded-[14px] bg-white border border-black/[.08] divide-y divide-black/[.08] overflow-hidden">
 
                 {/* Who can SEE it. Public and All members are shortcuts that
                     imply every membership tier below them, so picking either
