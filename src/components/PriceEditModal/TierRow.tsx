@@ -92,24 +92,24 @@ export function TierRow({
           ))}
         </div>
         {t.hasForm && (
-          <span className="text-[10px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full shrink-0">
+          <span className="text-[12px] font-medium text-emerald-700 shrink-0">
             {tp("tierRow.formEnabled")}
           </span>
         )}
         {t.priceMode === "pwyw" && (
-          <span className="text-[10px] font-semibold text-violet-600 bg-violet-50 px-2 py-0.5 rounded-full shrink-0">
+          <span className="text-[12px] font-medium text-zinc-500 shrink-0">
             {tp("tierRow.pwyw")}
           </span>
         )}
         {/* Product subscriptions: surface the recurring nature in the list
             so a glance distinguishes one-time products from subscriptions. */}
         {t.isRecurring && (
-          <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full shrink-0">
+          <span className="text-[12px] font-medium text-emerald-700 shrink-0">
             {tp("common.recurring")}
           </span>
         )}
         {t.installmentEnabled && (
-          <span className="text-[10px] font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full shrink-0">
+          <span className="text-[12px] font-medium text-zinc-500 shrink-0">
             {tp("tierRow.installments")}
           </span>
         )}

@@ -71,8 +71,8 @@ export function PencilIcon() {
 
 // Listing status configuration
 export const LISTING_STATUS: Record<string, { label: string; color: string; dot: string }> = {
-  ACTIVE: { label: "Active", color: "text-emerald-600 bg-emerald-50", dot: "bg-emerald-500" },
-  PENDING: { label: "Pending", color: "text-amber-600 bg-amber-50", dot: "bg-amber-500" },
-  PAUSED: { label: "Paused", color: "text-zinc-600 bg-zinc-100", dot: "bg-zinc-400" },
-  CANCELLED: { label: "Cancelled", color: "text-red-600 bg-red-50", dot: "bg-red-500" },
+  ACTIVE: { label: "Active", color: "text-emerald-700", dot: "bg-emerald-500" },
+  PENDING: { label: "Pending", color: "text-amber-700", dot: "bg-amber-500" },
+  PAUSED: { label: "Paused", color: "text-zinc-500", dot: "bg-zinc-400" },
+  CANCELLED: { label: "Cancelled", color: "text-red-600", dot: "bg-red-500" },
 };
