@@ -128,7 +128,7 @@ export function MemberPricingSection({
                 <span className="text-[10px] text-zinc-400 ml-auto">{tp("memberPricingSection.noOverride")}</span>
               )}
               {r.enabled && (
-                <span className="text-[10px] uppercase tracking-wide text-zinc-400 ml-auto">
+                <span className="text-[12.5px] text-zinc-400 ml-auto">
                   {r.mode.replace(/_/g, " ").toLowerCase()}
                 </span>
               )}

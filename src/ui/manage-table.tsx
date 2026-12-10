@@ -101,7 +101,7 @@ export function TableHead({ cols, labels }: { cols: string; labels: React.ReactN
   return (
     <div
       aria-hidden="true"
-      className={`hidden md:grid gap-4 px-5 py-[11px] border-b text-[11px] font-semibold uppercase tracking-[0.06em] ${cols}`}
+      className={`hidden md:grid gap-4 px-5 py-[11px] border-b text-[12.5px] font-medium ${cols}`}
       style={{ background: TOKENS.headBg, borderColor: TOKENS.rule, color: TOKENS.muted }}
     >
       {labels.map((l, i) => <span key={i}>{l}</span>)}

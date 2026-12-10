@@ -201,10 +201,10 @@ export function VariantEditView({
             own box below, where there is room to write (board EditTicket-Full). */}
         <div className="cw2-ticketcard cw2-wrise" data-testid="variant-card-v2">
           <div className="flex min-w-0 flex-1 flex-col justify-center gap-2 py-[18px] pl-[22px] pr-5">
-            <label htmlFor="variant-v2-name" className="text-[11px] font-bold uppercase tracking-[.1em] text-[#8a6a52]">{tp("variantEditView.variantNameV2")}</label>
+            <label htmlFor="variant-v2-name" className="text-[12.5px] font-medium text-zinc-400">{tp("variantEditView.variantNameV2")}</label>
             <span
-              className="flex h-[46px] items-center gap-2 rounded-[12px] border-2 bg-[#fffdfb] px-3 transition-colors"
-              style={nameFocused ? { borderColor: "#cc8450", boxShadow: "0 0 0 4px #faf0ea" } : { borderColor: "#efe6dd" }}
+              className="flex h-[46px] items-center gap-2 rounded-[12px] border bg-white px-3 transition-colors"
+              style={nameFocused ? { borderColor: "#cc8450", boxShadow: "0 0 0 3px color-mix(in srgb,#cc8450 14%,transparent)" } : { borderColor: "rgba(21,21,21,.12)" }}
             >
               <input
                 id="variant-v2-name" value={t.name} maxLength={TIER_NAME_MAX}
@@ -224,7 +224,7 @@ export function VariantEditView({
           </div>
           <span aria-hidden className="cw2-tear" />
           <div className="flex w-[200px] max-w-[42%] flex-none flex-col items-center justify-center gap-1 px-[14px] py-[18px]">
-            <label htmlFor="variant-v2-price" className="text-[11px] font-bold uppercase tracking-[.1em] text-[#8a6a52]">{tp("variantEditView.priceV2")}</label>
+            <label htmlFor="variant-v2-price" className="text-[12.5px] font-medium text-zinc-400">{tp("variantEditView.priceV2")}</label>
             {t.priceMode === "pwyw" ? (
               <span className="text-[18px] font-bold text-zinc-900">{tp("variantEditView.anyAmountV2")}</span>
             ) : (
@@ -242,12 +242,12 @@ export function VariantEditView({
           </div>
         </div>
         <div>
-          <label htmlFor="variant-v2-desc" className="mb-2 block text-[11px] font-bold uppercase tracking-[.1em] text-[#8a6a52]">{tp("variantEditView.descriptionV2")}</label>
+          <label htmlFor="variant-v2-desc" className="mb-2 block text-[12.5px] font-medium text-zinc-400">{tp("variantEditView.descriptionV2")}</label>
           <textarea
             id="variant-v2-desc" value={t.description} maxLength={TIER_DESCRIPTION_MAX}
             onChange={(e) => onUpdate({ description: e.target.value })}
             placeholder={tp("variantEditView.descriptionPlaceholderV2")}
-            className="block min-h-[96px] w-full resize-y rounded-[12px] border-2 border-[#efe6dd] bg-white px-[14px] py-3 text-[14px] leading-[1.5] text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-[#cc8450]"
+            className="block min-h-[96px] w-full resize-y rounded-[12px] border border-black/[.12] bg-white px-[14px] py-3 text-[14px] leading-[1.5] text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-[#cc8450]"
           />
           <div className="mt-1.5 text-right text-[12px] tabular-nums text-zinc-500" data-testid="variant-desc-count">
             {`${t.description.length} / ${TIER_DESCRIPTION_MAX}`}
@@ -538,7 +538,7 @@ function PhysicalCore({ t, onUpdate }: { t: DraftTier; onUpdate: (p: Partial<Dra
   const condition = t.condition ?? "";
   return (
     <div className="space-y-3.5">
-      <p className="text-[10px] font-medium text-zinc-400 uppercase tracking-wider">
+      <p className="text-[12.5px] font-medium text-zinc-400">
         {tp("variantEditView.theItemEveryPhysicalProduct")}
       </p>
       <div>

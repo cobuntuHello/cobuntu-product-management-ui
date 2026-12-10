@@ -64,11 +64,11 @@ export function CapacityControl({ value, onChange, sold, max, isCourse }: Capaci
     `h-[38px] min-w-[92px] px-[14px] rounded-[9px] text-[14px] cursor-pointer transition-colors ${FOCUS_RING} ${
       on ? "bg-white font-semibold text-zinc-900" : "bg-transparent font-medium text-zinc-600"
     }`;
-  const onShadow = "0 1px 2px rgba(0,0,0,.08),0 0 0 2px #efe6dd";
+  const onShadow = "0 1px 2px rgba(0,0,0,.08)";
 
   return (
     <div
-      className="w-full rounded-[16px] border-2 border-b-4 border-[#efe6dd] bg-white py-3 pl-4 pr-3"
+      className="w-full rounded-[16px] border border-black/[.08] bg-white py-3 pl-4 pr-3"
       data-testid="capacity-control"
     >
       <div className="flex flex-wrap items-center gap-x-[14px] gap-y-2">

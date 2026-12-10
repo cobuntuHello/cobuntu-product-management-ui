@@ -127,7 +127,7 @@ export function OwnMemberPrices({ t, segments, state, onRowChange, draftMode }: 
                       value={row.priority}
                       aria-label={`${tp("itemMemberPrices.priorityLabel")} ${name}`}
                       onChange={(e) => onRowChange?.(idx, { priority: e.target.value.replace(/[^0-9-]/g, "") })}
-                      className="h-11 w-[72px] rounded-xl border-2 border-[#efe6dd] bg-white px-3 text-[15px] font-semibold text-zinc-900 outline-none focus:border-[#cc8450]"
+                      className="h-11 w-[72px] rounded-xl border border-black/[.12] bg-white px-3 text-[15px] font-semibold text-zinc-900 outline-none focus:border-[#cc8450]"
                     />
                   </label>
                 )}
@@ -165,7 +165,7 @@ function RenewalScopeControl({
             onClick={() => pressed || onChange(o.value)}
             className="flex items-center h-11 px-3 rounded-[9px] text-[13.5px] cursor-pointer"
             style={pressed
-              ? { background: "#fff", color: "#18181b", fontWeight: 600, boxShadow: "0 1px 2px rgba(0,0,0,.08),0 0 0 2px #efe6dd" }
+              ? { background: "#fff", color: "#18181b", fontWeight: 600, boxShadow: "0 1px 2px rgba(0,0,0,.08)" }
               : { color: "#52525b", fontWeight: 500 }}
           >
             {o.label}

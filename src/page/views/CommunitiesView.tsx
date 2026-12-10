@@ -249,25 +249,25 @@ export function CommunitiesView({ product, productId, communityTag, kind, onUpda
 export const PRODUCT_COMMUNITIES_CSS = `
 .pmui-cm-list{display:flex;flex-direction:column;gap:10px}
 .pmui-cm-row{display:grid;grid-template-columns:minmax(220px,2.4fr) repeat(4,minmax(88px,1fr));align-items:center;gap:12px;padding:16px 20px;color:#18181b;text-decoration:none;box-sizing:border-box}
-.pmui-cm-head{padding-top:0;padding-bottom:6px;font-size:12px;font-weight:600;color:#71717a}
-.pmui-cm-card{background:#fff;border:2px solid #efe6dd;border-bottom-width:4px;border-radius:18px}
-.pmui-cm-total{border-top:2px solid #efe6dd;margin-top:4px;padding-top:18px}
+.pmui-cm-head{padding-top:0;padding-bottom:6px;font-size:12.5px;font-weight:500;color:rgba(21,21,21,.44)}
+.pmui-cm-card{background:#fff;border:1px solid rgba(21,21,21,.08);border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 1px 4px rgba(0,0,0,.03)}
+.pmui-cm-total{border-top:1px solid rgba(21,21,21,.08);margin-top:4px;padding-top:18px}
 .pmui-cm-who{display:flex;align-items:center;gap:12px;min-width:0}
-.pmui-cm-av{width:44px;height:44px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;flex:none;object-fit:cover;background:color-mix(in srgb,var(--brand-color,#cc8450) 12%,#fff);color:color-mix(in srgb,var(--brand-color,#cc8450) 78%,#000)}
+.pmui-cm-av{width:44px;height:44px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px;flex:none;object-fit:cover;background:rgba(21,21,21,.06);color:rgba(21,21,21,.64)}
 .pmui-cm-n b{display:block;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
 .pmui-cm-k{display:none}
-.pmui-cm-pill{display:inline-flex;margin-left:8px;min-height:22px;align-items:center;padding:0 8px;border-radius:999px;background:#fdf0dc;color:#7c3a06;font-size:12px;font-weight:600}
-.pmui-cm-privacy{display:flex;align-items:center;gap:14px;margin-top:20px;padding:14px 18px;border-radius:16px;background:color-mix(in srgb,var(--brand-color,#cc8450) 7%,#fff);border:2px solid color-mix(in srgb,var(--brand-color,#cc8450) 14%,#fff);font-size:13.5px;line-height:1.5;color:#3f3f46}
-.pmui-cm-lock{width:36px;height:36px;border-radius:11px;background:#fff;color:color-mix(in srgb,var(--brand-color,#cc8450) 78%,#000);display:flex;align-items:center;justify-content:center;flex:none}
-.pmui-cm-more{font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:0 16px;border-radius:12px;background:#fff;border:2px solid #efe6dd;border-bottom-width:4px;color:#18181b;cursor:pointer}
-.pmui-cm-more:hover{border-color:var(--brand-color,#cc8450)}
+.pmui-cm-pill{display:inline-flex;margin-left:8px;min-height:22px;align-items:center;font-size:12.5px;font-weight:500;color:#b45309}
+.pmui-cm-privacy{display:flex;align-items:center;gap:14px;margin-top:20px;padding:14px 18px;border-radius:12px;background:rgba(21,21,21,.04);border:0;font-size:13.5px;line-height:1.5;color:#3f3f46}
+.pmui-cm-lock{width:36px;height:36px;border-radius:999px;background:#fff;color:rgba(21,21,21,.64);display:flex;align-items:center;justify-content:center;flex:none}
+.pmui-cm-more{font:inherit;font-size:14px;font-weight:500;min-height:44px;padding:0 16px;border-radius:10px;background:rgba(21,21,21,.04);border:0;color:#151515;cursor:pointer}
+.pmui-cm-more:hover{background:rgba(21,21,21,.08)}
 @media (max-width:767px){
   .pmui-cm-head{display:none}
   .pmui-cm-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;padding:16px}
-  .pmui-cm-who{grid-column:1/-1;padding-bottom:12px;border-bottom:2px solid #f4ede6}
+  .pmui-cm-who{grid-column:1/-1;padding-bottom:12px;border-bottom:1px solid rgba(21,21,21,.08)}
   .pmui-cm-k{display:block;font-size:12px;color:#52525b}
   .pmui-cm-n b{margin-top:3px;font-size:16px}
-  .pmui-cm-total{background:color-mix(in srgb,var(--brand-color,#cc8450) 7%,#fff);border:2px solid color-mix(in srgb,var(--brand-color,#cc8450) 14%,#fff);border-radius:18px;margin-top:2px}
+  .pmui-cm-total{background:rgba(21,21,21,.04);border:0;border-radius:14px;margin-top:2px}
   .pmui-cm-total>span:first-child{grid-column:1/-1}
   .pmui-cm-total>span:empty{display:none}
 }

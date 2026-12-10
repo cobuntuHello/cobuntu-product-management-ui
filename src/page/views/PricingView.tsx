@@ -92,7 +92,7 @@ export interface PricingViewProps {
 function Fact({ k, v, color }: { k: string; v: string; color?: string }) {
   return (
     <div className="flex-1 min-w-[110px] px-4 py-2.5 border-r border-zinc-100 last:border-r-0">
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">{k}</p>
+      <p className="text-[12.5px] font-medium text-zinc-400">{k}</p>
       <p
         className="text-[13px] font-medium mt-0.5 tabular-nums"
         style={{ color: color ?? "#27272a" }}

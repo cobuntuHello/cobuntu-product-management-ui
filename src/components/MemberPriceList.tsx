@@ -7,7 +7,7 @@ import { getSymbol } from "./PriceEditModal/helpers";
 import type { CommunitySegment } from "./PriceEditModal/member-pricing";
 import { shortMoney, type ItemPriceDraftRow } from "./itemMemberPricing";
 
-const BORDER = "#efe6dd";
+const BORDER = "rgba(21,21,21,.12)";
 const ACCENT = "#cc8450";
 export const MEMBER_PRICE_ERROR = "#b42318";
 /**
@@ -67,7 +67,7 @@ export function MemberPriceList({
 
   return (
     <>
-      <div style={{ background: "#fff", border: `2px solid ${BORDER}`, borderBottomWidth: 4, borderRadius: 16 }}>
+      <div style={{ background: "#fff", border: "1px solid rgba(21,21,21,.08)", borderRadius: 14 }}>
         {rows.map((r, i) => {
           const seg = segments.find((s) => s.id === r.segmentId);
           const name = seg?.name ?? "";
@@ -118,7 +118,7 @@ export function MemberPriceList({
                     </span>
                     <label
                       className="inline-flex items-center gap-1.5 h-11 w-[112px] rounded-xl bg-white px-3 text-[15px] font-semibold focus-within:border-[#cc8450]"
-                      style={{ border: `2px solid ${err ? "#e5a3a3" : BORDER}` }}
+                      style={{ border: `1px solid ${err ? "#e5a3a3" : BORDER}` }}
                     >
                       {r.kind === "amount" && <span className="text-zinc-400 font-medium">{sym}</span>}
                       <input

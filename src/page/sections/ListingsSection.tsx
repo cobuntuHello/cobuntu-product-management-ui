@@ -224,7 +224,7 @@ export function ListingsSection({ productId, communityTag, isOpen, onClose, onSh
             <div className="flex-1 overflow-y-auto">
               {leaderCommunities.length > 0 && (
                 <div>
-                  <p className="text-[11px] font-medium text-zinc-400 uppercase tracking-wider px-5 pt-4 pb-2">{tp("listingsSection.yourCommunities")}</p>
+                  <p className="text-[12.5px] font-medium text-zinc-400 px-5 pt-4 pb-2">{tp("listingsSection.yourCommunities")}</p>
                   {leaderCommunities.map(c => (
                     <button key={c.communityTag} onClick={() => handleLeaderAdd(c)} disabled={saving}
                       className="w-full flex items-center gap-3 px-5 py-3 hover:bg-zinc-50 cursor-pointer text-left disabled:opacity-50">
@@ -247,7 +247,7 @@ export function ListingsSection({ productId, communityTag, isOpen, onClose, onSh
               {memberCommunities.length > 0 && (
                 <div>
                   {leaderCommunities.length > 0 && <div className="h-px bg-zinc-100 mx-5" />}
-                  <p className="text-[11px] font-medium text-zinc-400 uppercase tracking-wider px-5 pt-4 pb-2">{tp("listingsSection.memberOf")}</p>
+                  <p className="text-[12.5px] font-medium text-zinc-400 px-5 pt-4 pb-2">{tp("listingsSection.memberOf")}</p>
                   {memberCommunities.map(c => (
                     <button key={c.communityTag} onClick={() => handleMemberRequest(c)} disabled={saving}
                       className="w-full flex items-center gap-3 px-5 py-3 hover:bg-zinc-50 cursor-pointer text-left disabled:opacity-50">
