@@ -12,6 +12,8 @@ import {
 } from "@cobuntu/management-ui-shared";
 
 import { useProductT } from "../i18n/productCopy";
+import { Eye } from "lucide-react";
+import { ModalHeading } from "../ui/modal-heading";
 /**
  * The two visibility axes on a product, in one component.
  *
@@ -158,8 +160,7 @@ export function ProductVisibilityEditModal({
 
   return (
     <ModalShell onClose={onClose}>
-      <h3 className="text-[15px] font-semibold text-zinc-900 mb-1">{copy.title}</h3>
-      <p className="text-[12px] text-zinc-500 mb-4">{copy.blurb}</p>
+      <ModalHeading icon={<Eye />} title={copy.title} subtitle={copy.blurb} className="mb-4" />
 
       {/* The same picker the create form uses: Public and All members are
           shortcuts that imply every membership tier below them. */}

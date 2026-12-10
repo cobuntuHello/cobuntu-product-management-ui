@@ -20,6 +20,8 @@ import {
 } from "../../ui/manage-table";
 
 import { useProductT } from "../../i18n/productCopy";
+import { Undo2 } from "lucide-react";
+import { ModalHeading } from "../../ui/modal-heading";
 /**
  * Who has this product, and who was asked to buy it.
  *
@@ -1011,7 +1013,7 @@ export function BuyersView({
 
             {confirmRevoke && (
                 <ModalShell onClose={() => setConfirmRevoke(null)}>
-                    <h3 className="text-[15px] font-semibold text-zinc-900 mb-1">{tp("common.takeGiftBack")}</h3>
+                    <ModalHeading icon={<Undo2 />} title={tp("common.takeGiftBack")} className="mb-4" />
                     <p className="text-[12px] text-zinc-500 mb-4">
                         {tp("buyersView.revokeBody", { who: confirmRevoke.users?.name || tp("buyersView.thisPerson"), name: product?.name ?? tp("buyersView.thisProduct") })}
                         {" "}
@@ -1038,7 +1040,7 @@ export function BuyersView({
 
             {confirmRevokePending && (
                 <ModalShell onClose={() => setConfirmRevokePending(null)}>
-                    <h3 className="text-[15px] font-semibold text-zinc-900 mb-1">{tp("common.takeGiftBack")}</h3>
+                    <ModalHeading icon={<Undo2 />} title={tp("common.takeGiftBack")} className="mb-4" />
                     <p className="text-[12px] text-zinc-500 mb-4">
                         {tp("buyersView.revokePendingBody", { who: confirmRevokePending.name || confirmRevokePending.email, name: product?.name ?? tp("buyersView.thisProduct") })}
                     </p>

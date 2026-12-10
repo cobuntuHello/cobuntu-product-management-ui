@@ -117,8 +117,9 @@ function priceLabel(t: any): string {
   const cur = t?.products?.currency || "EUR";
   if (t?.priceMode === "pwyw") return getProductT("marketplaceUi.productUi")("common.payWhatYouWant");
   const minor = Number(t?.products?.price ?? 0);
-  if (!minor || minor <= 0) return getProductT("marketplaceUi.productUi")("common.free");
-  const base = `${getSymbol(cur)}${toDisplay(minor, cur).toFixed(2)}`;
+  // Zero shows as an amount in the item's currency (€0.00), never "Free".
+  const amount = Number.isFinite(minor) && minor > 0 ? minor : 0;
+  const base = `${getSymbol(cur)}${toDisplay(amount, cur).toFixed(2)}`;
   return t?.products?.isRecurring
     ? `${base}/${t.products.recurringInterval === "yearly" ? "yr" : "mo"}`
     : base;

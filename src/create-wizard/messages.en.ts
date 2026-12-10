@@ -527,6 +527,7 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
         "yearly": "Yearly"
       },
       "deleteModal": {
+        "deleteCourse": "Delete course?",
         "deleteProduct": "Delete product?",
         "permanentlyDelete": "This will permanently delete “{name}” and remove it from all community listings. This cannot be undone."
       },
@@ -764,10 +765,12 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
         "editName": "Edit Name"
       },
       "overviewActionCards": {
+        "deleteCourse": "Delete Course",
         "deleteProduct": "Delete Product",
         "label": "Actions",
         "scrollNext": "More actions",
         "scrollPrev": "Previous actions",
+        "shareCourse": "Share Course",
         "shareProduct": "Share Product"
       },
       "ownershipToggle": {

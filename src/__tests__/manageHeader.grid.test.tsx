@@ -90,13 +90,14 @@ describe("productManageAccess", () => {
 
 describe("productManageFacts", () => {
   const tp = (k: string, v?: Record<string, string | number>) => (k.endsWith("free") ? "Free" : `From ${v?.price}`);
-  it("its own price, else the lowest paid tier, else Free; and the category when there is one", () => {
+  it("its own price, else the lowest paid tier, else €0.00 (never Free); and the category when there is one", () => {
     expect(productManageFacts({ price: 2000, currency: "EUR", category: { name: "Courses and programmes" } }, tp)).toEqual([
       { icon: "price", label: "€20.00" },
       { icon: "category", label: "Courses and programmes" },
     ]);
     expect(productManageFacts({ price: 0, tiers: [{ price: 1500 }, { price: 900 }, { price: 0 }] }, tp)[0].label).toBe("From €9.00");
-    expect(productManageFacts({ price: null }, tp)).toEqual([{ icon: "price", label: "Free" }]);
+    expect(productManageFacts({ price: null }, tp)).toEqual([{ icon: "price", label: "€0.00" }]);
+    expect(productManageFacts({ price: 0, currency: "USD" }, tp)[0].label).toBe("US$0.00");
     // The subcategory is the category tile's second line, never joined by a dot.
     expect(productManageFacts({ price: null, category: { name: "Learning" }, subCategory: { name: "Finance" } }, tp)[1])
       .toEqual({ icon: "category", label: "Learning", sub: "Finance" });
@@ -120,7 +121,7 @@ describe("ProductManageHeader with the grid", () => {
         {...props}
         kind="course"
         state="live"
-        facts={[{ icon: "price", label: "Free" }, { icon: "category", label: "Courses and programmes" }]}
+        facts={[{ icon: "price", label: "€0.00" }, { icon: "category", label: "Courses and programmes" }]}
         relationship="You manage this as a community leader"
         accessGrid={{ kind: "course", role: "leaderHosting", owner: { kind: "community", name: "Método Semillas" }, canEdit: true, listings: [{ name: "Método Semillas" }] }}
       />,
@@ -128,7 +129,7 @@ describe("ProductManageHeader with the grid", () => {
     expect(screen.getByTestId("header-state").textContent).toBe("Live");
     expect(document.body.textContent).toContain("Course");
     expect(screen.getByRole("heading", { level: 1 }).className).toContain("pmui-hd-title");
-    expect(screen.getByTestId("header-fact-price").textContent).toContain("Free");
+    expect(screen.getByTestId("header-fact-price").textContent).toContain("€0.00");
     expect(screen.getByTestId("header-fact-category").textContent).toContain("Courses and programmes");
     expect(screen.getByTestId("manage-access-can").textContent).toContain("Edit everything");
     expect(screen.getByTestId("manage-access-can").textContent).toContain("Payouts go to Método Semillas");

@@ -6,6 +6,8 @@ import { EventTags } from "../ui/event-tags";
 import { useProductManagementConfig, useJsonHeaders } from "../config";
 
 import { useProductT } from "../i18n/productCopy";
+import { Tag } from "lucide-react";
+import { ModalHeading } from "../ui/modal-heading";
 type Tag = { id: string; name: string };
 
 /**
@@ -64,10 +66,7 @@ export function TagsEditModal({
 
   return (
     <ModalShell onClose={onClose} width="w-full sm:w-[520px]">
-      <h3 className="text-[15px] font-semibold text-zinc-900 mb-1">{tp("common.tags")}</h3>
-      <p className="text-[12px] text-zinc-500 mb-4">
-        {tp("tagsEditModal.howBuyersFindThisWhen")}
-      </p>
+      <ModalHeading icon={<Tag />} title={tp("common.tags")} subtitle={tp("tagsEditModal.howBuyersFindThisWhen")} className="mb-4" />
       <div className="mb-4">
         <EventTags selectedTags={tags} onTagsChange={setTags} placeholder={tp("common.searchTags")} />
       </div>

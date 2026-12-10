@@ -8,9 +8,11 @@ interface Props {
   productName: string;
   onDelete: () => Promise<void>;
   onClose: () => void;
+  /** A course's window asks "Delete course?", not "Delete product?". */
+  isCourse?: boolean;
 }
 
-export function DeleteModal({ productName, onDelete, onClose }: Props) {
+export function DeleteModal({ productName, onDelete, onClose, isCourse = false }: Props) {
   const tp = useProductT("marketplaceUi.productUi");
   const [deleting, setDeleting] = useState(false);
 
@@ -29,7 +31,7 @@ export function DeleteModal({ productName, onDelete, onClose }: Props) {
   return (
     <ActionDialog
       tone="delete"
-      title={tp("deleteModal.deleteProduct")}
+      title={tp(isCourse ? "deleteModal.deleteCourse" : "deleteModal.deleteProduct")}
       subtitle={tp("deleteModal.permanentlyDelete", { name: productName })}
       onClose={onClose}
       footer={

@@ -4,6 +4,8 @@ import { useState } from "react";
 import { ModalShell } from "../ui/modal-shell";
 
 import { useProductT } from "../i18n/productCopy";
+import { PenLine } from "lucide-react";
+import { ModalHeading } from "../ui/modal-heading";
 interface Props {
   currentName: string;
   onSave: (name: string) => Promise<void>;
@@ -28,7 +30,7 @@ export function NameEditModal({ currentName, onSave, onClose }: Props) {
 
   return (
     <ModalShell onClose={onClose}>
-      <h3 className="text-[15px] font-semibold text-zinc-900 mb-4">{tp("nameEditModal.editName")}</h3>
+      <ModalHeading icon={<PenLine />} title={tp("nameEditModal.editName")} className="mb-4" />
       <input
         value={name}
         onChange={e => setName(e.target.value)}

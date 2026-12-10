@@ -4,6 +4,8 @@ import { useProductManagementConfig, useJsonHeaders } from "../config";
 import { RefundPolicyField, type RefundPolicyValue } from "@cobuntu/management-ui-shared";
 
 import { useProductT } from "../i18n/productCopy";
+import { RotateCcw } from "lucide-react";
+import { ModalHeading } from "../ui/modal-heading";
 /**
  * Seller-facing editor for a product's refund policy, on the manage page. Shares
  * the SAME control as the create wizard's "Policies & access" step
@@ -56,10 +58,7 @@ export function ProductRefundPolicyEditModal({
 
     return (
         <ModalShell onClose={onClose}>
-            <h3 className="text-[15px] font-semibold text-zinc-900 mb-1">{tp("productRefundPolicyEditModal.refundPolicy")}</h3>
-            <p className="text-[12px] text-zinc-500 mb-4">
-                {tp("productRefundPolicyEditModal.chooseWhetherBuyersCanRefund")}
-            </p>
+            <ModalHeading icon={<RotateCcw />} title={tp("productRefundPolicyEditModal.refundPolicy")} subtitle={tp("productRefundPolicyEditModal.chooseWhetherBuyersCanRefund")} className="mb-4" />
 
             <div className="mb-4">
                 <RefundPolicyField value={value} onChange={setValue} anchor="PURCHASE" />
