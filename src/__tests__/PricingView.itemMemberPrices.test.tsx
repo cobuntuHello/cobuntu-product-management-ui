@@ -50,7 +50,10 @@ describe("PricingView: member prices for the whole product", () => {
     renderView();
     const row = await screen.findByTestId("manage-member-prices-row");
     await waitFor(() => expect(row.textContent).toContain("Creators membership 20% off"));
-    expect(screen.getByText(/Own member prices/).textContent).toContain("€30.00");
+    // The variant keeping its own prices says so on its own row, beside its price.
+    const own = screen.getByText(/Own member prices/).closest("button")!;
+    expect(own.textContent).toContain("Early bird");
+    expect(own.textContent).toContain("€30.00");
   });
 
   it("saves through the item route and says when the listing went back for review", async () => {

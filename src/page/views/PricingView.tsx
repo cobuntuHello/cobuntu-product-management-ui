@@ -1,16 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { BadgePercent, ChevronRight, Layers } from "lucide-react";
-import { DiscountCodesSection, PricingSectionHeading } from "@cobuntu/management-ui-shared";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { BadgePercent, ChevronRight, ClipboardList, Heart, Layers, Package, Plus, Users } from "lucide-react";
+import { DiscountCodesSection, ModalShell as SharedModalShell } from "@cobuntu/management-ui-shared";
 import { PriceEditModal } from "../../components/PriceEditModal";
 import {
   getSymbol,
   toDisplay,
   loadDonationFromProduct,
   buildDonationBody,
+  type SignupForm,
 } from "../../components/PriceEditModal/helpers";
-import { DonationsHeading, DonationsSection } from "../../components/PriceEditModal/DonationsSection";
+import { DonationsSection } from "../../components/PriceEditModal/DonationsSection";
+import { SharedStockCard } from "../../components/PriceEditModal/SharedStockCard";
 import type { DonationDraft } from "../../components/PriceEditModal/types";
 import { useProductManagementConfig, useJsonHeaders } from "../../config";
 import { useCan } from "../../lib/manageAccess";
@@ -25,6 +27,7 @@ import {
   type InheritedAmountOffCheck,
   type ItemMemberPrice,
 } from "../../components/itemMemberPricing";
+import { MODAL_BUTTON_PRIMARY, MODAL_BUTTON_PRIMARY_STYLE, MODAL_BUTTON_SECONDARY, MODAL_BUTTON_SECONDARY_STYLE } from "../../ui/modal-heading";
 
 import { useProductT, getProductT } from "../../i18n/productCopy";
 import { MemberPriceError, MemberPriceWarning } from "../../components/MemberPriceList";
@@ -66,11 +69,15 @@ import { MemberPriceError, MemberPriceWarning } from "../../components/MemberPri
  * draftMode, because saved tiers reuse their backend id as `localId`
  * (PriceEditModal:305).
  *
- * The facts come from `product.tiers`, which the page already holds, so this
- * view carries no loading state of its own. That bounds what it can report:
- * file counts and attribute counts live on the modal's own richer fetch, not
- * in this payload, so they are not claimed here rather than being rendered as
- * a confident "None".
+ * The variant rows read `product.tiers`, which the page already holds. File
+ * counts and attribute counts live on the modal's own richer fetch, not in
+ * this payload, so they are not claimed here rather than being rendered as a
+ * confident "None". The whole-product stock and form are the two exceptions:
+ * each has its own small read (see "THE WHOLE PRODUCT'S STOCK" below), and
+ * its tile simply does not render until that read answers.
+ *
+ * Layout A (approved 10 Dec 2026): the whole-product tiles, then the variants
+ * as one list of rows, then discount codes. See PRICING_CSS and HUE below.
  */
 
 export interface PricingViewProps {
@@ -86,21 +93,6 @@ export interface PricingViewProps {
   showMemberPricing?: boolean;
   /** See PriceEditModal's memberPricingScope. */
   memberPricingScope?: MemberPricingScope;
-}
-
-/** One fact-strip cell, matching the wizard's. */
-function Fact({ k, v, color }: { k: string; v: string; color?: string }) {
-  return (
-    <div className="flex-1 min-w-[110px] px-4 py-2.5 border-r border-zinc-100 last:border-r-0">
-      <p className="text-[12.5px] font-medium text-zinc-400">{k}</p>
-      <p
-        className="text-[13px] font-medium mt-0.5 tabular-nums"
-        style={{ color: color ?? "#27272a" }}
-      >
-        {v}
-      </p>
-    </div>
-  );
 }
 
 /**
@@ -124,6 +116,130 @@ function priceLabel(t: any): string {
     ? `${base}/${t.products.recurringInterval === "yearly" ? "yr" : "mo"}`
     : base;
 }
+
+/*
+ * LAYOUT A (approved 10 Dec 2026): what applies to the WHOLE product or
+ * course first, as a row of tiles, then the variants as one list, then
+ * discount codes. The same order the create wizard thinks in: the item's
+ * stock or places, its sign-up form, its member prices and donations are
+ * set once, and each variant may override the stock and the form ("own").
+ *
+ * Each setting keeps ONE colour wherever it appears, only in its icon well:
+ * stock and places green (people, as on Overview), the form blue, member
+ * prices violet, donations rose, variants blue. Text, cards and buttons stay
+ * neutral.
+ */
+const HUE = {
+  stock: "#16a34a",
+  form: "#2563eb",
+  memberPrices: "#7c3aed",
+  donations: "#e11d48",
+  variant: "#2563eb",
+} as const;
+
+/*
+ * Responsive rules live in one scoped stylesheet: the tile count varies
+ * (1 to 4) and the variant row reflows under 640px, neither of which a
+ * class name built at runtime can express once the host app's Tailwind has
+ * scanned this package.
+ */
+const PRICING_CSS = `
+.pmui-pr-tiles{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:640px){.pmui-pr-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1024px){.pmui-pr-tiles{grid-template-columns:repeat(var(--pmui-n,4),minmax(0,1fr))}}
+.pmui-pr-tile{display:flex;align-items:center;gap:14px;min-width:0;width:100%;padding:18px 20px;border-radius:14px;background:#fff;border:1px solid rgba(21,21,21,.08);text-align:left;font:inherit;color:inherit;box-sizing:border-box}
+button.pmui-pr-tile{cursor:pointer;transition:border-color .15s ease}
+button.pmui-pr-tile:hover:not(:disabled){border-color:rgba(21,21,21,.2)}
+button.pmui-pr-tile:disabled{cursor:default;opacity:.6}
+.pmui-pr-list{border-radius:14px;background:#fff;border:1px solid rgba(21,21,21,.08);overflow:hidden}
+.pmui-pr-row{display:flex;align-items:center;gap:18px;width:100%;padding:16px 20px;background:transparent;border:0;text-align:left;font:inherit;color:inherit;box-sizing:border-box}
+.pmui-pr-row+.pmui-pr-row{border-top:1px solid rgba(21,21,21,.07)}
+button.pmui-pr-row{cursor:pointer;transition:background-color .15s ease}
+button.pmui-pr-row:hover{background:rgba(21,21,21,.02)}
+.pmui-pr-main{display:flex;align-items:center;gap:14px;flex:1 1 0;min-width:0}
+.pmui-pr-cols{display:flex;align-items:center;gap:18px;flex:none}
+.pmui-pr-col{width:150px;min-width:0}
+.pmui-pr-status{width:110px}
+.pmui-pr-chev{display:flex;flex:none;color:#d4d4d8}
+@media(max-width:639px){
+.pmui-pr-row{flex-wrap:wrap;gap:10px 12px;padding:14px 16px}
+.pmui-pr-main{flex:1 1 calc(100% - 30px)}
+.pmui-pr-chev{order:2}
+.pmui-pr-cols{order:3;width:100%;flex-wrap:wrap;gap:10px 18px;padding-left:54px}
+.pmui-pr-col{width:auto;min-width:88px}
+.pmui-pr-status{width:auto}
+}`;
+
+/** The coloured square an icon sits in: the setting's colour, tinted. */
+function IconWell({ hue, size = 44, radius = 12, children }: { hue: string; size?: number; radius?: number; children: ReactNode }) {
+  return (
+    <span
+      aria-hidden
+      className="flex items-center justify-center shrink-0"
+      style={{ width: size, height: size, borderRadius: radius, background: `color-mix(in srgb, ${hue} 11%, transparent)`, color: hue }}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** One "whole product" setting. A button only when it can be opened. */
+function SettingTile({ icon, hue, label, value, sub, onOpen, disabled, testId }: {
+  icon: ReactNode; hue: string; label: string; value: string; sub: string;
+  onOpen?: () => void; disabled?: boolean; testId: string;
+}) {
+  const inner = (
+    <>
+      <IconWell hue={hue}>{icon}</IconWell>
+      <span className="flex-1 min-w-0 block">
+        <span className="block text-[13px] text-zinc-500">{label}</span>
+        <span className="block text-[16px] font-semibold text-zinc-900 mt-0.5 truncate">{value}</span>
+        <span className="block text-[12.5px] text-zinc-400 mt-0.5 truncate">{sub}</span>
+      </span>
+      {onOpen && !disabled && <span className="pmui-pr-chev"><ChevronRight className="h-[18px] w-[18px]" /></span>}
+    </>
+  );
+  return onOpen ? (
+    <button type="button" className="pmui-pr-tile" onClick={onOpen} disabled={disabled} data-testid={testId}>{inner}</button>
+  ) : (
+    <div className="pmui-pr-tile" data-testid={testId}>{inner}</div>
+  );
+}
+
+/** A column in a variant row: small label over the value, with an "own" tag for an override. */
+function RowFact({ label, value, own, ownLabel }: { label: string; value: string; own?: boolean; ownLabel: string }) {
+  return (
+    <span className="pmui-pr-col block">
+      <span className="block text-[12px] text-zinc-400">{label}</span>
+      <span className="flex items-center text-[14px] text-zinc-800 mt-0.5 whitespace-nowrap tabular-nums">
+        <span className="truncate">{value}</span>
+        {own && (
+          <span className="ml-1.5 shrink-0 rounded-[6px] px-1.5 py-0.5 text-[11.5px] font-medium text-zinc-600" style={{ background: "rgba(21,21,21,.05)" }} data-testid="variant-own-tag">
+            {ownLabel}
+          </span>
+        )}
+      </span>
+    </span>
+  );
+}
+
+/** Published / Draft as a coloured dot and plain text, never a pill. */
+function StatusDot({ published, label }: { published: boolean; label: string }) {
+  return (
+    <span className="pmui-pr-status flex items-center gap-2 text-[14px] text-zinc-700">
+      <span aria-hidden className="h-[7px] w-[7px] rounded-full shrink-0" style={{ background: published ? "#16a34a" : "#d97706" }} />
+      {label}
+    </span>
+  );
+}
+
+/** A form's questions, separators aside: what the Sign-up form tile counts. */
+function questionCount(form: SignupForm | null): number {
+  return (form?.fields ?? []).filter((f: any) => f && f.type !== "SEPARATOR").length;
+}
+
+/** The editor opened on the product's own sign-up form (T-421). */
+const PRODUCT_FORM = "__product_form__";
 
 export function PricingView({
   product,
@@ -176,11 +292,24 @@ export function PricingView({
   const [donation, setDonation] = useState<DonationDraft>(() => loadDonationFromProduct(product));
   const [donationDirty, setDonationDirty] = useState(false);
   const [savingDonation, setSavingDonation] = useState(false);
+  /*
+   * Donations open in a window of their own from the Donations tile. What was
+   * last saved is kept so Cancel puts the draft back: closing the window
+   * leaves the product as it was.
+   */
+  const [donationOpen, setDonationOpen] = useState(false);
+  const donationSaved = useRef<DonationDraft>(donation);
 
   const updateDonation = (patch: Partial<DonationDraft>) => {
     if (!canEdit) return;
     setDonationDirty(true);
     setDonation((d) => ({ ...d, ...patch }));
+  };
+
+  const cancelDonation = () => {
+    setDonation(donationSaved.current);
+    setDonationDirty(false);
+    setDonationOpen(false);
   };
 
   const saveDonation = async () => {
@@ -199,7 +328,9 @@ export function PricingView({
         const e = await res.json().catch(() => ({}));
         throw new Error(e.error || "Failed to save donation settings");
       }
+      donationSaved.current = donation;
       setDonationDirty(false);
+      setDonationOpen(false);
       showToast(tp("pricingView.donationsUpdated"));
       onUpdate();
     } catch (e: any) {
@@ -213,6 +344,96 @@ export function PricingView({
   const productType: string = product?.productType || "DIGITAL";
   const isPhysical = productType === "PHYSICAL";
   const currency: string = tiers[0]?.products?.currency || product?.currency || "EUR";
+  /** "course" or "product": picks the words (Places / Stock, students / buyers). */
+  const kind = productType === "COURSE" ? "course" : "product";
+
+  /*
+   * THE WHOLE PRODUCT'S STOCK OR PLACES (T-442) AND SIGN-UP FORM (T-421).
+   *
+   * Both existed only inside the variant editor's own list, which this tab
+   * skips, so a seller could not see them here. Read from their own endpoints
+   * (the editor reads the same two), again whenever the variant editor closes,
+   * since that is where a variant's own form or limit changes. Both need the
+   * seller's rights, so only an editor asks; a failure hides that tile, as the
+   * editor hides its card.
+   */
+  const { authHeaders } = useProductManagementConfig();
+  const [stock, setStock] = useState<{ limit: number | null; taken: number } | null>(null);
+  const [shared, setShared] = useState<{ formData: SignupForm | null; ownFormTierIds: string[] } | null>(null);
+  const [wholeReads, setWholeReads] = useState(0);
+  useEffect(() => {
+    if (!canEdit || editingTier !== null || !productId) return;
+    let cancelled = false;
+    const base = `${apiBaseUrl}/api/communities/${communityTag}/products/${productId}`;
+    const get = (path: string) =>
+      fetch(`${base}/${path}`, { headers: authHeaders() })
+        .then(async (r) => (r && r.ok ? r.json().catch(() => null) : null))
+        .catch(() => null);
+    void get("stock-limit").then((d: any) => {
+      if (cancelled || !d || typeof d !== "object" || !("stockLimit" in d)) return;
+      setStock({ limit: d.stockLimit == null ? null : Number(d.stockLimit), taken: Number(d.taken ?? 0) || 0 });
+    });
+    void get("shared-form").then((d: any) => {
+      if (cancelled || !d || typeof d !== "object" || !("formData" in d)) return;
+      setShared({ formData: d.formData ?? null, ownFormTierIds: Array.isArray(d.ownFormTierIds) ? d.ownFormTierIds : [] });
+    });
+    return () => { cancelled = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canEdit, editingTier, productId, communityTag, apiBaseUrl, wholeReads]);
+
+  /*
+   * The stock / places window. The control and its sentences are the variant
+   * editor's own card (SharedStockCard); this only gives it a window with its
+   * own Save, the same PUT the editor makes.
+   *
+   * No contradictions (approved 28 Nov, as in the editor): lowering the shared
+   * limit below a variant's own lowers that variant to match.
+   */
+  const [stockOpen, setStockOpen] = useState(false);
+  const [stockDraft, setStockDraft] = useState("");
+  const [savingStock, setSavingStock] = useState(false);
+  const openStock = () => {
+    if (!canEdit || !stock) return;
+    setStockDraft(stock.limit == null ? "" : String(stock.limit));
+    setStockOpen(true);
+  };
+  const saveStock = async () => {
+    if (!canEdit || !stock || savingStock) return;
+    setSavingStock(true);
+    try {
+      const n = stockDraft.trim() === "" ? null : Number(stockDraft);
+      const base = `${apiBaseUrl}/api/communities/${communityTag}/products/${productId}`;
+      const res = await fetch(`${base}/stock-limit`, {
+        method: "PUT", headers: jsonHeaders(), body: JSON.stringify({ stockLimit: n }),
+      });
+      if (!res.ok) {
+        const e = await res.json().catch(() => ({}));
+        throw new Error(e.error || tp("sharedStock.saveFailed"));
+      }
+      if (n != null && Number.isFinite(n) && n > 0) {
+        for (const t of tiers) {
+          const own = t?.capacity != null ? Number(t.capacity) : null;
+          if (own == null || !Number.isFinite(own) || own <= n) continue;
+          const r = await fetch(`${base}/tiers/${t.id}`, {
+            method: "PUT", headers: jsonHeaders(), body: JSON.stringify({ capacity: n }),
+          });
+          if (!r.ok) {
+            const e = await r.json().catch(() => ({}));
+            throw new Error(e.error || tp("sharedStock.saveFailed"));
+          }
+        }
+      }
+      setStock((c) => (c ? { ...c, limit: n } : c));
+      setStockOpen(false);
+      setWholeReads((x) => x + 1);
+      showToast(tp("pricingTab.stockUpdated", { kind }));
+      onUpdate();
+    } catch (e: any) {
+      showToast(e?.message || tp("sharedStock.saveFailed"));
+    } finally {
+      setSavingStock(false);
+    }
+  };
 
   /*
    * MEMBER PRICES FOR THE WHOLE PRODUCT (T-448).
@@ -295,49 +516,139 @@ export function PricingView({
     onUpdate();
   };
 
+  /* ── What the tiles say ─────────────────────────────────────────────── */
+  const sym = getSymbol(currency);
+  const ownFormNames = shared
+    ? tiers.filter((t: any) => shared.ownFormTierIds.includes(t.id)).map((t: any) => String(t?.name ?? "").trim()).filter(Boolean)
+    : [];
+  const donationSub = !donation.enabled
+    ? tp("pricingTab.donationsNotAsked")
+    : donation.mode === "pwyw"
+      ? tp("pricingTab.donationsAnyAmount")
+      : donation.amounts.filter((x) => String(x).trim()).map((x) => `${sym}${x}`).join(", ") || tp("pricingTab.donationsAnyAmount");
+  const showMemberTile = memberPricesOn && segments.length > 0;
+  const tileCount = (stock ? 1 : 0) + (shared ? 1 : 0) + (showMemberTile ? 1 : 0) + 1;
+  const stockWord = (n: number) => tp(kind === "course" ? "pricingTab.placesValue" : "pricingTab.stockValue", { count: n });
+
   return (
-    <div className="space-y-6">
-      {/* No card around these sections.
-          The variant cards are the objects on this page; wrapping them in
-          another bordered surface nested a card inside a card and made the
-          real ones read as list rows rather than as the things you open. */}
-      <div>
-        {/* The one heading style every Pricing section shares (approved redesign, 2026-11-16). */}
-        <PricingSectionHeading
-          title={tp("pricingView.variants")}
-          description={tp("pricingView.eachVariantIsAVersion", { kind: isPhysical ? "physical" : "digital" })}
-        />
+    <div className="space-y-9">
+      <style>{PRICING_CSS}</style>
+
+      {/* For the whole product or course: set once, every variant uses it unless it has its own. */}
+      <section>
+        <p className="m-0 mb-3 text-[13px] font-semibold uppercase tracking-[.06em] text-zinc-400" data-testid="pricing-whole-eyebrow">
+          {tp("pricingTab.forWhole", { kind })}
+        </p>
+        <div className="pmui-pr-tiles" style={{ "--pmui-n": String(tileCount) } as CSSProperties}>
+          {stock && (
+            <SettingTile
+              testId="pricing-tile-stock"
+              icon={kind === "course" ? <Users className="h-5 w-5" /> : <Package className="h-5 w-5" />}
+              hue={HUE.stock}
+              label={tp(kind === "course" ? "pricingTab.places" : "pricingTab.stock")}
+              value={stock.limit != null ? stockWord(stock.limit) : tp("common.unlimited")}
+              sub={stock.limit != null ? tp("pricingTab.sharedByEvery") : tp("pricingTab.eachOwnLimit")}
+              onOpen={canEdit ? openStock : undefined}
+            />
+          )}
+          {shared && (
+            <SettingTile
+              testId="pricing-tile-form"
+              icon={<ClipboardList className="h-5 w-5" />}
+              hue={HUE.form}
+              label={tp("pricingTab.signUpForm")}
+              value={tp("pricingTab.questions", { count: questionCount(shared.formData) })}
+              sub={ownFormNames.length > 0
+                ? tp("pricingTab.haveTheirOwn", { names: ownFormNames.join(", "), count: ownFormNames.length })
+                : tp("pricingTab.askedOfEvery", { kind })}
+              onOpen={canEdit ? () => openTier(PRODUCT_FORM) : undefined}
+            />
+          )}
+          {showMemberTile && (
+            <SettingTile
+              testId="manage-member-prices-row"
+              icon={<BadgePercent className="h-5 w-5" />}
+              hue={HUE.memberPrices}
+              label={tp("itemMemberPrices.rowTitle")}
+              value={!anyPaid ? tp("pricingTab.donationsOff") : itemSummary ?? tp("pricingTab.donationsOff")}
+              sub={!anyPaid ? tp("itemMemberPrices.rowNeedsPaid") : itemSummary ? tp("pricingTab.memberPricesSub") : tp("itemMemberPrices.rowOff")}
+              onOpen={() => anyPaid && setItemPricesOpen(true)}
+              disabled={!anyPaid}
+            />
+          )}
+          <SettingTile
+            testId="pricing-tile-donations"
+            icon={<Heart className="h-5 w-5" />}
+            hue={HUE.donations}
+            label={tp("pricingTab.donations")}
+            value={donation.enabled ? tp("pricingTab.donationsOn") : tp("pricingTab.donationsOff")}
+            sub={donationSub}
+            onOpen={canEdit ? () => setDonationOpen(true) : undefined}
+          />
+        </div>
+      </section>
+
+      {/* The variants: one list, one row each, the whole row opens its editor. */}
+      <section>
+        <div className="flex items-end justify-between gap-4 mb-3.5">
+          <div className="min-w-0">
+            <h3 className="m-0 text-[18px] font-semibold text-zinc-900">{tp("pricingView.variants")}</h3>
+            <p className="m-0 mt-1 text-[13.5px] text-zinc-500">
+              {tp(canEdit ? "pricingTab.variantsSub" : "pricingTab.variantsSubReadOnly", { kind })}
+            </p>
+          </div>
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => openTier("__new__")}
+              className="inline-flex shrink-0 items-center gap-1.5 h-10 px-3.5 rounded-[10px] text-[14px] font-medium text-zinc-900 cursor-pointer border-0 transition-[filter] hover:brightness-95"
+              style={{ background: "rgba(21,21,21,.04)" }}
+            >
+              <Plus className="h-4 w-4" />
+              {tp("common.addVariant")}
+            </button>
+          )}
+        </div>
 
         {tiers.length > 0 && (
-          <div className="space-y-2 mb-3">
+          <div className="pmui-pr-list" data-testid="pricing-variant-list">
             {tiers.map((t: any) => {
               const cap = t?.capacity != null ? Number(t.capacity) : null;
+              const hasCap = cap != null && Number.isFinite(cap);
               // `tier_forms` is the relation, `formId` the denormalised column.
               // Either means a form is linked.
               const hasForm = (t?.tier_forms && t.tier_forms.length > 0) || !!t?.formId;
+              const ownForm = !!shared && shared.ownFormTierIds.includes(t.id);
               const published = !!t?.publishedAt;
+              const ownPrices = memberPricesOn && segments.length > 0 && Number(t?.products?.price ?? 0) > 0
+                && t?.memberPricingSource === "OWN";
+              // The quiet line under the name: what is not a column. Licence is
+              // digital-only; "Licence: Not set" on a boxed item would mislead.
+              const subParts = [
+                ownPrices ? tp("itemMemberPrices.ownRowSub") : null,
+                !isPhysical ? tp("pricingTab.licence", {
+                  state: t?.licenseTerms && String(t.licenseTerms).trim() ? tp("common.set") : tp("common.notSet"),
+                }) : null,
+              ].filter(Boolean);
+              // 0 is a real cap (sold out), only null is unlimited (T-449).
+              const placesValue = hasCap
+                ? String(cap)
+                : stock?.limit != null ? tp("pricingTab.sharesThe", { count: stock.limit }) : tp("common.unlimited");
+              const formValue = ownForm ? tp("pricingTab.itsOwn")
+                : shared?.formData ? tp("pricingTab.itemsForm", { kind })
+                  : hasForm ? tp("common.linked") : tp("common.none");
 
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => openTier(t.id)}
-                  className="group w-full text-left rounded-xl bg-white border border-zinc-100 hover:bg-zinc-50 hover:border-zinc-200 transition-all duration-150 cursor-pointer overflow-hidden"
-                >
-                  <div className="flex items-center gap-3 px-4 py-3">
-                    <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-zinc-200 text-zinc-600">
-                      <Layers className="h-3.5 w-3.5" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-[14px] font-semibold text-zinc-800 truncate">
+              const body = (
+                <>
+                  <span className="pmui-pr-main">
+                    <IconWell hue={HUE.variant} size={40} radius={11}><Layers className="h-[18px] w-[18px]" /></IconWell>
+                    <span className="flex-1 min-w-0 block">
+                      <span className="block text-[15px] font-semibold text-zinc-900 truncate">
                         {t?.name?.trim() || tp("common.unnamedVariant")}
-                      </p>
-                      <p className="text-[12px] text-zinc-400 mt-0.5 truncate">
-                        {priceLabel(t)}
-                        {memberPricesOn && segments.length > 0 && Number(t?.products?.price ?? 0) > 0
-                          && t?.memberPricingSource === "OWN"
-                          ? ` · ${tp("itemMemberPrices.ownRowSub")}` : ""}
-                      </p>
+                      </span>
+                      {subParts.length > 0 && (
+                        <span className="block text-[13px] text-zinc-500 mt-0.5 truncate">{subParts.join(" · ")}</span>
+                      )}
                       {amountOff(t.id).rowErrors.map((line) => (
                         <MemberPriceError key={line} row testId="pricing-variant-over-price-error">{line}</MemberPriceError>
                       ))}
@@ -347,136 +658,34 @@ export function PricingView({
                           {tp("itemMemberPrices.wouldBeFreeRow", { name })}
                         </MemberPriceWarning>
                       ))}
-                    </div>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-zinc-300 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-zinc-400" />
-                  </div>
-                  {/* Curated-always, as in the wizard: the knobs a seller should
-                      discover show even when unset. Licence is digital-only --
-                      "Licence: Not set" on a boxed item would mislead rather
-                      than teach. */}
-                  <div className="flex flex-wrap border-t border-zinc-100">
-                    {/* 0 is a real cap (sold out), only null is unlimited (T-449). */}
-                    <Fact k="Capacity" v={cap != null && Number.isFinite(cap) ? String(cap) : tp("common.unlimited")} />
-                    {!isPhysical && (
-                      <Fact
-                        k="Licence"
-                        v={t?.licenseTerms && String(t.licenseTerms).trim() ? tp("common.set") : tp("common.notSet")}
-                      />
-                    )}
-                    <Fact k="Sign-up form" v={hasForm ? tp("common.linked") : tp("common.notSet")} />
-                    <Fact
-                      k="Status"
-                      v={published ? tp("common.published") : tp("common.draft")}
-                      color={published ? "#15803d" : "#a16207"}
+                    </span>
+                  </span>
+                  <span className="pmui-pr-cols">
+                    <RowFact label={tp("common.price")} value={priceLabel(t)} ownLabel={tp("pricingTab.own")} />
+                    <RowFact
+                      label={tp(kind === "course" ? "pricingTab.places" : "pricingTab.stock")}
+                      value={placesValue}
+                      own={hasCap && stock?.limit != null}
+                      ownLabel={tp("pricingTab.own")}
                     />
-                  </div>
+                    <RowFact label={tp("pricingTab.signUpForm")} value={formValue} own={ownForm} ownLabel={tp("pricingTab.own")} />
+                    <StatusDot published={published} label={published ? tp("common.published") : tp("common.draft")} />
+                  </span>
+                  {canEdit && <span className="pmui-pr-chev"><ChevronRight className="h-[18px] w-[18px]" /></span>}
+                </>
+              );
+
+              return canEdit ? (
+                <button key={t.id} type="button" className="pmui-pr-row" onClick={() => openTier(t.id)} data-testid="pricing-variant-row">
+                  {body}
                 </button>
+              ) : (
+                <div key={t.id} className="pmui-pr-row" data-testid="pricing-variant-row">{body}</div>
               );
             })}
           </div>
         )}
-
-        {canEdit && (
-          /* Same dashed affordance and brand-tinted hover as the wizard. Inline
-             handlers rather than Tailwind variants because the brand colour is
-             a CSS custom property set per community, which arbitrary variants
-             cannot read at build time. */
-          <button
-            type="button"
-            onClick={() => openTier("__new__")}
-            onMouseEnter={(e) => {
-              const b = "var(--brand-color, #b8336a)";
-              e.currentTarget.style.color = b;
-              e.currentTarget.style.borderColor =
-                "color-mix(in srgb, var(--brand-color, #b8336a) 35%, transparent)";
-              e.currentTarget.style.background =
-                "color-mix(in srgb, var(--brand-color, #b8336a) 6%, transparent)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.color = "";
-              e.currentTarget.style.borderColor = "";
-              e.currentTarget.style.background = "";
-            }}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 text-[13px] font-medium text-zinc-500 border border-dashed border-zinc-200 rounded-xl cursor-pointer transition-all duration-150"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <line x1="12" y1="5" x2="12" y2="19" />
-              <line x1="5" y1="12" x2="19" y2="12" />
-            </svg>
-            {tp("common.addVariant")}
-          </button>
-        )}
-      </div>
-
-      {memberPricesOn && segments.length > 0 && (
-        <div>
-          <PricingSectionHeading title={tp("itemMemberPrices.rowTitle")} description={tp("itemMemberPrices.manageHint")} />
-          <button
-            type="button"
-            onClick={() => anyPaid && setItemPricesOpen(true)}
-            disabled={!anyPaid}
-            data-testid="manage-member-prices-row"
-            className="group w-full flex items-center gap-3 px-4 py-3 text-left rounded-xl bg-white border border-zinc-100 enabled:hover:bg-zinc-50 enabled:hover:border-zinc-200 enabled:cursor-pointer transition-all duration-150 disabled:opacity-60 min-h-[44px]"
-          >
-            <span
-              className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-              style={anyPaid ? { background: "#fef3c7", color: "#b45309" } : { background: "#f4f4f5", color: "#a1a1aa" }}
-            >
-              <BadgePercent className="h-4 w-4" />
-            </span>
-            <span className="flex-1 min-w-0">
-              <span className="block text-[14px] font-semibold text-zinc-800">{tp("itemMemberPrices.rowTitle")}</span>
-              <span className="block text-[12px] text-zinc-500 mt-0.5 truncate">
-                {!anyPaid ? tp("itemMemberPrices.rowNeedsPaid") : itemSummary ?? tp("itemMemberPrices.rowOff")}
-              </span>
-            </span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-zinc-300" />
-          </button>
-        </div>
-      )}
-
-      {/*
-        * Title OUTSIDE the card, same placement as "Variants" above — a
-        * SectionCard title renders inside its own bordered header row,
-        * which reads as the card's OWN heading rather than this page's
-        * section heading sitting consistently above each block the way
-        * "Variants" already does.
-        */}
-      {/* "Donations" once: the heading carries the title and the explainer. */}
-      <div className="-mb-2">
-        <DonationsHeading />
-      </div>
-
-      {/*
-        * DonationsSection ships as body-only (no outer card) precisely so it
-        * can drop into different chrome — the create wizard's modal via
-        * DonationsField, and this bordered card here. Unlike the variant
-        * list above, donations is ONE settings block, not a list of
-        * card-like objects, so there's no card-in-a-card problem to avoid.
-        */}
-      {/* A plain settings row between two hairlines, not a card (approved redesign). */}
-      <div className="border-y border-zinc-200 py-4">
-        <DonationsSection
-          donation={donation}
-          onUpdate={updateDonation}
-          defaultCurrency={tiers[0]?.products?.currency || "EUR"}
-        />
-        {/* Its own Save: donations persist through their own endpoint, not
-            with the variants. Shown only once something changed, so a host who
-            came to look cannot write a cleared config. */}
-        {canEdit && donationDirty && (
-          <div className="flex justify-end pt-3">
-            <button
-              type="button"
-              onClick={saveDonation}
-              disabled={savingDonation}
-              className="px-4 py-2 text-[13px] font-medium rounded-lg bg-zinc-900 text-white cursor-pointer disabled:opacity-40"
-            >
-              {savingDonation ? tp("common.saving") : tp("pricingView.saveDonations")}
-            </button>
-          </div>
-        )}
-      </div>
+      </section>
 
       {/*
         * Discount codes (backend docs/features/discount-codes.md, Phase 3).
@@ -496,6 +705,75 @@ export function PricingView({
           // the Details tab's copy-link points at.
           itemUrl={`https://${communityTag}.cobuntu.com${publicUrlBase}${encodeURIComponent(product?.id ?? productId)}`}
         />
+      )}
+
+      {donationOpen && canEdit && (
+        <SharedModalShell
+          onClose={cancelDonation}
+          width="w-full sm:w-[560px]"
+          maxHeight="90vh"
+          icon={<Heart />}
+          title={tp("pricingTab.donations")}
+          footer={
+            <div className="flex items-center justify-end gap-2" data-testid="donations-window-footer">
+              <button type="button" onClick={cancelDonation} className={MODAL_BUTTON_SECONDARY} style={MODAL_BUTTON_SECONDARY_STYLE}>
+                {tp("common.cancel")}
+              </button>
+              <button
+                type="button"
+                onClick={() => void saveDonation()}
+                disabled={!donationDirty || savingDonation}
+                className={MODAL_BUTTON_PRIMARY} style={MODAL_BUTTON_PRIMARY_STYLE}
+              >
+                {savingDonation ? tp("common.saving") : tp("pricingView.saveDonations")}
+              </button>
+            </div>
+          }
+        >
+          <div data-testid="donations-window">
+            <DonationsSection
+              donation={donation}
+              onUpdate={updateDonation}
+              defaultCurrency={tiers[0]?.products?.currency || "EUR"}
+            />
+          </div>
+        </SharedModalShell>
+      )}
+
+      {stockOpen && stock && canEdit && (
+        <SharedModalShell
+          onClose={() => setStockOpen(false)}
+          width="w-full sm:w-[560px]"
+          maxHeight="90vh"
+          icon={kind === "course" ? <Users /> : <Package />}
+          title={tp(kind === "course" ? "pricingTab.places" : "pricingTab.stock")}
+          subtitle={tp(kind === "course" ? "sharedStock.helpSeats" : "sharedStock.helpUnits")}
+          footer={
+            <div className="flex items-center justify-end gap-2" data-testid="stock-window-footer">
+              <button type="button" onClick={() => setStockOpen(false)} className={MODAL_BUTTON_SECONDARY} style={MODAL_BUTTON_SECONDARY_STYLE}>
+                {tp("common.cancel")}
+              </button>
+              <button
+                type="button"
+                onClick={() => void saveStock()}
+                disabled={savingStock}
+                className={MODAL_BUTTON_PRIMARY} style={MODAL_BUTTON_PRIMARY_STYLE}
+              >
+                {savingStock ? tp("common.saving") : tp("common.save")}
+              </button>
+            </div>
+          }
+        >
+          <div data-testid="stock-window">
+            <SharedStockCard
+              value={stockDraft}
+              taken={stock.taken}
+              isCourse={kind === "course"}
+              variantCapacities={tiers.map((t: any) => (t?.capacity != null && Number.isFinite(Number(t.capacity)) ? Number(t.capacity) : null))}
+              onChange={setStockDraft}
+            />
+          </div>
+        </SharedModalShell>
       )}
 
       {itemPricesOpen && (
@@ -525,8 +803,9 @@ export function PricingView({
           /* Straight to the variant's editor, skipping the modal's own list --
              the list is this page now. "__new__" appends a blank variant and
              opens it, which is what the wizard's Add does. */
-          openTierLocalId={editingTier === "__new__" ? undefined : editingTier}
+          openTierLocalId={editingTier === "__new__" || editingTier === PRODUCT_FORM ? undefined : editingTier}
           openNewTier={editingTier === "__new__"}
+          openProductForm={editingTier === PRODUCT_FORM}
           showMemberPricing={showMemberPricing}
           memberPricingScope={memberPricingScope}
         />
