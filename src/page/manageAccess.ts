@@ -85,14 +85,22 @@ export function productManageAccess(product: any, opts: ProductManageAccessOptio
 }
 
 /**
- * Price and category for the owner line. The price is the item's own, or the
- * lowest paid tier's ("From ..."), else Free. Nothing is invented: no category,
- * no category fact.
+ * Price and category, the header's fact tiles beside the owner. The price is
+ * the item's own, or the lowest paid tier's ("From ..."), else Free. The
+ * category tile reads the category, with the subcategory as its second line.
+ * Nothing is invented: no category, no category fact.
  */
+/** One fact tile under the title: an icon, a line, and an optional second line. */
+export interface ProductManageFact {
+  icon: "price" | "category";
+  label: string;
+  sub?: string;
+}
+
 export function productManageFacts(
   product: any,
   tp: (key: string, values?: Record<string, string | number>) => string,
-): Array<{ icon: "price" | "category"; label: string }> {
+): ProductManageFact[] {
   const currency = typeof product?.currency === "string" && product.currency ? product.currency : "EUR";
   const tiers: any[] = Array.isArray(product?.tiers) ? product.tiers : [];
   const tierPrices = tiers.map((t) => Number(t?.price)).filter((n) => Number.isFinite(n) && n > 0);
@@ -101,8 +109,10 @@ export function productManageFacts(
     Number.isFinite(own) && own > 0 ? formatMoney(own, currency)
     : tierPrices.length ? tp("productManageHeader.from", { price: formatMoney(Math.min(...tierPrices), currency) })
     : tp("productManageHeader.free");
-  const out: Array<{ icon: "price" | "category"; label: string }> = [{ icon: "price", label: price }];
-  const category = [product?.category?.name, product?.subCategory?.name].filter((n) => typeof n === "string" && n.trim()).join(" · ");
-  if (category) out.push({ icon: "category", label: category });
+  const out: ProductManageFact[] = [{ icon: "price", label: price }];
+  const name = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+  const category = name(product?.category?.name);
+  const sub = name(product?.subCategory?.name);
+  if (category ?? sub) out.push({ icon: "category", label: (category ?? sub)!, ...(category && sub ? { sub } : {}) });
   return out;
 }

@@ -97,6 +97,10 @@ describe("productManageFacts", () => {
     ]);
     expect(productManageFacts({ price: 0, tiers: [{ price: 1500 }, { price: 900 }, { price: 0 }] }, tp)[0].label).toBe("From €9.00");
     expect(productManageFacts({ price: null }, tp)).toEqual([{ icon: "price", label: "Free" }]);
+    // The subcategory is the category tile's second line, never joined by a dot.
+    expect(productManageFacts({ price: null, category: { name: "Learning" }, subCategory: { name: "Finance" } }, tp)[1])
+      .toEqual({ icon: "category", label: "Learning", sub: "Finance" });
+    expect(productManageFacts({ price: null, subCategory: { name: "Finance" } }, tp)[1]).toEqual({ icon: "category", label: "Finance" });
   });
 });
 
@@ -129,6 +133,25 @@ describe("ProductManageHeader with the grid", () => {
     expect(screen.getByTestId("manage-access-can").textContent).toContain("Edit everything");
     expect(screen.getByTestId("manage-access-can").textContent).toContain("Payouts go to Método Semillas");
     expect(screen.queryByTestId("header-access")).toBeNull();
+  });
+
+  it("shows owner, price and category as tiles, with no separators to strand on a phone", () => {
+    const { container } = render(
+      <ProductManageHeader
+        {...props}
+        kind="product"
+        owner={{ kind: "community", id: "c1", name: "Finance Social Club", communityTag: "fsc", iconUrl: "https://cdn.example/fsc.png" }}
+        facts={[{ icon: "price", label: "€20.00" }, { icon: "category", label: "Learning", sub: "Finance" }]}
+      />,
+    );
+    const owner = screen.getByTestId("manage-owner-line");
+    expect(owner.textContent).toBe("Finance Social ClubCommunity-owned");
+    const mark = owner.querySelector("img[data-owner-mark='community']") as HTMLElement;
+    expect(mark.style.width).toBe("44px");
+    expect(mark.className).not.toContain("ring-");
+    expect(screen.getByTestId("header-fact-price").textContent).toBe("€20.00");
+    expect(screen.getByTestId("header-fact-category").textContent).toBe("LearningFinance");
+    expect(container.querySelector("h1")!.parentElement!.textContent).not.toMatch(/[·|]/);
   });
 
   it("wears no community's colour", () => {

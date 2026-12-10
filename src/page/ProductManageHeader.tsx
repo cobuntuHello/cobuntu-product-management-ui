@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { ManageOwnerLine } from "./ManageOwnerLine";
+import { ManageOwnerMark } from "./ManageOwnerLine";
 import type { ManageOwner } from "./manageOwner";
+import type { ProductManageFact } from "./manageAccess";
 import { useProductT } from "../i18n/productCopy";
 import { ManageAccessGrid, type ManageAccessInput } from "@cobuntu/management-ui-shared";
 import type { ManageViewer } from "./manageOwner";
@@ -112,8 +113,8 @@ export interface ProductManageHeaderProps {
   viewer?: ManageViewer | null;
   /** The chip over the title. ProductManagePage fills it. */
   state?: "live" | "draft" | null;
-  /** Price and category, on the owner line. ProductManagePage fills them. */
-  facts?: Array<{ icon: "price" | "category"; label: string }> | null;
+  /** Price and category, as fact tiles beside the owner. ProductManagePage fills them. */
+  facts?: ProductManageFact[] | null;
 }
 
 const TagIcon = () => (
@@ -171,6 +172,12 @@ const HEADER_CSS = `
 .pmui-hd-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:#18181b;border:2px solid #ececec;border-bottom-width:4px;border-radius:12px;font-weight:600;cursor:pointer;transition:border-color .15s ease,transform .15s ease}
 .pmui-hd-btn:hover{border-color:#a1a1aa}
 .pmui-hd-btn:active{transform:translateY(2px)}
+/* The facts under the title (B1, as on the event header): a 44px tile, then two short lines. */
+.pmui-hd-fact{display:flex;align-items:center;gap:12px;min-width:0}
+.pmui-hd-tile{width:44px;height:44px;flex:none;border-radius:12px;background:#f4f4f5;box-shadow:inset 0 0 0 1px #e4e4e7;color:#3f3f46;display:flex;align-items:center;justify-content:center}
+.pmui-hd-tile svg{width:18px;height:18px}
+.pmui-hd-f1{font-size:15px;font-weight:600;line-height:1.25;color:#18181b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pmui-hd-f2{font-size:13px;line-height:1.35;color:#71717a;margin-top:2px}
 `;
 
 export function ProductManageHeader({
@@ -251,21 +258,34 @@ export function ProductManageHeader({
               <span className="pmui-hd-kind">{tp("productManageHeader.kind", { kind })}</span>
             </div>
             <h1 className="pmui-hd-title">{title}</h1>
-            {/* The owner, then price and category: one line on a desktop, stacked on a phone. */}
-            <div className="mt-3 flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:gap-x-4">
-              <ManageOwnerLine owner={owner} relationship={ownership} />
-              {facts?.length && owner ? <span aria-hidden className="hidden text-zinc-300 md:inline">|</span> : null}
-              {facts?.length ? (
-                <div className="flex flex-col gap-2 text-[14px] text-zinc-700 md:flex-row md:flex-wrap md:items-center md:gap-x-4">
-                  {facts.map((f, i) => (
-                    <span key={i} className="inline-flex items-center gap-2" data-testid={`header-fact-${f.icon}`}>
-                      <span className="pmui-hd-ico">{f.icon === "price" ? <CoinIcon /> : <GridIcon />}</span>
-                      {f.label}
-                    </span>
-                  ))}
-                </div>
-              ) : null}
-            </div>
+            {/*
+              * The owner, price and category as fact tiles, each a tile and two
+              * short lines, as on the event header (board B1, 10 Dec 2026): side
+              * by side on a desktop, stacked on a phone. No "·" or "|" joins
+              * them, so none can be stranded at the end of a wrapped line.
+              */}
+            {(owner || facts?.length) ? (
+              <div className="mt-5 flex flex-col gap-3.5 md:flex-row md:flex-wrap md:gap-x-10">
+                {owner && (
+                  <div className="pmui-hd-fact" data-testid="manage-owner-line">
+                    <ManageOwnerMark owner={owner} size={44} />
+                    <div className="min-w-0">
+                      <div className="pmui-hd-f1">{owner.name}</div>
+                      {ownership && <div className="pmui-hd-f2">{ownership}</div>}
+                    </div>
+                  </div>
+                )}
+                {(facts ?? []).map((f, i) => (
+                  <div key={i} className="pmui-hd-fact" data-testid={`header-fact-${f.icon}`}>
+                    <span className="pmui-hd-tile" aria-hidden>{f.icon === "price" ? <CoinIcon /> : <GridIcon />}</span>
+                    <div className="min-w-0">
+                      <div className="pmui-hd-f1">{f.label}</div>
+                      {f.sub && <div className="pmui-hd-f2">{f.sub}</div>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : null}
             {statusControl ? (
               <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
                 {statusControl}

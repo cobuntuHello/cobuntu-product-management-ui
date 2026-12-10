@@ -148,14 +148,16 @@ describe("ManageOwnerLine", () => {
     );
     const mark = container.querySelector("img[data-owner-mark='community']")!;
     expect(mark.getAttribute("src")).toBe(FSC.iconUrl);
-    expect(mark.className).toContain("rounded-[5px]");
+    // A rounded square, drawn bare: a logo has its own edge, so no ring.
+    expect((mark as HTMLElement).style.borderRadius).toBe("5px");
+    expect(mark.className).not.toContain("ring-");
     expect(screen.getByText("Finance Social Club")).toBeTruthy();
   });
 
   it("draws a person as a circle and walks the library when a picture fails", () => {
     const { container } = render(<ManageOwnerLine owner={productManageOwner(memberProduct())} relationship="You own this" />);
     const mark = () => container.querySelector("img[data-owner-mark='person']")!;
-    expect(mark().className).toContain("rounded-full");
+    expect((mark() as HTMLElement).style.borderRadius).toBe("9999px");
     expect(mark().getAttribute("src")).toBe("https://api.cobuntu.com/api/avatars/auto/u-maria.svg");
     fireEvent.error(mark());
     expect(mark().getAttribute("src")).toBe("https://api.cobuntu.com/api/avatars/cobuntu-campfire.svg");
@@ -170,7 +172,7 @@ describe("ManageOwnerLine", () => {
     const { container } = render(<ManageOwnerLine owner={owner} />);
     const mark = container.querySelector("[data-owner-mark='community']")!;
     expect(mark.textContent).toBe("P");
-    expect(mark.className).toContain("rounded-[5px]");
+    expect((mark as HTMLElement).style.borderRadius).toBe("5px");
   });
 
   it("renders nothing when there is neither an owner nor a relationship", () => {
