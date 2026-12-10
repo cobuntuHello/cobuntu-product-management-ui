@@ -1730,9 +1730,9 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
       ) : activeDraft && confirmingDelete ? (
         <div className="shrink-0 flex items-center gap-2 mt-4 pt-4 border-t border-zinc-100">{deleteConfirmRow}</div>
       ) : activeDraft ? (
-        // Cancel | Delete | Save. Delete is always there (T-457): disabled with
-        // its reason on the last variant or one with sales, otherwise it asks
-        // in place before removing anything.
+        // Delete | Cancel | Save, all on the right. Delete is always there
+        // (T-457): disabled on the last variant or one with sales, with the
+        // reason on a line above; otherwise it asks in place before removing.
         <div className="shrink-0 mt-4 pt-4 border-t border-zinc-100">
           {deleteBlockedReason && <VariantDeleteReason reason={deleteBlockedReason} />}
           <div className="flex flex-wrap items-center justify-end gap-2">
@@ -1756,8 +1756,6 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
               {saving ? tp("common.saving") : tp("common.save")}
             </button>
           </div>
-        </div>
-          )}
         </div>
       ) : (
         <div className="shrink-0 flex flex-wrap items-center justify-end gap-2 mt-4 pt-4 border-t border-zinc-100">
