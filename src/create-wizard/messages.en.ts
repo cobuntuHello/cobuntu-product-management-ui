@@ -1056,7 +1056,7 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
         "communityOwned": "Community-owned",
         "memberOwned": "Member-owned",
         "yourAccess": "Your access",
-        "state": "{state, select, live {Live} other {Draft}}",
+        "state": "{state, select, live {Active} unpublished {Unpublished} other {Draft}}",
         "kind": "{kind, select, course {Course} other {Product}}",
         "free": "Free",
         "from": "From {price}"

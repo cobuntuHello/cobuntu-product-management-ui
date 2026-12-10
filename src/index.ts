@@ -194,7 +194,7 @@ export {
   type ProductManagePageProps,
   type ProductModal,
 } from "./page/ProductManagePage";
-export { ProductManageHeader, type ProductManageHeaderProps } from "./page/ProductManageHeader";
+export { ProductManageHeader, type ProductManageHeaderProps, type ProductManageState } from "./page/ProductManageHeader";
 /*
  * The header's owner line, and the two answers it draws: whose item this is
  * and what the viewer is to it. Exported apart from the header because the
@@ -213,7 +213,7 @@ export {
  * on) and the owner line's price and category, for an app that draws its own
  * header around the shared ManageAccessGrid, as the admin does.
  */
-export { productManageAccess, productManageFacts, type ProductManageAccessOptions, type ProductManageFact } from "./page/manageAccess";
+export { productManageAccess, productManageFacts, productManageState, type ProductManageAccessOptions, type ProductManageFact } from "./page/manageAccess";
 export { ProductSettingsDrawer, type ProductSettingsDrawerProps } from "./page/ProductSettingsDrawer";
 export { ProductDescriptionEditModal, ProductCtaEditModal } from "./components/ProductDescriptionEditModal";
 export { ProductMediaModal } from "./components/ProductMediaModal";

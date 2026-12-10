@@ -117,3 +117,15 @@ export function productManageFacts(
   if (category ?? sub) out.push({ icon: "category", label: (category ?? sub)!, ...(category && sub ? { sub } : {}) });
   return out;
 }
+
+/**
+ * The header's state. `status` on a product is its own (DRAFT while
+ * unfinished, CREATED once finished); `isPublished` is the app's answer for
+ * this community's listing (ACTIVE and not hidden). A product with no status
+ * (an older payload) that is not published stays "draft", as before.
+ */
+export function productManageState(product: any, isPublished: boolean): "live" | "draft" | "unpublished" {
+  if (product?.status === "DRAFT") return "draft";
+  if (isPublished) return "live";
+  return product?.status ? "unpublished" : "draft";
+}
