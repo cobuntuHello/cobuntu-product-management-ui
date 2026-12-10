@@ -4,6 +4,8 @@ import * as React from "react";
 import { ManageOwnerLine } from "./ManageOwnerLine";
 import type { ManageOwner } from "./manageOwner";
 import { useProductT } from "../i18n/productCopy";
+import { ManageAccessGrid, type ManageAccessInput } from "@cobuntu/management-ui-shared";
+import type { ManageViewer } from "./manageOwner";
 
 /**
  * The product manage page's header — breadcrumbs, identity, Back and Preview.
@@ -33,7 +35,12 @@ import { useProductT } from "../i18n/productCopy";
  *
  * Under the title: the owner and what kind of owner it is (see manageOwner.ts).
  * The viewer's relationship ("You manage this as a collaborator") and the
- * read-only explanation sit in the "Your access" card.
+ * read-only explanation sit in the "Your access" card. *
+ * THE /MANAGE REDESIGN (Dec 2026), again in step with the event page: /manage
+ * is the item, listed in any number of communities, so it wears none of them.
+ * A neutral tile, the state and kind over a large title, price and category on
+ * the owner line, and the access grid (You / You can / Listed on, the shared
+ * ManageAccessGrid) in place of the Your access card.
  */
 
 export interface ProductManageHeaderProps {
@@ -93,6 +100,20 @@ export interface ProductManageHeaderProps {
   access?: { title?: string | null; body: string } | null;
   /** The badge's mark: a tag for a product, a book for a course. ProductManagePage sets it. */
   kind?: "product" | "course";
+  /**
+   * The access grid (You / You can / Listed on), Dec 2026. ProductManagePage
+   * fills it from the product, the viewer and what the page enforces; when
+   * present it replaces the Your access card.
+   */
+  accessGrid?: ManageAccessInput | null;
+  /** Opens the Communities tab from the grid's "Listed on" count. */
+  onOpenListings?: () => void;
+  /** Who is looking, for ProductManagePage to tell their role. The header never reads it. */
+  viewer?: ManageViewer | null;
+  /** The chip over the title. ProductManagePage fills it. */
+  state?: "live" | "draft" | null;
+  /** Price and category, on the owner line. ProductManagePage fills them. */
+  facts?: Array<{ icon: "price" | "category"; label: string }> | null;
 }
 
 const TagIcon = () => (
@@ -125,14 +146,30 @@ const ShieldIcon = () => (
  * width classes (md:hidden, hidden md:inline-flex). That is how the event page
  * ended up with two Preview buttons side by side.
  */
+const CoinIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <circle cx="12" cy="12" r="9" /><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.7 0-2.5 1-2.5 2s1 1.6 2.5 2 2.5 1 2.5 2-1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6.5v1.5M12 16v1.5" />
+  </svg>
+);
+const GridIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" />
+  </svg>
+);
+
 const HEADER_CSS = `
-.pmui-hd-badge{width:48px;height:48px;border-radius:15px;background:var(--brand-color,#cc8450);color:var(--brand-contrast,#fff);box-shadow:0 4px 0 color-mix(in srgb,var(--brand-color,#cc8450) 70%,#000);transform:rotate(-6deg);display:flex;align-items:center;justify-content:center;flex:none}
-@media (min-width:768px){.pmui-hd-badge{width:60px;height:60px;border-radius:19px;box-shadow:0 5px 0 color-mix(in srgb,var(--brand-color,#cc8450) 70%,#000)}}
-.pmui-hd-card{background:#fff;border:2px solid #efe6dd;border-bottom-width:4px;border-radius:18px}
-.pmui-hd-wash{background:color-mix(in srgb,var(--brand-color,#cc8450) 10%,#fff);color:color-mix(in srgb,var(--brand-color,#cc8450) 78%,#000)}
-.pmui-hd-lbl{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#8a6a52}
-.pmui-hd-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:#18181b;border:2px solid #efe6dd;border-bottom-width:4px;border-radius:12px;font-weight:600;cursor:pointer;transition:border-color .15s ease,transform .15s ease}
-.pmui-hd-btn:hover{border-color:var(--brand-color,#cc8450)}
+.pmui-hd-badge{width:56px;height:56px;border-radius:18px;background:#27272a;color:#fff;box-shadow:0 5px 0 #09090b;transform:rotate(-6deg);display:flex;align-items:center;justify-content:center;flex:none}
+@media (min-width:768px){.pmui-hd-badge{width:76px;height:76px;border-radius:24px;box-shadow:0 6px 0 #09090b}.pmui-hd-badge svg{width:30px;height:30px}}
+.pmui-hd-state{display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border:1px solid #d4d4d8;border-radius:999px;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#52525b}
+.pmui-hd-kind{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#71717a}
+.pmui-hd-title{margin:10px 0 0;font-family:var(--font-bebas,'Bebas Neue'),'Bebas Neue',Oswald,ui-sans-serif,sans-serif;font-weight:400;font-size:38px;line-height:1;color:#18181b;text-wrap:balance;overflow-wrap:anywhere}
+@media (min-width:768px){.pmui-hd-title{font-size:56px;margin-top:12px}}
+.pmui-hd-ico{color:#71717a}
+.pmui-hd-card{background:#fff;border:2px solid #ececec;border-bottom-width:4px;border-radius:18px}
+.pmui-hd-wash{background:#f4f4f5;color:#52525b}
+.pmui-hd-lbl{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#71717a}
+.pmui-hd-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:#18181b;border:2px solid #ececec;border-bottom-width:4px;border-radius:12px;font-weight:600;cursor:pointer;transition:border-color .15s ease,transform .15s ease}
+.pmui-hd-btn:hover{border-color:#a1a1aa}
 .pmui-hd-btn:active{transform:translateY(2px)}
 `;
 
@@ -150,6 +187,10 @@ export function ProductManageHeader({
   access,
   kind = "product",
   actions,
+  accessGrid,
+  onOpenListings,
+  state,
+  facts,
 }: ProductManageHeaderProps) {
   const tp = useProductT("marketplaceUi.productUi");
   const hasCrumbs = breadcrumbs.length > 0;
@@ -201,12 +242,30 @@ export function ProductManageHeader({
 
       <div className="flex flex-col gap-5 md:flex-row md:items-start md:gap-6">
         <div className="flex min-w-0 flex-1 items-start gap-4 md:gap-5">
-          <span className="pmui-hd-badge mt-1" aria-hidden data-testid="header-badge" data-kind={kind}>
+          <span className="pmui-hd-badge mt-1 md:mt-2" aria-hidden data-testid="header-badge" data-kind={kind}>
             {kind === "course" ? <BookIcon /> : <TagIcon />}
           </span>
           <div className="min-w-0 flex-1">
-            <h1 className="text-[24px] font-semibold leading-tight text-zinc-900 md:text-[30px]">{title}</h1>
-            <ManageOwnerLine owner={owner} relationship={ownership} className="mt-2" />
+            <div className="flex items-center gap-2.5">
+              {state ? <span className="pmui-hd-state" data-testid="header-state">{tp("productManageHeader.state", { state })}</span> : null}
+              <span className="pmui-hd-kind">{tp("productManageHeader.kind", { kind })}</span>
+            </div>
+            <h1 className="pmui-hd-title">{title}</h1>
+            {/* The owner, then price and category: one line on a desktop, stacked on a phone. */}
+            <div className="mt-3 flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:gap-x-4">
+              <ManageOwnerLine owner={owner} relationship={ownership} />
+              {facts?.length && owner ? <span aria-hidden className="hidden text-zinc-300 md:inline">|</span> : null}
+              {facts?.length ? (
+                <div className="flex flex-col gap-2 text-[14px] text-zinc-700 md:flex-row md:flex-wrap md:items-center md:gap-x-4">
+                  {facts.map((f, i) => (
+                    <span key={i} className="inline-flex items-center gap-2" data-testid={`header-fact-${f.icon}`}>
+                      <span className="pmui-hd-ico">{f.icon === "price" ? <CoinIcon /> : <GridIcon />}</span>
+                      {f.label}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+            </div>
             {statusControl ? (
               <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
                 {statusControl}
@@ -218,7 +277,7 @@ export function ProductManageHeader({
           </div>
         </div>
 
-        {card && (
+        {!accessGrid && card && (
           <aside className="pmui-hd-card flex items-start gap-3 px-4 py-3.5 md:w-[340px] md:shrink-0" data-testid="header-access">
             <span className="pmui-hd-wash flex h-9 w-9 flex-none items-center justify-center rounded-[11px]" aria-hidden><ShieldIcon /></span>
             <div className="min-w-0">
@@ -245,6 +304,8 @@ export function ProductManageHeader({
           </div>
         )}
       </div>
+
+      {accessGrid ? <ManageAccessGrid {...accessGrid} onOpenListings={onOpenListings} className="mt-5 md:mt-6" /> : null}
     </div>
   );
 }

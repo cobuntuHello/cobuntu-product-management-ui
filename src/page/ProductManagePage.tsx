@@ -13,6 +13,7 @@ import { ListingDetailDrawer } from "./sections/ListingDetailDrawer";
 import { ProductActivityTab } from "../components/activity/ProductActivityTab";
 import { getProductManagementConfig } from "../config";
 import { ProductManageHeader, type ProductManageHeaderProps } from "./ProductManageHeader";
+import { productManageAccess, productManageFacts } from "./manageAccess";
 import { ManageAccessProvider } from "../lib/manageAccess";
 import { UserAvatarFallback } from "../ui/user-avatar-fallback";
 import type { MemberPricingScope } from "../components/MemberPricingSection";
@@ -578,14 +579,29 @@ export function ProductManagePage({
     <ManageAccessProvider canEdit={canEdit} capabilities={Array.isArray(product?.viewerCapabilities) ? product.viewerCapabilities : null}>
     <div>
       {/*
-        * As on the event manage page: the read-only explanation is the header's
-        * "Your access" card, not a note under it. A host's own header (`header`)
-        * has no card, so the note stays for it.
+        * As on the event manage page: the header carries the state, price and
+        * category, and the access grid (You / You can / Listed on), filled in
+        * here from the product and `canEdit`, the same truth the views enforce.
+        * An app passes `viewer` in headerProps so leaders are recognised. A
+        * host's own header (`header`) has none of this, so the note stays for it.
         */}
       {header ?? (headerProps ? (
         <ProductManageHeader
           {...headerProps}
           kind={headerProps.kind ?? (syllabusSlot ? "course" : "product")}
+          state={headerProps.state ?? (isPublished ? "live" : "draft")}
+          facts={headerProps.facts !== undefined ? headerProps.facts : productManageFacts(product, tp)}
+          accessGrid={
+            headerProps.accessGrid !== undefined
+              ? headerProps.accessGrid
+              : productManageAccess(product, {
+                  kind: headerProps.kind ?? (syllabusSlot ? "course" : "product"),
+                  viewer: headerProps.viewer ?? (viewerUserId ? { viewerUserId, communityTag } : null),
+                  forceModerator,
+                  canEdit,
+                })
+          }
+          onOpenListings={headerProps.onOpenListings ?? (allowed.includes("communities") ? () => onViewChange("communities") : undefined)}
           access={headerProps.access !== undefined ? headerProps.access : (!canEdit ? readOnlyAccessCopy(product, communityTag, tp) : undefined)}
         />
       ) : null)}

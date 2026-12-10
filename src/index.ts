@@ -208,6 +208,12 @@ export {
   type ManageRelationship,
   type ManageViewer,
 } from "./page/manageOwner";
+/*
+ * The access grid's answers for a product or course (You / You can / Listed
+ * on) and the owner line's price and category, for an app that draws its own
+ * header around the shared ManageAccessGrid, as the admin does.
+ */
+export { productManageAccess, productManageFacts, type ProductManageAccessOptions } from "./page/manageAccess";
 export { ProductSettingsDrawer, type ProductSettingsDrawerProps } from "./page/ProductSettingsDrawer";
 export { ProductDescriptionEditModal, ProductCtaEditModal } from "./components/ProductDescriptionEditModal";
 export { ProductMediaModal } from "./components/ProductMediaModal";
