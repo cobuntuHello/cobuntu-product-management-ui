@@ -12,7 +12,7 @@ import {
   SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, arrayMove,
 } from "@dnd-kit/sortable";
 import { ModalShell } from "../ui/modal-shell";
-import { VariantDeleteButton, VariantDeleteConfirm } from "./PriceEditModal/VariantDeleteControls";
+import { VariantDeleteButton, VariantDeleteReason, VariantDeleteConfirm } from "./PriceEditModal/VariantDeleteControls";
 import { useProductManagementConfig, useJsonHeaders } from "../config";
 // NOTE: `useStripeStatus` (the HOOK) is deliberately NOT imported here. See
 // the long comment at the old gate site below for why editing a price is the
@@ -1427,17 +1427,20 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
   const v2Footer = confirmingDelete ? (
     <div className="flex items-center gap-2">{deleteConfirmRow}</div>
   ) : (
-    <div className="flex flex-wrap items-center gap-1">
-      {activeDraft?.id && (
-        <button type="button" className="cw2-gbtn" onClick={() => { const idx = activeIdx(); if (idx != null) void duplicateTier(idx); }}>
-          <Copy size={16} />{tp("priceEditModal.v2Duplicate")}
+    // Every footer button on the right; why Delete is off reads above them.
+    <div>
+      {deleteBlockedReason && <VariantDeleteReason reason={deleteBlockedReason} />}
+      <div className="flex flex-wrap items-center justify-end gap-1">
+        <VariantDeleteButton blockedReason={deleteBlockedReason} onDelete={() => setConfirmingDelete(true)} />
+        {activeDraft?.id && (
+          <button type="button" className="cw2-gbtn" onClick={() => { const idx = activeIdx(); if (idx != null) void duplicateTier(idx); }}>
+            <Copy size={16} />{tp("priceEditModal.v2Duplicate")}
+          </button>
+        )}
+        <button type="button" className="cw2-pribtn" onClick={save} disabled={saving || loading || memberPricingPending}>
+          {saving ? tp("common.saving") : tp("common.save")}
         </button>
-      )}
-      <VariantDeleteButton blockedReason={deleteBlockedReason} onDelete={() => setConfirmingDelete(true)} />
-      <span className="flex-1" />
-      <button type="button" className="cw2-pribtn" onClick={save} disabled={saving || loading || memberPricingPending}>
-        {saving ? tp("common.saving") : tp("common.save")}
-      </button>
+      </div>
     </div>
   );
   const Shell = v2Edit ? SharedModalShell : ModalShell;
@@ -1684,11 +1687,11 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
       </div>
 
       {/* ─── Footer ─── Modal-level navigation + Save.
-          Variant editor:  [Cancel] [Delete] [Save]  (equal thirds; two
-                           equal — [Cancel] [Save] — when the variant can't
-                           be deleted, i.e. it's the only one).
-          Variant list:    [Cancel]                  [Save]
-          Cancel = muted, Delete = red, Save = primary. The form builder's
+          Every button sits on the right, nothing pinned left:
+          Variant editor:  [Delete] [Cancel] [Save], with the reason a
+                           disabled Delete can't run on a line above.
+          Variant list:    [Cancel] [Save]
+          Cancel = muted, Delete = muted with red words, Save = primary. The form builder's
           own actions ("+ Question" etc.) portal into the footer slot. */}
       {saveError && (
         <div
@@ -1703,11 +1706,10 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
         // list / close). Save still commits the whole tier — the sub-step edits
         // the same draft. The footer slot stays so FormStep's "+ Question"
         // action still portals in, left of Save.
-        <div className="shrink-0 flex items-center gap-2 mt-4 pt-4 border-t border-zinc-100">
-          {/* Form builder actions ("+ Question") portal here, kept to the left
-              so Back + Save stay together on the right. */}
+        <div className="shrink-0 flex flex-wrap items-center justify-end gap-2 mt-4 pt-4 border-t border-zinc-100">
+          {/* Form builder actions ("+ Question") portal here, beside Back +
+              Save: every footer button sits on the right. */}
           <div ref={setFooterSlot} className="contents" />
-          <div className="flex-1" />
           <button
             type="button"
             onClick={() => (productFormView ? closeProductFormView() : setActiveStep(null))}
@@ -1732,7 +1734,11 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
         // its reason on the last variant or one with sales, otherwise it asks
         // in place before removing anything.
         <div className="shrink-0 mt-4 pt-4 border-t border-zinc-100">
-          <div className="flex items-center gap-2">
+          {deleteBlockedReason && <VariantDeleteReason reason={deleteBlockedReason} />}
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <VariantDeleteButton manage blockedReason={deleteBlockedReason} onDelete={() => setConfirmingDelete(true)} />
+            {/* Form builder actions portal here (see footer-slot.tsx). */}
+            <div ref={setFooterSlot} className="contents" />
             <button
               type="button"
               onClick={() => (openedDirect ? onClose() : setActiveTier(null))}
@@ -1740,10 +1746,6 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
             >
               {tp("common.cancel")}
             </button>
-            {!deleteBlockedReason && <VariantDeleteButton blockedReason={null} onDelete={() => setConfirmingDelete(true)} />}
-            <div className="flex-1" />
-            {/* Form builder actions portal here (see footer-slot.tsx). */}
-            <div ref={setFooterSlot} className="contents" />
             <button
               type="button"
               onClick={save}
@@ -1754,14 +1756,12 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
               {saving ? tp("common.saving") : tp("common.save")}
             </button>
           </div>
-          {deleteBlockedReason && (
-            <div className="mt-2 flex items-center gap-1">
-              <VariantDeleteButton blockedReason={deleteBlockedReason} onDelete={() => undefined} />
-            </div>
+        </div>
           )}
         </div>
       ) : (
-        <div className="shrink-0 flex items-center gap-2 mt-4 pt-4 border-t border-zinc-100">
+        <div className="shrink-0 flex flex-wrap items-center justify-end gap-2 mt-4 pt-4 border-t border-zinc-100">
+          <div ref={setFooterSlot} className="contents" />
           <button
             type="button"
             onClick={onClose}
@@ -1769,8 +1769,6 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
           >
             {tp("common.cancel")}
           </button>
-          <div className="flex-1" />
-          <div ref={setFooterSlot} className="contents" />
           <button
             type="button"
             onClick={save}
