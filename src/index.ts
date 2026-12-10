@@ -200,7 +200,7 @@ export { ProductManageHeader, type ProductManageHeaderProps } from "./page/Produ
  * and what the viewer is to it. Exported apart from the header because the
  * admin keeps its own PageHeader and renders the same line inside it.
  */
-export { ManageOwnerLine, ownerImageCandidates, type ManageOwnerLineProps } from "./page/ManageOwnerLine";
+export { ManageOwnerLine, ManageOwnerMark, ownerImageCandidates, type ManageOwnerLineProps } from "./page/ManageOwnerLine";
 export {
   productManageOwner,
   productManageRelationship,
@@ -213,7 +213,7 @@ export {
  * on) and the owner line's price and category, for an app that draws its own
  * header around the shared ManageAccessGrid, as the admin does.
  */
-export { productManageAccess, productManageFacts, type ProductManageAccessOptions } from "./page/manageAccess";
+export { productManageAccess, productManageFacts, type ProductManageAccessOptions, type ProductManageFact } from "./page/manageAccess";
 export { ProductSettingsDrawer, type ProductSettingsDrawerProps } from "./page/ProductSettingsDrawer";
 export { ProductDescriptionEditModal, ProductCtaEditModal } from "./components/ProductDescriptionEditModal";
 export { ProductMediaModal } from "./components/ProductMediaModal";
