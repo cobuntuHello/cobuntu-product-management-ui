@@ -63,6 +63,12 @@ export interface ManageViewer {
    * community, and for the owning one when the payload does not name its tag.
    */
   communityTag?: string | null;
+  /**
+   * Cobuntu staff (a superadmin). The access grid calls a viewer with no role
+   * of their own "Support" only on this: the admin app sets forceModerator for
+   * every leader, so that flag cannot mean staff.
+   */
+  isSupport?: boolean;
 }
 
 function str(v: unknown): string | null {
