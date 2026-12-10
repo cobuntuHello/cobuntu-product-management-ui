@@ -5,7 +5,7 @@ import { ModalShell } from "../ui/modal-shell";
 
 import { useProductT } from "../i18n/productCopy";
 import { PenLine } from "lucide-react";
-import { ModalHeading } from "../ui/modal-heading";
+import { ModalHeading, MODAL_BUTTON_PRIMARY, MODAL_BUTTON_PRIMARY_STYLE, MODAL_BUTTON_SECONDARY, MODAL_BUTTON_SECONDARY_STYLE } from "../ui/modal-heading";
 interface Props {
   currentName: string;
   onSave: (name: string) => Promise<void>;
@@ -30,7 +30,7 @@ export function NameEditModal({ currentName, onSave, onClose }: Props) {
 
   return (
     <ModalShell onClose={onClose}>
-      <ModalHeading icon={<PenLine />} title={tp("nameEditModal.editName")} className="mb-4" />
+      <ModalHeading onClose={onClose} icon={<PenLine />} title={tp("nameEditModal.editName")} className="mb-4" />
       <input
         value={name}
         onChange={e => setName(e.target.value)}
@@ -38,11 +38,11 @@ export function NameEditModal({ currentName, onSave, onClose }: Props) {
         autoFocus
       />
       <div className="flex justify-end gap-2">
-        <button onClick={onClose} className="px-4 py-2 text-[13px] text-zinc-500 rounded-lg hover:bg-zinc-100 cursor-pointer">{tp("common.cancel")}</button>
+        <button onClick={onClose} className={MODAL_BUTTON_SECONDARY} style={MODAL_BUTTON_SECONDARY_STYLE}>{tp("common.cancel")}</button>
         <button
           onClick={handleSave}
           disabled={saving || !name.trim()}
-          className="px-4 py-2 text-[13px] font-medium bg-zinc-900 text-white rounded-lg hover:bg-zinc-800 disabled:opacity-30 cursor-pointer"
+          className={MODAL_BUTTON_PRIMARY} style={MODAL_BUTTON_PRIMARY_STYLE}
         >
           {saving ? tp("common.saving") : tp("common.save")}
         </button>

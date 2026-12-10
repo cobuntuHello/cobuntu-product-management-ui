@@ -24,6 +24,7 @@ import { AfterCheckoutCard } from "./sections/AfterCheckoutCard";
 import { ModalShell } from "./helpers";
 import { useProductManagementConfig } from "../config";
 import { useProductT } from "../i18n/productCopy";
+import { MODAL_BUTTON_PRIMARY, MODAL_BUTTON_PRIMARY_STYLE, MODAL_BUTTON_SECONDARY, MODAL_BUTTON_SECONDARY_STYLE } from "../ui/modal-heading";
 
 /**
  * The product and course manage page's Settings drawer.
@@ -372,7 +373,7 @@ export function ProductSettingsDrawer({
             <button
               type="button"
               onClick={backToDrawer}
-              className="px-4 py-2 text-[13px] font-medium text-zinc-600 bg-zinc-100 rounded-lg hover:bg-zinc-200 cursor-pointer"
+              className={MODAL_BUTTON_SECONDARY} style={MODAL_BUTTON_SECONDARY_STYLE}
             >
               {tp("common.close")}
             </button>
