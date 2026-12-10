@@ -165,25 +165,23 @@ const GridIcon = () => (
 );
 
 const HEADER_CSS = `
-.pmui-hd-badge{width:56px;height:56px;border-radius:18px;background:#27272a;color:#fff;box-shadow:0 5px 0 #09090b;transform:rotate(-6deg);display:flex;align-items:center;justify-content:center;flex:none}
-@media (min-width:768px){.pmui-hd-badge{width:76px;height:76px;border-radius:24px;box-shadow:0 6px 0 #09090b}.pmui-hd-badge svg{width:30px;height:30px}}
-.pmui-hd-state{display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border:1px solid #d4d4d8;border-radius:999px;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#52525b}
-.pmui-hd-kind{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#71717a}
+.pmui-hd-badge{width:52px;height:52px;border-radius:14px;background:rgba(21,21,21,.06);color:#151515;display:flex;align-items:center;justify-content:center;flex:none}
+@media (min-width:768px){.pmui-hd-badge{width:64px;height:64px;border-radius:16px}.pmui-hd-badge svg{width:28px;height:28px}}
+.pmui-hd-state,.pmui-hd-kind{display:inline-flex;align-items:center;font-size:13px;font-weight:500;color:rgba(21,21,21,.44)}
 .pmui-hd-title{margin:10px 0 0;font-family:var(--font-bebas,'Bebas Neue'),'Bebas Neue',Oswald,ui-sans-serif,sans-serif;font-weight:400;font-size:38px;line-height:1;color:#18181b;text-wrap:balance;overflow-wrap:anywhere}
 @media (min-width:768px){.pmui-hd-title{font-size:56px;margin-top:12px}}
-.pmui-hd-ico{color:#71717a}
-.pmui-hd-card{background:#fff;border:2px solid #ececec;border-bottom-width:4px;border-radius:18px}
-.pmui-hd-wash{background:#f4f4f5;color:#52525b}
-.pmui-hd-lbl{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#71717a}
-.pmui-hd-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:#18181b;border:2px solid #ececec;border-bottom-width:4px;border-radius:12px;font-weight:600;cursor:pointer;transition:border-color .15s ease,transform .15s ease}
-.pmui-hd-btn:hover{border-color:#a1a1aa}
-.pmui-hd-btn:active{transform:translateY(2px)}
+.pmui-hd-ico{color:rgba(21,21,21,.44)}
+.pmui-hd-card{background:#fff;border:1px solid rgba(21,21,21,.08);border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 1px 4px rgba(0,0,0,.03)}
+.pmui-hd-wash{background:rgba(21,21,21,.06);color:rgba(21,21,21,.64);border-radius:999px!important}
+.pmui-hd-lbl{font-size:12.5px;font-weight:500;color:rgba(21,21,21,.44)}
+.pmui-hd-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:rgba(21,21,21,.04);color:#151515;border:0;border-radius:10px;font-weight:500;cursor:pointer;transition:background-color .15s ease}
+.pmui-hd-btn:hover{background:rgba(21,21,21,.08)}
 /* The facts under the title (B1, as on the event header): a 44px tile, then two short lines. */
 .pmui-hd-fact{display:flex;align-items:center;gap:12px;min-width:0}
-.pmui-hd-tile{width:44px;height:44px;flex:none;border-radius:12px;background:#f4f4f5;box-shadow:inset 0 0 0 1px #e4e4e7;color:#3f3f46;display:flex;align-items:center;justify-content:center}
+.pmui-hd-tile{width:44px;height:44px;flex:none;border-radius:12px;background:#fff;border:1px solid rgba(21,21,21,.08);color:rgba(21,21,21,.64);display:flex;align-items:center;justify-content:center}
 .pmui-hd-tile svg{width:18px;height:18px}
 .pmui-hd-f1{font-size:15px;font-weight:600;line-height:1.25;color:#18181b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pmui-hd-f2{font-size:13px;line-height:1.35;color:#71717a;margin-top:2px}
+.pmui-hd-f2{font-size:13px;line-height:1.35;color:rgba(21,21,21,.44);margin-top:2px}
 `;
 
 export function ProductManageHeader({

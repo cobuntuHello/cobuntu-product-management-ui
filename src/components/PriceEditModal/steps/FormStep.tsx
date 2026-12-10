@@ -427,7 +427,7 @@ export function FormStep({ t, communityTag, showToast, draftMode, onDraftFormCha
         <div className="rounded-lg border border-zinc-200 bg-white overflow-hidden">
           {/* Page 1 label header */}
           <div className="flex items-center gap-3 px-3 py-2 bg-zinc-50 border-b border-zinc-100">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400 shrink-0">{tp("formStep.page1")}</span>
+            <span className="text-[12.5px] font-medium text-zinc-400 shrink-0">{tp("formStep.page1")}</span>
             <input
               type="text"
               value={step0Label}
@@ -582,7 +582,7 @@ function SortableSeparatorRow({
       >
         <GripVertical className="w-3.5 h-3.5" />
       </button>
-      <span className="text-[9px] font-semibold uppercase tracking-wider text-zinc-400 shrink-0">
+      <span className="text-[9px] font-medium text-zinc-400 shrink-0">
         {tp("formStep.pageNumber", { n: stepNumber })}
       </span>
       <span className="flex-1 text-[12px] font-medium text-zinc-700 truncate">

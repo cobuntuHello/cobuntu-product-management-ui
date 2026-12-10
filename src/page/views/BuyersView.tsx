@@ -1193,7 +1193,7 @@ function GiftPreview({ productName, isCourse, message }: { productName: string; 
                     <span className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-900 text-white">
                         <GiftIcon size={16} />
                     </span>
-                    <p className="m-0 mt-2 text-[10.5px] font-bold uppercase tracking-[0.12em] text-zinc-500">{tp("buyersView.aGiftForYou")}</p>
+                    <p className="m-0 mt-2 text-[12.5px] font-medium text-zinc-500">{tp("buyersView.aGiftForYou")}</p>
                     <p className="m-0 mt-0.5 text-[13px] font-semibold text-zinc-900">{productName}</p>
                     {message.trim() && (
                         <p className="m-0 mt-2.5 w-full rounded-lg border border-dashed border-zinc-300 bg-zinc-50 px-2.5 py-2 text-left text-[12px] italic text-zinc-700 whitespace-pre-line">
@@ -1270,7 +1270,7 @@ function CustomerDownloadDetailPanel({
             {answers.length > 0 && (
                 <div>
                     <div className="mb-3 flex items-baseline gap-1.5">
-                        <h4 className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">{tp("buyersView.answers")}</h4>
+                        <h4 className="text-[12.5px] font-medium text-zinc-400">{tp("buyersView.answers")}</h4>
                         <span className="text-[11px] font-medium tabular-nums text-zinc-300">· {answers.length}</span>
                     </div>
                     <dl className="flex flex-col divide-y divide-zinc-100 rounded-lg border border-zinc-100">
@@ -1288,7 +1288,7 @@ function CustomerDownloadDetailPanel({
             {!hideDownloads && (
             <div>
                 <div className="mb-3 flex items-baseline gap-1.5">
-                    <h4 className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">{tp("buyersView.downloads")}</h4>
+                    <h4 className="text-[12.5px] font-medium text-zinc-400">{tp("buyersView.downloads")}</h4>
                     {detail && (detail.downloads.length + detail.linkOpens.length) > 0 && (
                         <span className="text-[11px] font-medium tabular-nums text-zinc-300">
                             · {detail.downloads.length + detail.linkOpens.length}
@@ -1408,7 +1408,7 @@ function AssetRow({
                         />
                     </div>
                     {exhausted && (
-                        <span className="shrink-0 text-[10.5px] font-medium uppercase tracking-wide text-amber-700">
+                        <span className="shrink-0 text-[12.5px] font-medium text-amber-700">
                             {tp("buyersView.limitReached")}
                         </span>
                     )}

@@ -1184,7 +1184,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
    */
   const valueLinesRow = (
     <button type="button" onClick={() => setIsValueLinesOpen(true)}
-      className="group w-full flex items-center gap-3 rounded-2xl bg-zinc-50 ring-1 ring-zinc-100/0 px-4 py-3 text-left transition-all duration-150 hover:-translate-y-0.5 hover:ring-zinc-200 hover:shadow-[0_10px_22px_-16px_rgba(60,40,30,0.5)] active:translate-y-0 cursor-pointer">
+      className="group w-full flex items-center gap-3 rounded-2xl bg-zinc-50 ring-1 ring-zinc-100/0 px-4 py-3 text-left transition-all duration-150 hover:ring-zinc-200 hover:shadow-[0_10px_22px_-16px_rgba(60,40,30,0.5)] cursor-pointer">
       {valueLines.length > 0 ? (
         <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full text-white shrink-0" style={{ background: "var(--brand-color, #18181b)" }}><Check className="h-4 w-4" strokeWidth={3.5} /></span>
       ) : (
@@ -1271,7 +1271,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
       {showListing && (
       <div className="space-y-2.5">
         <button type="button" onClick={() => setIsDescriptionOpen(true)}
-          className="group w-full flex items-center gap-3 rounded-2xl bg-zinc-50 ring-1 ring-zinc-100/0 px-4 py-3 text-left transition-all duration-150 hover:-translate-y-0.5 hover:ring-zinc-200 hover:shadow-[0_10px_22px_-16px_rgba(60,40,30,0.5)] active:translate-y-0 cursor-pointer">
+          className="group w-full flex items-center gap-3 rounded-2xl bg-zinc-50 ring-1 ring-zinc-100/0 px-4 py-3 text-left transition-all duration-150 hover:ring-zinc-200 hover:shadow-[0_10px_22px_-16px_rgba(60,40,30,0.5)] cursor-pointer">
           {descriptionPreview ? (
             <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full text-white shrink-0" style={{ background: "var(--brand-color, #18181b)" }}><Check className="h-4 w-4" strokeWidth={3.5} /></span>
           ) : (
@@ -1307,7 +1307,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
         />
 
         <button type="button" onClick={() => setIsTagsOpen(true)}
-          className="group w-full flex items-center gap-3 rounded-2xl bg-zinc-50 ring-1 ring-zinc-100/0 px-4 py-3 text-left transition-all duration-150 hover:-translate-y-0.5 hover:ring-zinc-200 hover:shadow-[0_10px_22px_-16px_rgba(60,40,30,0.5)] active:translate-y-0 cursor-pointer">
+          className="group w-full flex items-center gap-3 rounded-2xl bg-zinc-50 ring-1 ring-zinc-100/0 px-4 py-3 text-left transition-all duration-150 hover:ring-zinc-200 hover:shadow-[0_10px_22px_-16px_rgba(60,40,30,0.5)] cursor-pointer">
           {tags.length > 0 ? (
             <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full text-white shrink-0" style={{ background: "var(--brand-color, #18181b)" }}><Check className="h-4 w-4" strokeWidth={3.5} /></span>
           ) : (
@@ -1326,7 +1326,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
         {page === "all" && valueLinesRow}
 
         <button type="button" onClick={() => setIsCtaOpen(true)}
-          className="group w-full flex items-center gap-3 rounded-2xl bg-zinc-50 ring-1 ring-zinc-100/0 px-4 py-3 text-left transition-all duration-150 hover:-translate-y-0.5 hover:ring-zinc-200 hover:shadow-[0_10px_22px_-16px_rgba(60,40,30,0.5)] active:translate-y-0 cursor-pointer">
+          className="group w-full flex items-center gap-3 rounded-2xl bg-zinc-50 ring-1 ring-zinc-100/0 px-4 py-3 text-left transition-all duration-150 hover:ring-zinc-200 hover:shadow-[0_10px_22px_-16px_rgba(60,40,30,0.5)] cursor-pointer">
           {ctaText.trim() ? (
             <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full text-white shrink-0" style={{ background: "var(--brand-color, #18181b)" }}><Check className="h-4 w-4" strokeWidth={3.5} /></span>
           ) : (
@@ -1725,7 +1725,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
                       <div className="flex flex-wrap border-t border-zinc-100">
                         {variantFacts(t, isPhysical).map((f) => (
                           <div key={f.k} className="flex-1 min-w-[110px] px-4 py-2.5 border-r border-zinc-100 last:border-r-0">
-                            <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">{f.k}</p>
+                            <p className="text-[12.5px] font-medium text-zinc-400">{f.k}</p>
                             <p className="text-[13px] font-medium text-zinc-800 mt-0.5 tabular-nums">{f.v}</p>
                           </div>
                         ))}
@@ -1821,7 +1821,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
               product may set it. Its own card, never the community one. */}
           {showApproval && !hideApproval && (
             <div>
-              <p className="text-[11px] font-medium text-zinc-400 uppercase tracking-wider mb-2">{tp("productForm.approval")}</p>
+              <p className="text-[12.5px] font-medium text-zinc-400 mb-2">{tp("productForm.approval")}</p>
               <div className="rounded-2xl bg-zinc-50 ring-1 ring-zinc-100/0 divide-y divide-zinc-100 overflow-hidden">
 
               {/* Buyer applies, seller approves; the payment is held meanwhile.
@@ -1880,7 +1880,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
               the "Policies & access" step with Approval, not commerce. */}
           {showRepeat && !hideRepeatPurchase && (
           <div>
-            <p className="text-[11px] font-medium text-zinc-400 uppercase tracking-wider mb-2">{tp("productForm.purchases")}</p>
+            <p className="text-[12.5px] font-medium text-zinc-400 mb-2">{tp("productForm.purchases")}</p>
             <div className="rounded-2xl bg-zinc-50 ring-1 ring-zinc-100/0 divide-y divide-zinc-100 overflow-hidden">
               <div
                 onClick={() => setAllowRepeatPurchase(!repeatShown)}
@@ -1928,7 +1928,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
 
           {showRefunds && (multiTier ? formVariantsHavePaid(tiers) : Number(price) > 0) && (
           <div>
-            <p className="text-[11px] font-medium text-zinc-400 uppercase tracking-wider mb-2">{tp("productForm.refunds")}</p>
+            <p className="text-[12.5px] font-medium text-zinc-400 mb-2">{tp("productForm.refunds")}</p>
             <RefundPolicyField value={refundPolicy} onChange={setRefundPolicy} anchor="PURCHASE" />
           </div>
           )}
@@ -1946,7 +1946,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
               groups, and the label IS the explanation. */}
           {showCommunityAccess && (
             <div>
-              <p className="text-[11px] font-medium text-zinc-400 uppercase tracking-wider mb-2">{tp("productForm.communityAccess")}</p>
+              <p className="text-[12.5px] font-medium text-zinc-400 mb-2">{tp("productForm.communityAccess")}</p>
               <div className="rounded-2xl bg-zinc-50 ring-1 ring-zinc-100/0 divide-y divide-zinc-100 overflow-hidden">
 
                 {/* Who can SEE it. Public and All members are shortcuts that

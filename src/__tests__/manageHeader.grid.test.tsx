@@ -172,7 +172,7 @@ describe("ProductManageHeader with the grid", () => {
   it("wears no community's colour", () => {
     const src = readFileSync(resolve(__dirname, "../page/ProductManageHeader.tsx"), "utf8");
     expect(src).not.toMatch(/--brand-color/);
-    expect(src).toMatch(/\.pmui-hd-badge\{[^}]*background:#27272a/);
+    expect(src).toMatch(/\.pmui-hd-badge\{[^}]*background:rgba\(21,21,21,\.06\)/);
   });
 });
 

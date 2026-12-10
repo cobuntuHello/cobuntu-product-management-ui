@@ -72,7 +72,7 @@ export function Eyebrow({
   return (
     <div className="flex items-center justify-between gap-2">
       <span className="flex items-center gap-1 min-w-0">
-        <label className="text-[10px] font-medium text-zinc-400 uppercase tracking-wider truncate">
+        <label className="text-[12.5px] font-medium text-zinc-400 truncate">
           {children}
         </label>
         {help && (

@@ -204,8 +204,9 @@ function Chevron({ dir }: { dir: "left" | "right" }) {
 
 /**
  * event-management-ui QUICK_ACTIONS_CSS, prefixed. Unlayered: never toggle these by Tailwind width classes.
- * Every tile has one fixed width (132px, 84px on a phone) and never grows: three
- * tiles stretched across the row read as a fixed column grid (T-502).
+ * Each tile is a light button (grey fill, icon left of the label) sized to its
+ * label, and never grows: three tiles stretched across the row read as a fixed
+ * column grid (T-502). Glyphs are ink; only Delete is red.
  */
 export const QUICK_ACTIONS_CSS = `
 .pmui-qa-wrap{position:relative;--qa-fade:48px}
@@ -214,15 +215,15 @@ export const QUICK_ACTIONS_CSS = `
 .pmui-qa-wrap[data-next] .pmui-qa{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - var(--qa-fade)),transparent);mask-image:linear-gradient(to right,#000 calc(100% - var(--qa-fade)),transparent)}
 .pmui-qa-wrap[data-prev] .pmui-qa{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - var(--qa-fade)),transparent);mask-image:linear-gradient(to left,#000 calc(100% - var(--qa-fade)),transparent)}
 .pmui-qa-wrap[data-prev][data-next] .pmui-qa{-webkit-mask-image:linear-gradient(to right,transparent,#000 var(--qa-fade),#000 calc(100% - var(--qa-fade)),transparent);mask-image:linear-gradient(to right,transparent,#000 var(--qa-fade),#000 calc(100% - var(--qa-fade)),transparent)}
-.pmui-qa-tile{flex:0 0 132px;scroll-snap-align:start;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:88px;padding:12px 6px 10px;box-sizing:border-box;border-radius:16px;background:#fff;border:2px solid #efe6dd;border-bottom-width:4px;font:inherit;font-size:13.5px;font-weight:600;line-height:1.25;color:#18181b;text-align:center;cursor:pointer;transition:transform .18s ease,border-color .18s ease}
-.pmui-qa-tile:hover:not(:disabled){transform:translateY(-2px);border-color:var(--act-fg)}
-.pmui-qa-tile:active:not(:disabled){transform:translateY(1px)}
-.pmui-qa-tile:focus-visible{outline:3px solid var(--act-fg);outline-offset:2px}
-.pmui-qa-ico{width:40px;height:40px;border-radius:12px;background:var(--act-bg);color:var(--act-fg);display:flex;align-items:center;justify-content:center;flex:none}
-.pmui-qa-del{color:#b42318}
+.pmui-qa-tile{flex:0 0 auto;scroll-snap-align:start;position:relative;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 14px;box-sizing:border-box;border-radius:10px;background:rgba(21,21,21,.04);border:0;font:inherit;font-size:14px;font-weight:500;line-height:1.25;color:#151515;white-space:nowrap;cursor:pointer;transition:background-color .15s ease}
+.pmui-qa-tile:hover:not(:disabled){background:rgba(21,21,21,.08)}
+.pmui-qa-tile:focus-visible{outline:2px solid #151515;outline-offset:2px}
+.pmui-qa-ico{width:18px;height:18px;color:rgba(21,21,21,.64);display:flex;align-items:center;justify-content:center;flex:none}
+.pmui-qa-ico svg{width:18px;height:18px}
+.pmui-qa-del,.pmui-qa-del .pmui-qa-ico{color:#c0392b}
 .pmui-qa-tile:disabled{opacity:.45;cursor:not-allowed}
-.pmui-qa-arrow{display:none;position:absolute;top:calc(50% - 4px);transform:translateY(-50%);z-index:1;width:36px;height:36px;border-radius:999px;border:2px solid #efe6dd;background:#fff;color:#18181b;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 8px rgba(24,24,27,.08);transition:transform .15s ease,border-color .15s ease}
-.pmui-qa-arrow:hover{border-color:#18181b}
+.pmui-qa-arrow{display:none;position:absolute;top:calc(50% - 4px);transform:translateY(-50%);z-index:1;width:36px;height:36px;border-radius:999px;border:1px solid rgba(21,21,21,.08);background:#fff;color:#151515;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 1px 3px #00000008,0 2px 8px #0000000d;transition:transform .15s ease,border-color .15s ease}
+.pmui-qa-arrow:hover{border-color:rgba(21,21,21,.24)}
 .pmui-qa-arrow:active{transform:translateY(-50%) scale(.94)}
 .pmui-qa-arrow:focus-visible{outline:3px solid #18181b;outline-offset:2px}
 .pmui-qa-prev{left:-6px}
@@ -231,8 +232,7 @@ export const QUICK_ACTIONS_CSS = `
 @media (max-width:767px){
   .pmui-qa-wrap{--qa-fade:56px}
   .pmui-qa{gap:8px;scroll-padding:0 16px;margin:0 -16px;padding:2px 16px 8px}
-  .pmui-qa-tile{flex:0 0 84px;min-height:84px;font-size:12px;padding:11px 4px 9px}
-  .pmui-qa-ico{width:38px;height:38px}
+  .pmui-qa-tile{padding:0 12px}
 }
 @media (prefers-reduced-motion:reduce){.pmui-qa-tile,.pmui-qa-arrow{transition:none}}
 `;

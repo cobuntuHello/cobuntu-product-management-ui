@@ -22,9 +22,9 @@ function cards(over: Partial<ComponentProps<typeof OverviewActionCards>> = {}) {
 
 describe("quick actions, as the event page draws them", () => {
   // T-502: three tiles that grew to fill the row read as a fixed column grid.
-  it("gives every tile one fixed width that never grows", () => {
-    expect(QUICK_ACTIONS_CSS).toMatch(/\.pmui-qa-tile\{flex:0 0 132px;/);
-    expect(QUICK_ACTIONS_CSS).toMatch(/\.pmui-qa-tile\{flex:0 0 84px;/);
+  it("sizes every tile to its label and never grows it", () => {
+    expect(QUICK_ACTIONS_CSS).toMatch(/\.pmui-qa-tile\{flex:0 0 auto;/);
+    expect(QUICK_ACTIONS_CSS).toMatch(/\.pmui-qa-tile\{[^}]*white-space:nowrap/);
     expect(QUICK_ACTIONS_CSS).not.toMatch(/\.pmui-qa-tile\{flex:1/);
   });
 
@@ -32,7 +32,7 @@ describe("quick actions, as the event page draws them", () => {
     const { container } = render(<OverviewActionCards isSellable onShare={vi.fn()} onSettings={vi.fn()} onDelete={vi.fn()} />);
     const tiles = Array.from(container.querySelectorAll<HTMLButtonElement>("button.pmui-qa-tile"));
     expect(tiles.map((t) => t.dataset.action)).toEqual(["share", "settings", "delete"]);
-    // Tone variables the tile's icon square and hover border read.
+    // Tone variables stay on the tile (the dialog badge reads them).
     expect(tiles[0].style.getPropertyValue("--act-fg")).toBe("#2563c9");
     expect(tiles[2].className).toContain("pmui-qa-del");
     expect(container.querySelector("nav.pmui-qa")?.getAttribute("aria-label")).toBe("Actions");

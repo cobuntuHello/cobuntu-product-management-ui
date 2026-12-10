@@ -120,14 +120,14 @@ export function ShareModal({ productId, communityTag, productName, onClose, prod
 
       <div className="-mx-6 my-4" style={{ borderTop: DIVIDER }} />
 
-      <p className="text-[10px] font-semibold uppercase tracking-wider opacity-50 mb-3">{tp("shareModal.shareVia")}</p>
+      <p className="text-[12.5px] font-medium opacity-50 mb-3">{tp("shareModal.shareVia")}</p>
       <div className="grid grid-cols-5 gap-1.5">
         {targets.map((s) => <ShareTarget key={s.label} {...s} />)}
       </div>
 
       <div className="-mx-6 my-4" style={{ borderTop: DIVIDER }} />
 
-      <p className="text-[10px] font-semibold uppercase tracking-wider opacity-50 mb-2">{tp("shareModal.orCopyLink")}</p>
+      <p className="text-[12.5px] font-medium opacity-50 mb-2">{tp("shareModal.orCopyLink")}</p>
       <div className="flex items-center gap-2 px-3 py-2" style={{ background: FIELD_BG, borderRadius: "var(--card-radius, 8px)" }}>
         <span className="text-[12px] flex-1 min-w-0 truncate font-mono opacity-80" title={url}>{url}</span>
         <button
