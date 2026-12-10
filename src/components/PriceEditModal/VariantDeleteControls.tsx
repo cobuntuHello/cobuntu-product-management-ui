@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { Trash2 } from "lucide-react";
 import { useProductT } from "../../i18n/productCopy";
+import { MODAL_BUTTON_SECONDARY, MODAL_BUTTON_SECONDARY_STYLE } from "../../ui/modal-heading";
 
 /**
  * Deleting a variant from its editor window (T-457, boards
@@ -25,34 +26,66 @@ const GBTN =
 const WIZARD_FOCUS =
   "focus-visible:outline-none focus-visible:bg-[#fef2f2] focus-visible:shadow-[0_0_0_2px_#fff,0_0_0_4px_#cc8450]";
 
+/**
+ * Why Delete is off, on its own line above the footer buttons. Beside the
+ * button it crammed the row; every footer now keeps only buttons, all on the
+ * right, and the reason reads above them.
+ */
+export function VariantDeleteReason({ reason }: { reason: string }) {
+  return (
+    <p id="variant-delete-why" className="m-0 mb-2.5 text-right text-[12px] leading-snug text-zinc-500" data-testid="variant-delete-why">
+      {reason}
+    </p>
+  );
+}
+
 export function VariantDeleteButton({
   blockedReason,
   onDelete,
+  manage = false,
 }: {
   /** Why it cannot be deleted, or null when it can. */
   blockedReason: string | null;
   onDelete: () => void;
+  /**
+   * The manage window: the standard muted button with red words, and the
+   * reason drawn by the footer (VariantDeleteReason) above the buttons.
+   */
+  manage?: boolean;
 }) {
   const tp = useProductT("marketplaceUi.productUi");
+  if (manage) {
+    return (
+      <button
+        type="button"
+        className={`${MODAL_BUTTON_SECONDARY} text-[#b91c1c] ${WIZARD_FOCUS}`}
+        style={MODAL_BUTTON_SECONDARY_STYLE}
+        disabled={!!blockedReason}
+        aria-disabled={blockedReason ? "true" : undefined}
+        aria-describedby={blockedReason ? "variant-delete-why" : undefined}
+        data-danger={blockedReason ? undefined : ""}
+        onClick={blockedReason ? undefined : onDelete}
+        data-testid="variant-delete"
+      >
+        <Trash2 size={15} aria-hidden />
+        {tp("common.delete")}
+      </button>
+    );
+  }
   if (blockedReason) {
     return (
-      <>
-        <button
-          type="button"
-          className={GBTN}
-          disabled
-          aria-disabled="true"
-          aria-describedby="variant-delete-why"
-          style={{ color: "#c4c4c8", cursor: "not-allowed", background: "transparent" }}
-          data-testid="variant-delete"
-        >
-          <Trash2 size={16} aria-hidden />
-          {tp("common.delete")}
-        </button>
-        <span id="variant-delete-why" className="text-[13px] text-zinc-500" data-testid="variant-delete-why">
-          {blockedReason}
-        </span>
-      </>
+      <button
+        type="button"
+        className={GBTN}
+        disabled
+        aria-disabled="true"
+        aria-describedby="variant-delete-why"
+        style={{ color: "#c4c4c8", cursor: "not-allowed", background: "transparent" }}
+        data-testid="variant-delete"
+      >
+        <Trash2 size={16} aria-hidden />
+        {tp("common.delete")}
+      </button>
     );
   }
   return (

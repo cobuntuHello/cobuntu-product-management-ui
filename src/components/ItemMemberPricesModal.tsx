@@ -120,7 +120,7 @@ export function ItemMemberPricesModal({
       title={tp("itemMemberPrices.title")}
       subtitle={tp("itemMemberPrices.subtitle")}
       footer={
-        <div className="flex items-center gap-2" data-testid="item-member-prices-footer">
+        <div className="flex items-center justify-end gap-2" data-testid="item-member-prices-footer">
           {value.length > 0 && (
             <button
               type="button"
@@ -131,7 +131,6 @@ export function ItemMemberPricesModal({
               {tp("itemMemberPrices.turnOff")}
             </button>
           )}
-          <span className="flex-1" />
           <button
             type="button"
             onClick={() => void run(next)}

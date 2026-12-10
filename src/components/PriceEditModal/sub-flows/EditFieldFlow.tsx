@@ -6,6 +6,7 @@ import { fieldHasOptions, fieldTypeMeta, type FormField } from "../_form-types";
 import { StepInput } from "../_primitives";
 
 import { useProductT } from "../../../i18n/productCopy";
+import { MODAL_BUTTON_PRIMARY, MODAL_BUTTON_PRIMARY_STYLE, MODAL_BUTTON_SECONDARY, MODAL_BUTTON_SECONDARY_STYLE } from "../../../ui/modal-heading";
 export interface EditFieldFlowProps {
   field: FormField;
   /** Whether this field was newly added (no Cancel/back-to-list yet — confirms via Save). */
@@ -148,20 +149,21 @@ export function EditFieldFlow({
         )}
       </div>
 
-      <div className="flex items-center justify-between mt-4 pt-3 border-t border-zinc-100">
-        {!isNew ? (
+      {/* Both buttons on the right, like every window's footer. */}
+      <div className="flex items-center justify-end gap-2 mt-4 pt-3 border-t border-zinc-100">
+        {!isNew && (
           <button
             type="button"
             onClick={onDelete}
-            className="px-3 py-1.5 text-[12px] font-medium text-red-500 hover:bg-red-50 rounded-lg cursor-pointer"
+            className={`${MODAL_BUTTON_SECONDARY} text-red-700`} style={MODAL_BUTTON_SECONDARY_STYLE}
           >
             {tp("common.remove")}
           </button>
-        ) : <span />}
+        )}
         <button
           type="button"
           onClick={() => onSave(draft)}
-          className="px-3 py-1.5 text-[12px] font-medium bg-zinc-900 text-white rounded-lg hover:bg-zinc-800 cursor-pointer"
+          className={MODAL_BUTTON_PRIMARY} style={MODAL_BUTTON_PRIMARY_STYLE}
         >
           {isNew ? tp("common.addQuestion") : tp("common.done")}
         </button>
