@@ -21,6 +21,14 @@ import {
 
 import { useProductT } from "../../i18n/productCopy";
 import { Undo2 } from "lucide-react";
+import {
+    ActiveFilterChips, AnswerTag, GroupHeader, NoFilterMatches, PeopleFilterToolbar, ShownCount, usePeopleFilters,
+    type PeopleFilterConfig,
+} from "../../components/peopleFilters/PeopleFilters";
+import {
+    activeCount, answerColumns, answerValues, applyFilters, groupPeople, NO_FILTERS, questionsOf, sortPeople,
+    type GroupKey, type Person, type SortKey,
+} from "../../components/peopleFilters/engine";
 import { ModalHeading, MODAL_BUTTON_PRIMARY, MODAL_BUTTON_PRIMARY_STYLE, MODAL_BUTTON_SECONDARY, MODAL_BUTTON_SECONDARY_STYLE } from "../../ui/modal-heading";
 /**
  * Who has this product, and who was asked to buy it.
@@ -140,6 +148,9 @@ type Segment = "bought" | "gifted" | "invited";
  * finds them. Desktop only: on a phone every row is a single column.
  */
 const BUYER_COLS = "md:grid-cols-[minmax(0,1fr)_150px_110px_140px_20px]";
+/* The same table with the answer being filtered on as one more column (so the
+   seller sees why each person matched). On a phone it is a line under the name. */
+const BUYER_COLS_ANSWER = "md:grid-cols-[minmax(0,1fr)_150px_110px_170px_140px_20px]";
 const GIFT_COLS = "md:grid-cols-[minmax(0,1fr)_minmax(0,260px)_auto]";
 /* A gift or invitation row: stacked on a phone (person, status, actions, each
    under the name), the three columns from md up. Not a button: these rows
@@ -196,6 +207,9 @@ export function BuyersView({
     /** The list showing. Null until someone picks: see `active` below. */
     const [segment, setSegment] = React.useState<Segment | null>(null);
     const [query, setQuery] = React.useState("");
+    /* Filter, sort and group for the Bought list (the other two lists are short and have no options to filter by). */
+    const pf = usePeopleFilters();
+    const tf = React.useCallback((key: string, values?: Record<string, string | number>) => tp(`peopleFilters.${key}`, values), [tp]);
 
     /*
      * Both signals, and-ed — the same gate Collaborators uses. Giving a product
@@ -485,7 +499,8 @@ export function BuyersView({
     function exportBuyers(format: ExportFormat) {
         const table = buyersExportTable({
             productName: product?.name || "",
-            customers: customers ?? [],
+            // With filters on, the export is the buyers on screen.
+            customers: filtersOn ? filtered.map((p) => p.item) : customers ?? [],
             grants: grants ?? [],
             pending: pendingGrants,
         });
@@ -519,6 +534,66 @@ export function BuyersView({
     const shownInvites = (invites ?? []).filter((i) => hit(i.users?.name, i.users?.usertag, i.email));
     const activeTotal = active === "bought" ? (customers?.length ?? 0) : active === "gifted" ? giftedCount : (invites?.length ?? 0);
     const activeShown = active === "bought" ? shownCustomers.length : active === "gifted" ? shownPending.length + shownGrants.length : shownInvites.length;
+
+    /*
+     * FILTER, SORT, GROUP over the Bought list, after search. Each checkout
+     * becomes a Person once. "How they got it" is not offered here: every row
+     * in this list is a checkout, and the switch above already splits bought,
+     * added or gifted, and invited.
+     */
+    const words = { yes: tf("yes"), no: tf("no") };
+    const toPerson = (c: Customer): Person<Customer> => ({
+        key: c.id,
+        name: String(c.user?.name || c.guestEmail || ""),
+        option: c.tier ? { id: c.tier.id, name: c.tier.name } : null,
+        how: null,
+        paid: { minor: c.grossAmount ?? 0, currency: c.currency },
+        at: c.createdAt ?? null,
+        answers: c.formAnswers && Array.isArray(c.formAnswers.fields) ? c.formAnswers : null,
+        item: c,
+    });
+    const filterable = active === "bought";
+    const people = filterable ? shownCustomers.map(toPerson) : [];
+    const optionOrder: Array<{ id: string; name: string }> = (Array.isArray(product?.tiers) ? product.tiers : [])
+        .filter((t: any) => t?.id)
+        .map((t: any) => ({ id: String(t.id), name: String(t.name ?? "") }));
+    // An option a buyer holds that the product no longer lists still gets a row.
+    for (const c of customers ?? []) if (c.tier && !optionOrder.some((o) => o.id === c.tier!.id)) optionOrder.push({ id: c.tier.id, name: c.tier.name });
+    const anyPaid = (customers ?? []).some((c) => c.grossAmount > 0);
+    const currency = String((customers ?? [])[0]?.currency || product?.currency || "EUR");
+    const filterCfg: PeopleFilterConfig = {
+        t: tf,
+        noun: isCourse ? "students" : "buyers",
+        optionWord: "option",
+        options: optionOrder.length > 1 ? optionOrder : [],
+        dateWord: "bought",
+        showPaid: anyPaid,
+        zeroAmount: formatCustomerAmount(0, currency), // zero is an amount, never "free"
+        sorts: (["newest", "oldest", "name", ...(anyPaid ? ["paid"] : [])] as SortKey[]),
+        groups: (["none", ...(optionOrder.length > 1 ? ["option"] : [])] as GroupKey[]),
+    };
+    const groupBy: GroupKey = filterCfg.groups.includes(pf.group) ? pf.group : "none";
+    const questions = filterable ? questionsOf(people, words) : [];
+    const filtersOn = filterable && activeCount(pf.filters) > 0;
+    const filtered = filterable ? sortPeople(applyFilters(people, pf.filters, Date.now(), words), pf.sort) : [];
+    const groups = filterable && groupBy !== "none" ? groupPeople(filtered, groupBy, optionOrder.map((o) => o.id)) : null;
+    // The answer column: the first question being filtered on (one column fits).
+    const answerCol = filterable ? answerColumns(pf.filters)[0] ?? null : null;
+    const cols = answerCol ? BUYER_COLS_ANSWER : BUYER_COLS;
+    /* The Bought rows in order; grouped, each group's heading comes first and
+       its rows follow (TableRows draws the hairline between items). */
+    const listEntries: Array<React.ReactElement | Person<Customer>> = groups
+        ? groups.flatMap((g) => {
+            const name = optionOrder.find((o) => o.id === g.key)?.name || tf("noOption");
+            const open = !pf.folded.has(g.key);
+            return [
+                <GroupHeader key={`g-${g.key}`} cfg={filterCfg} by={groupBy} name={name} count={g.people.length}
+                    total={g.total ? formatCustomerAmount(g.total.minor, g.total.currency) : null}
+                    open={open} onToggle={() => pf.toggleFold(g.key)} first />,
+                ...(open ? g.people : []),
+            ];
+        })
+        : filtered;
 
     return (
         <div>
@@ -584,14 +659,37 @@ export function BuyersView({
                             ]}
                         />
                         {activeTotal > 0 && (
-                            <SearchField
-                                value={query}
-                                onChange={setQuery}
-                                placeholder={tp("buyersView.findSomeone")}
-                                label={tp("buyersView.searchThisList")}
-                            />
+                            <div className="flex flex-col gap-2 sm:flex-row sm:items-center md:justify-end">
+                                <SearchField
+                                    value={query}
+                                    onChange={setQuery}
+                                    placeholder={tp("buyersView.findSomeone")}
+                                    label={tp("buyersView.searchThisList")}
+                                />
+                                {filterable && (
+                                    <PeopleFilterToolbar
+                                        cfg={filterCfg}
+                                        people={people}
+                                        questions={questions}
+                                        filters={pf.filters}
+                                        onFilters={pf.setFilters}
+                                        sort={pf.sort}
+                                        onSort={pf.setSort}
+                                        group={groupBy}
+                                        onGroup={pf.setGroup}
+                                        words={words}
+                                    />
+                                )}
+                            </div>
                         )}
                     </div>
+
+                    {filtersOn && activeTotal > 0 && (
+                        <>
+                            <ActiveFilterChips cfg={filterCfg} filters={pf.filters} onFilters={pf.setFilters} shown={filtered.length} total={activeTotal} />
+                            <ShownCount cfg={filterCfg} filters={pf.filters} shown={filtered.length} total={activeTotal} />
+                        </>
+                    )}
 
                     {activeTotal === 0 ? (
                         active === "bought" ? (
@@ -611,22 +709,34 @@ export function BuyersView({
                                 {tp("buyersView.noOneMatches", { query: query.trim() })}
                             </p>
                         </TableCard>
+                    ) : filtersOn && filtered.length === 0 ? (
+                        <TableCard>
+                            <NoFilterMatches cfg={filterCfg} onClear={() => pf.setFilters(NO_FILTERS)} />
+                        </TableCard>
                     ) : active === "bought" ? (
                         <TableCard>
                             <TableHead
-                                cols={BUYER_COLS}
-                                labels={[tp("buyersView.columnBuyer"), tp("buyersView.columnOption"), tp("buyersView.columnPaid"), tp("buyersView.columnBought"), ""]}
+                                cols={cols}
+                                labels={[
+                                    tp("buyersView.columnBuyer"), tp("buyersView.columnOption"), tp("buyersView.columnPaid"),
+                                    ...(answerCol ? [<span key="answer" className="block truncate">{answerCol.label}</span>] : []),
+                                    tp("buyersView.columnBought"), "",
+                                ]}
                             />
+                            <div data-testid="buyer-list">
                             <TableRows>
-                                {shownCustomers.map((c) => {
+                                {listEntries.map((entry) => {
+                                    if (React.isValidElement(entry)) return entry;
+                                    const c = entry.item;
                                     const nth = checkoutNumber(customers ?? [], c);
+                                    const answer = answerCol ? answerValues(entry, answerCol.question, words).join(", ") : "";
                                     return (
                                         <button
                                             key={c.id}
                                             type="button"
                                             onClick={() => void openCustomer(c)}
                                             aria-haspopup="dialog"
-                                            className={`flex w-full min-h-[60px] cursor-pointer items-center gap-3 px-4 py-2.5 text-left md:grid md:gap-4 md:px-5 md:py-3 ${BUYER_COLS} ${ROW_HOVER}`}
+                                            className={`flex w-full min-h-[60px] cursor-pointer items-center gap-3 px-4 py-2.5 text-left md:grid md:gap-4 md:px-5 md:py-3 ${cols} ${ROW_HOVER}`}
                                             style={{ color: TOKENS.text }}
                                         >
                                             <span className="flex min-w-0 flex-1 items-center gap-3">
@@ -641,6 +751,9 @@ export function BuyersView({
                                                     ) : !c.user ? (
                                                         <span className="truncate text-[12.5px]" style={{ color: TOKENS.muted }}>{tp("buyersView.guestCheckout")}</span>
                                                     ) : null}
+                                                    {/* Phone: the answer as a line under the name. The desktop
+                                                        column carries it for screen readers. */}
+                                                    {answer && <span className="mt-1 md:hidden" aria-hidden="true"><AnswerTag text={answer} /></span>}
                                                 </span>
                                             </span>
                                             {/* Option and date are desktop columns; on a phone the drawer carries them. */}
@@ -648,6 +761,9 @@ export function BuyersView({
                                             <span className="shrink-0 text-[13px] tabular-nums md:text-[13.5px]" style={{ color: TOKENS.muted }}>
                                                 {formatCustomerAmount(c.grossAmount, c.currency)}
                                             </span>
+                                            {answerCol && (
+                                                <span className="hidden min-w-0 md:block" data-testid="answer-cell"><AnswerTag text={answer} /></span>
+                                            )}
                                             <span className="hidden min-w-0 text-[13.5px] md:block" style={{ color: TOKENS.muted }}>
                                                 {longDate(c.createdAt)}
                                                 {nth > 1 && (
@@ -661,6 +777,7 @@ export function BuyersView({
                                     );
                                 })}
                             </TableRows>
+                            </div>
                         </TableCard>
                     ) : active === "gifted" ? (
                         <TableCard>
