@@ -63,12 +63,12 @@ describe("quick actions, as the event page draws them", () => {
 });
 
 describe("the tab strip, as the event page draws it", () => {
-  it("marks the active tab as the current page, a pill in the community's colour", () => {
+  it("marks the active tab as the current page, an ink underline", () => {
     render(<ProductSectionsNav activeView="pricing" onViewChange={() => {}} />);
     const active = screen.getByRole("button", { name: "Pricing" });
     expect(active.getAttribute("aria-current")).toBe("page");
-    expect(active.className).toMatch(/rounded-xl/);
-    expect(active.className).toMatch(/var\(--brand-color/);
+    expect(active.className).toContain("shadow-[inset_0_-2px_0_#151515]");
+    expect(screen.getByRole("button", { name: "Overview" }).className).not.toContain("shadow-[inset");
     expect(screen.getByRole("button", { name: "Overview" }).getAttribute("aria-current")).toBeNull();
   });
 });
