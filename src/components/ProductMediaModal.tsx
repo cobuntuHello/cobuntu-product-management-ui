@@ -11,7 +11,7 @@ import { COVER_SIZE_HINT } from "../lib/coverFormat";
 
 import { useProductT } from "../i18n/productCopy";
 import { Images } from "lucide-react";
-import { ModalHeading } from "../ui/modal-heading";
+import { ModalHeading, MODAL_BUTTON_PRIMARY, MODAL_BUTTON_PRIMARY_STYLE, MODAL_BUTTON_SECONDARY, MODAL_BUTTON_SECONDARY_STYLE } from "../ui/modal-heading";
 /**
  * Manage a product's images in one place: reorder, add, remove.
  *
@@ -154,7 +154,7 @@ export function ProductMediaModal({
 
   return (
     <ModalShell onClose={onClose} width="w-full sm:w-[640px]">
-      <ModalHeading icon={<Images />} title={tp("productMediaModal.images")} className="mb-4" />
+      <ModalHeading onClose={onClose} icon={<Images />} title={tp("productMediaModal.images")} className="mb-4" />
       {/* The size is said here, not only in the drop section: the section
           goes away once the gallery is full, and a seller replacing a cover
           then still needs to know what to make. */}
@@ -180,13 +180,13 @@ export function ProductMediaModal({
       </div>
 
       <div className="flex justify-end gap-2">
-        <button onClick={onClose} className="px-4 py-2 text-[13px] text-zinc-500 rounded-lg hover:bg-zinc-100 cursor-pointer">
+        <button onClick={onClose} className={MODAL_BUTTON_SECONDARY} style={MODAL_BUTTON_SECONDARY_STYLE}>
           {tp("common.cancel")}
         </button>
         <button
           onClick={save}
           disabled={saving}
-          className="px-4 py-2 text-[13px] font-medium bg-zinc-900 text-white rounded-lg hover:bg-zinc-800 disabled:opacity-30 cursor-pointer"
+          className={MODAL_BUTTON_PRIMARY} style={MODAL_BUTTON_PRIMARY_STYLE}
         >
           {saving ? tp("common.saving") : tp("common.save")}
         </button>

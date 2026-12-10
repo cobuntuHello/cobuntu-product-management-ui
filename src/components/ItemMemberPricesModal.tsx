@@ -21,6 +21,7 @@ import {
   type ItemPriceDraftRow,
 } from "./itemMemberPricing";
 import type { DraftTier } from "./PriceEditModal/types";
+import { MODAL_BUTTON_PRIMARY, MODAL_BUTTON_PRIMARY_STYLE, MODAL_BUTTON_SECONDARY, MODAL_BUTTON_SECONDARY_STYLE } from "../ui/modal-heading";
 
 /** A variant as the window needs it: enough to tell inheriting from own. */
 export type ItemPricesTier = Pick<DraftTier, "name" | "price" | "currency" | "memberPricingSource" | "draftMemberPricing" | "deleted"> & {
@@ -49,7 +50,6 @@ export interface ItemMemberPricesModalProps {
   onEditTier?: (key: string) => void;
 }
 
-const ACCENT = "#cc8450";
 
 /**
  * "Member prices" for the whole product or course (T-448, boards
@@ -126,7 +126,7 @@ export function ItemMemberPricesModal({
               type="button"
               onClick={() => void run([])}
               disabled={saving}
-              className="h-11 px-3.5 -ml-3.5 rounded-[10px] text-[14px] font-medium text-zinc-700 cursor-pointer disabled:opacity-50"
+              className={MODAL_BUTTON_SECONDARY} style={MODAL_BUTTON_SECONDARY_STYLE}
             >
               {tp("itemMemberPrices.turnOff")}
             </button>
@@ -136,8 +136,7 @@ export function ItemMemberPricesModal({
             type="button"
             onClick={() => void run(next)}
             disabled={!canSave}
-            className="h-11 px-7 rounded-[10px] text-[15px] font-semibold cursor-pointer disabled:cursor-default"
-            style={canSave ? { background: ACCENT, color: "#fff" } : { background: "#e4e4e7", color: "#a1a1aa" }}
+            className={MODAL_BUTTON_PRIMARY} style={MODAL_BUTTON_PRIMARY_STYLE}
           >
             {saving ? tp("itemMemberPrices.saving") : tp("itemMemberPrices.save")}
           </button>

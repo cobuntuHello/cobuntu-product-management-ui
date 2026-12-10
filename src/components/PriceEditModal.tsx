@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ClipboardList, Copy, Package, Plus, Wallet, X } from "lucide-react";
-import { ModalHeading } from "../ui/modal-heading";
+import { ModalHeading, MODAL_BUTTON_PRIMARY, MODAL_BUTTON_PRIMARY_STYLE, MODAL_BUTTON_SECONDARY, MODAL_BUTTON_SECONDARY_STYLE } from "../ui/modal-heading";
 import { ModalShell as SharedModalShell, useV2Window } from "@cobuntu/management-ui-shared";
 import {
   DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors,
@@ -1455,7 +1455,8 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
         type="button"
         onClick={onClose}
         aria-label={tp("common.close")}
-        className="absolute -top-1 -right-1 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-zinc-100 text-zinc-500 hover:bg-zinc-200 transition-colors cursor-pointer"
+        className="absolute -top-1 -right-1 z-10 flex h-8 w-8 items-center justify-center rounded-full transition-colors cursor-pointer"
+        style={{ color: "color-mix(in srgb, var(--text-color, #18181b) 55%, transparent)", background: "color-mix(in srgb, var(--text-color, #18181b) 6%, transparent)" }}
       >
         <X className="h-[18px] w-[18px]" />
       </button>}
@@ -1710,7 +1711,7 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
           <button
             type="button"
             onClick={() => (productFormView ? closeProductFormView() : setActiveStep(null))}
-            className="px-4 py-2 text-[13px] font-medium text-zinc-700 bg-zinc-100 rounded-lg hover:bg-zinc-200 cursor-pointer transition-colors"
+            className={MODAL_BUTTON_SECONDARY} style={MODAL_BUTTON_SECONDARY_STYLE}
           >
             {tp("common.back")}
           </button>
@@ -1719,7 +1720,7 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
             onClick={save}
             disabled={saving || loading || memberPricingPending}
             title={memberPricingPending ? tp("common.loadingMemberPricing") : undefined}
-            className="px-4 py-2 text-[13px] font-medium bg-zinc-900 text-white rounded-lg hover:bg-zinc-800 disabled:opacity-30 cursor-pointer transition-colors"
+            className={MODAL_BUTTON_PRIMARY} style={MODAL_BUTTON_PRIMARY_STYLE}
           >
             {saving ? tp("common.saving") : tp("common.save")}
           </button>
@@ -1735,11 +1736,12 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
             <button
               type="button"
               onClick={() => (openedDirect ? onClose() : setActiveTier(null))}
-              className="flex-1 basis-0 px-4 py-2 text-[13px] font-medium text-center bg-zinc-100 text-zinc-700 rounded-lg hover:bg-zinc-200 cursor-pointer transition-colors"
+              className={MODAL_BUTTON_SECONDARY} style={MODAL_BUTTON_SECONDARY_STYLE}
             >
               {tp("common.cancel")}
             </button>
             {!deleteBlockedReason && <VariantDeleteButton blockedReason={null} onDelete={() => setConfirmingDelete(true)} />}
+            <div className="flex-1" />
             {/* Form builder actions portal here (see footer-slot.tsx). */}
             <div ref={setFooterSlot} className="contents" />
             <button
@@ -1747,7 +1749,7 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
               onClick={save}
               disabled={saving || loading || memberPricingPending}
               title={memberPricingPending ? tp("common.loadingMemberPricing") : undefined}
-              className="flex-1 basis-0 px-4 py-2 text-[13px] font-medium text-center bg-zinc-900 text-white rounded-lg hover:bg-zinc-800 disabled:opacity-30 cursor-pointer transition-colors"
+              className={MODAL_BUTTON_PRIMARY} style={MODAL_BUTTON_PRIMARY_STYLE}
             >
               {saving ? tp("common.saving") : tp("common.save")}
             </button>
@@ -1763,7 +1765,7 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-[13px] font-medium text-zinc-600 hover:text-zinc-900 cursor-pointer"
+            className={MODAL_BUTTON_SECONDARY} style={MODAL_BUTTON_SECONDARY_STYLE}
           >
             {tp("common.cancel")}
           </button>
@@ -1774,7 +1776,7 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
             onClick={save}
             disabled={saving || loading || memberPricingPending}
             title={memberPricingPending ? tp("common.loadingMemberPricing") : undefined}
-            className="px-4 py-2 text-[13px] font-medium bg-zinc-900 text-white rounded-lg hover:bg-zinc-800 disabled:opacity-30 cursor-pointer transition-colors"
+            className={MODAL_BUTTON_PRIMARY} style={MODAL_BUTTON_PRIMARY_STYLE}
           >
             {saving ? tp("common.saving") : tp("common.save")}
           </button>

@@ -8,7 +8,7 @@ import type { CategoryOption, CategoryIconFields } from "./CategoryPickerRow";
 import { useProductManagementConfig, useJsonHeaders } from "../config";
 
 import { useProductT } from "../i18n/productCopy";
-import { ModalHeading } from "../ui/modal-heading";
+import { ModalHeading, MODAL_BUTTON_PRIMARY, MODAL_BUTTON_PRIMARY_STYLE, MODAL_BUTTON_SECONDARY, MODAL_BUTTON_SECONDARY_STYLE } from "../ui/modal-heading";
 /**
  * Edit a product's category from its own row.
  *
@@ -77,7 +77,7 @@ export function CategoryEditModal({
 
   return (
     <ModalShell onClose={onClose} width="w-full sm:w-[520px]">
-      <ModalHeading icon={<LayoutGrid />} title={tp("common.category")} subtitle={tp("categoryEditModal.whereThisSitsWhenSomeone")} className="mb-4" />
+      <ModalHeading onClose={onClose} icon={<LayoutGrid />} title={tp("common.category")} subtitle={tp("categoryEditModal.whereThisSitsWhenSomeone")} className="mb-4" />
       {/*
         INLINE, NOT A SECOND MODAL.
         The picker used to be a row that opened its own dialog — so choosing a
@@ -95,13 +95,13 @@ export function CategoryEditModal({
         />
       </div>
       <div className="flex justify-end gap-2">
-        <button onClick={onClose} className="px-4 py-2 text-[13px] text-zinc-500 rounded-lg hover:bg-zinc-100 cursor-pointer">
+        <button onClick={onClose} className={MODAL_BUTTON_SECONDARY} style={MODAL_BUTTON_SECONDARY_STYLE}>
           {tp("common.cancel")}
         </button>
         <button
           onClick={save}
           disabled={saving}
-          className="px-4 py-2 text-[13px] font-medium bg-zinc-900 text-white rounded-lg hover:bg-zinc-800 disabled:opacity-30 cursor-pointer"
+          className={MODAL_BUTTON_PRIMARY} style={MODAL_BUTTON_PRIMARY_STYLE}
         >
           {saving ? tp("common.saving") : tp("common.save")}
         </button>

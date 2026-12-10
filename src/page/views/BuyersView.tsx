@@ -21,7 +21,7 @@ import {
 
 import { useProductT } from "../../i18n/productCopy";
 import { Undo2 } from "lucide-react";
-import { ModalHeading } from "../../ui/modal-heading";
+import { ModalHeading, MODAL_BUTTON_PRIMARY, MODAL_BUTTON_PRIMARY_STYLE, MODAL_BUTTON_SECONDARY, MODAL_BUTTON_SECONDARY_STYLE } from "../../ui/modal-heading";
 /**
  * Who has this product, and who was asked to buy it.
  *
@@ -1013,7 +1013,7 @@ export function BuyersView({
 
             {confirmRevoke && (
                 <ModalShell onClose={() => setConfirmRevoke(null)}>
-                    <ModalHeading icon={<Undo2 />} title={tp("common.takeGiftBack")} className="mb-4" />
+                    <ModalHeading onClose={() => setConfirmRevoke(null)} icon={<Undo2 />} title={tp("common.takeGiftBack")} className="mb-4" />
                     <p className="text-[12px] text-zinc-500 mb-4">
                         {tp("buyersView.revokeBody", { who: confirmRevoke.users?.name || tp("buyersView.thisPerson"), name: product?.name ?? tp("buyersView.thisProduct") })}
                         {" "}
@@ -1023,14 +1023,14 @@ export function BuyersView({
                     <div className="flex justify-end gap-2">
                         <button
                             onClick={() => setConfirmRevoke(null)}
-                            className="px-4 py-2 text-[13px] rounded-lg cursor-pointer bg-zinc-100 text-zinc-900 hover:bg-zinc-200"
+                            className={MODAL_BUTTON_SECONDARY} style={MODAL_BUTTON_SECONDARY_STYLE}
                         >
                             {tp("common.cancel")}
                         </button>
                         <button
                             onClick={() => revoke(confirmRevoke)}
                             disabled={busy}
-                            className="px-4 py-2 text-[13px] font-medium bg-zinc-900 text-white rounded-lg hover:bg-zinc-800 disabled:opacity-40 cursor-pointer"
+                            className={MODAL_BUTTON_PRIMARY} style={MODAL_BUTTON_PRIMARY_STYLE}
                         >
                             {busy ? tp("common.removing") : tp("common.takeItBack")}
                         </button>
@@ -1040,21 +1040,21 @@ export function BuyersView({
 
             {confirmRevokePending && (
                 <ModalShell onClose={() => setConfirmRevokePending(null)}>
-                    <ModalHeading icon={<Undo2 />} title={tp("common.takeGiftBack")} className="mb-4" />
+                    <ModalHeading onClose={() => setConfirmRevokePending(null)} icon={<Undo2 />} title={tp("common.takeGiftBack")} className="mb-4" />
                     <p className="text-[12px] text-zinc-500 mb-4">
                         {tp("buyersView.revokePendingBody", { who: confirmRevokePending.name || confirmRevokePending.email, name: product?.name ?? tp("buyersView.thisProduct") })}
                     </p>
                     <div className="flex justify-end gap-2">
                         <button
                             onClick={() => setConfirmRevokePending(null)}
-                            className="px-4 py-2 text-[13px] rounded-lg cursor-pointer bg-zinc-100 text-zinc-900 hover:bg-zinc-200"
+                            className={MODAL_BUTTON_SECONDARY} style={MODAL_BUTTON_SECONDARY_STYLE}
                         >
                             {tp("common.cancel")}
                         </button>
                         <button
                             onClick={() => revokePending(confirmRevokePending)}
                             disabled={busy}
-                            className="px-4 py-2 text-[13px] font-medium bg-zinc-900 text-white rounded-lg hover:bg-zinc-800 disabled:opacity-40 cursor-pointer"
+                            className={MODAL_BUTTON_PRIMARY} style={MODAL_BUTTON_PRIMARY_STYLE}
                         >
                             {busy ? tp("common.removing") : tp("common.takeItBack")}
                         </button>

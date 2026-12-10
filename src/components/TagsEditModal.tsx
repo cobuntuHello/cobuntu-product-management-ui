@@ -7,7 +7,7 @@ import { useProductManagementConfig, useJsonHeaders } from "../config";
 
 import { useProductT } from "../i18n/productCopy";
 import { Tag } from "lucide-react";
-import { ModalHeading } from "../ui/modal-heading";
+import { ModalHeading, MODAL_BUTTON_PRIMARY, MODAL_BUTTON_PRIMARY_STYLE, MODAL_BUTTON_SECONDARY, MODAL_BUTTON_SECONDARY_STYLE } from "../ui/modal-heading";
 type Tag = { id: string; name: string };
 
 /**
@@ -66,18 +66,18 @@ export function TagsEditModal({
 
   return (
     <ModalShell onClose={onClose} width="w-full sm:w-[520px]">
-      <ModalHeading icon={<Tag />} title={tp("common.tags")} subtitle={tp("tagsEditModal.howBuyersFindThisWhen")} className="mb-4" />
+      <ModalHeading onClose={onClose} icon={<Tag />} title={tp("common.tags")} subtitle={tp("tagsEditModal.howBuyersFindThisWhen")} className="mb-4" />
       <div className="mb-4">
         <EventTags selectedTags={tags} onTagsChange={setTags} placeholder={tp("common.searchTags")} />
       </div>
       <div className="flex justify-end gap-2">
-        <button onClick={onClose} className="px-4 py-2 text-[13px] text-zinc-500 rounded-lg hover:bg-zinc-100 cursor-pointer">
+        <button onClick={onClose} className={MODAL_BUTTON_SECONDARY} style={MODAL_BUTTON_SECONDARY_STYLE}>
           {tp("common.cancel")}
         </button>
         <button
           onClick={save}
           disabled={saving}
-          className="px-4 py-2 text-[13px] font-medium bg-zinc-900 text-white rounded-lg hover:bg-zinc-800 disabled:opacity-30 cursor-pointer"
+          className={MODAL_BUTTON_PRIMARY} style={MODAL_BUTTON_PRIMARY_STYLE}
         >
           {saving ? tp("common.saving") : tp("common.save")}
         </button>
