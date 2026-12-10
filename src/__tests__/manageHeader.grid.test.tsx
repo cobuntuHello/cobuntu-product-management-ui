@@ -154,6 +154,21 @@ describe("ProductManageHeader with the grid", () => {
     expect(container.querySelector("h1")!.parentElement!.textContent).not.toMatch(/[·|]/);
   });
 
+  it("leaves the grid out when the page draws it on the Overview, and draws no Your access card either", () => {
+    render(
+      <ProductManageHeader
+        {...props}
+        kind="course"
+        state="live"
+        relationship="You manage this as a community leader"
+        accessGridOnOverview
+        accessGrid={{ kind: "course", role: "leaderHosting", owner: { kind: "community", name: "Método Semillas" }, canEdit: true, listings: [{ name: "Método Semillas" }] }}
+      />,
+    );
+    expect(screen.queryByTestId("manage-access")).toBeNull();
+    expect(screen.queryByTestId("header-access")).toBeNull();
+  });
+
   it("wears no community's colour", () => {
     const src = readFileSync(resolve(__dirname, "../page/ProductManageHeader.tsx"), "utf8");
     expect(src).not.toMatch(/--brand-color/);
@@ -168,5 +183,9 @@ describe("the page wiring", () => {
   });
   it("the Listed on count opens the Communities tab when the viewer has it", () => {
     expect(page).toContain('allowed.includes("communities") ? () => onViewChange("communities") : undefined');
+  });
+  it("draws the grid at the top of the Overview tab, not in the header", () => {
+    expect(page).toContain("accessGridOnOverview\n");
+    expect(page).toMatch(/active === "overview" && accessGrid \? \([\s\S]*?<ManageAccessGrid \{\.\.\.accessGrid\} onOpenListings=\{openListings\} \/>\s*\{content\}/);
   });
 });
