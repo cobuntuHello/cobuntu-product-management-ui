@@ -69,15 +69,20 @@ export interface ManageOwnerLineProps {
 export function ManageOwnerLine({ owner, relationship, className = "" }: ManageOwnerLineProps) {
   if (!owner && !relationship) return null;
   return (
-    <div data-testid="manage-owner-line" className={`mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm ${className}`}>
+    /*
+     * One line at every width: a long owner name is cut with an ellipsis and
+     * the short label after it ("Community-owned") stays whole. When the line
+     * wrapped instead, a phone could end a row on a lone "·".
+     */
+    <div data-testid="manage-owner-line" className={`mt-1 flex min-w-0 items-center gap-x-2 text-sm ${className}`}>
       {owner && (
         <span className="inline-flex min-w-0 items-center gap-1.5">
           <OwnerMark owner={owner} />
           <span className="truncate font-medium text-zinc-700">{owner.name}</span>
         </span>
       )}
-      {owner && relationship && <span aria-hidden className="text-zinc-300">·</span>}
-      {relationship && <span className="text-zinc-500">{relationship}</span>}
+      {owner && relationship && <span aria-hidden className="shrink-0 text-zinc-300">·</span>}
+      {relationship && <span className="shrink-0 whitespace-nowrap text-zinc-500">{relationship}</span>}
     </div>
   );
 }
