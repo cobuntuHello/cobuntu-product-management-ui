@@ -148,24 +148,25 @@ describe("PricingView", () => {
     expect(screen.getByText("Pay what you want")).toBeTruthy();
   });
 
-  it("surfaces capacity, licence, form and status as facts", () => {
+  it("surfaces places, licence, form and status on each row", () => {
     renderView();
     expect(screen.getByText("25")).toBeTruthy();
     expect(screen.getByText("Unlimited")).toBeTruthy();
-    expect(screen.getByText("Set")).toBeTruthy();       // licenseTerms present
+    expect(screen.getByText(/Licence: Set/)).toBeTruthy();       // licenseTerms present
+    expect(screen.getByText(/Licence: Not set/)).toBeTruthy();
     expect(screen.getByText("Linked")).toBeTruthy();    // tier_forms present
     expect(screen.getByText("Published")).toBeTruthy();
     expect(screen.getByText("Draft")).toBeTruthy();
   });
 
-  it("drops the licence fact on a physical product", () => {
+  it("drops the licence on a physical product", () => {
     // "Licence: Not set" on a boxed item misleads rather than teaches, which
     // is the rule the wizard's fact strip already follows.
     renderView({ product: makeProduct({ productType: "PHYSICAL" }) });
-    expect(screen.queryByText("Licence")).toBeNull();
-    // Both variants render a Capacity cell, so this counts rather than
+    expect(screen.queryByText(/Licence/)).toBeNull();
+    // Both variants render a Stock column, so this counts rather than
     // assuming one -- getByText throws on more than a single match.
-    expect(screen.getAllByText("Capacity").length).toBe(2);
+    expect(screen.getAllByText("Stock").length).toBe(2);
   });
 
   it("opens the editor on the clicked variant, not the modal's list", () => {
@@ -229,43 +230,77 @@ describe("PricingView", () => {
  * look is the expensive mistake here.
  */
 describe("PricingView donations", () => {
-  it("renders the donations sidecar", () => {
+  const openWindow = () => fireEvent.click(screen.getByTestId("pricing-tile-donations"));
+
+  it("shows donations as a tile for the whole product", () => {
     renderView();
+    const tile = screen.getByTestId("pricing-tile-donations");
+    expect(tile.textContent).toContain("Donations");
+    expect(tile.textContent).toContain("Off");
+    expect(tile.textContent).toContain("Not asked");
+    expect(screen.queryByTestId("donations")).toBeNull();
+  });
+
+  it("opens the donations editor in its own window", () => {
+    renderView();
+    openWindow();
+    expect(screen.getByTestId("donations-window")).toBeTruthy();
     expect(screen.getByTestId("donations")).toBeTruthy();
   });
 
   it("seeds the currency from the first variant", () => {
     renderView();
+    openWindow();
     expect(screen.getByTestId("donations-currency").textContent).toBe("EUR");
   });
 
-  it("offers no Save until something actually changed", () => {
+  it("keeps Save off until something actually changed", () => {
     renderView();
-    expect(screen.queryByText("Save donations")).toBeNull();
+    openWindow();
+    expect((screen.getByText("Save donations").closest("button") as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("offers Save once a change is made", () => {
+  it("turns Save on once a change is made", () => {
     renderView();
+    openWindow();
     fireEvent.click(screen.getByText("toggle-donations"));
-    expect(screen.getByText("Save donations")).toBeTruthy();
+    expect((screen.getByText("Save donations").closest("button") as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it("PUTs to the product donations endpoint on save", async () => {
+  it("PUTs to the product donations endpoint on save and closes the window", async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
     vi.stubGlobal("fetch", fetchMock);
     renderView();
+    openWindow();
     fireEvent.click(screen.getByText("toggle-donations"));
     fireEvent.click(screen.getByText("Save donations"));
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    await vi.waitFor(() => expect(fetchMock.mock.calls.some(([u]: any[]) => String(u).includes("/donations"))).toBe(true));
     const [url, init] = fetchMock.mock.calls.find(([u]: any[]) => String(u).includes("/donations"))!;
     expect(String(url)).toContain("/products/p-1/donations");
     expect(init.method).toBe("PUT");
+    await vi.waitFor(() => expect(screen.queryByTestId("donations-window")).toBeNull());
     vi.unstubAllGlobals();
   });
 
-  it("a read-only viewer cannot change them, so no Save ever appears", () => {
-    renderView({ canEdit: false });
+  it("Cancel closes the window and writes nothing", () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: false, json: async () => ({}) });
+    vi.stubGlobal("fetch", fetchMock);
+    renderView();
+    openWindow();
     fireEvent.click(screen.getByText("toggle-donations"));
-    expect(screen.queryByText("Save donations")).toBeNull();
+    fireEvent.click(screen.getByText("Cancel"));
+    expect(screen.queryByTestId("donations-window")).toBeNull();
+    expect(fetchMock.mock.calls.some(([u]: any[]) => String(u).includes("/donations"))).toBe(false);
+    // The tile still says what was saved, not the abandoned draft.
+    expect(screen.getByTestId("pricing-tile-donations").textContent).toContain("Off");
+    vi.unstubAllGlobals();
+  });
+
+  it("a read-only viewer sees the tile but cannot open it", () => {
+    renderView({ canEdit: false });
+    const tile = screen.getByTestId("pricing-tile-donations");
+    expect(tile.tagName).not.toBe("BUTTON");
+    fireEvent.click(tile);
+    expect(screen.queryByTestId("donations-window")).toBeNull();
   });
 });
