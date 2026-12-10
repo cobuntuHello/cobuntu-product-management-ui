@@ -6,6 +6,8 @@ import { ModalShell } from "../ui/modal-shell";
 import { useProductManagementConfig, useJsonHeaders } from "../config";
 
 import { useProductT } from "../i18n/productCopy";
+import { Globe } from "lucide-react";
+import { ModalHeading } from "../ui/modal-heading";
 export interface ProductDistributionModalProps {
   product: any;
   /** Unused since Featured went (it scoped the per-community pin). Kept so hosts compile. */
@@ -114,10 +116,7 @@ export function ProductDistributionModal({
 
   return (
     <ModalShell onClose={onClose}>
-      <h3 className="text-[15px] font-semibold text-zinc-900 mb-1">{ts("landingPage")}</h3>
-      <p className="text-[12px] text-zinc-400 mb-4">
-        {tp("productDistributionModal.whereTheyLand")}
-      </p>
+      <ModalHeading icon={<Globe />} title={ts("landingPage")} subtitle={tp("productDistributionModal.whereTheyLand")} className="mb-4" />
 
       {/* ─── Detail source ──────────────────────────────────── */}
       <div className="py-3 border-y border-zinc-100">

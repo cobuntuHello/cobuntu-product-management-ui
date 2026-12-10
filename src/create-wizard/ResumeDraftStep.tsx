@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 import { stepLabel, BannerPlaceholder, usePortalTarget, type CreateStepId, type CreateWizardKind, useScrollLock } from "@cobuntu/management-ui-shared";
 import { useWizardT, type NamespacedT } from "./i18n";
 import type { ProductDraftSummary } from "./types";
+import { ModalIconWell } from "../ui/modal-heading";
+import { Trash2 } from "lucide-react";
 
 /**
  * "Continue where you left off": the first step when unfinished drafts exist.
@@ -144,7 +146,10 @@ export function ResumeDraftStep({
           >
             <div onClick={(e) => e.stopPropagation()} className="w-full max-w-[400px] bg-white text-zinc-900 rounded-2xl shadow-xl p-6">
               <div className="flex items-start justify-between gap-4">
-                <h3 className="text-[16px] font-semibold">{t("draftDiscard")}</h3>
+                <div className="flex min-w-0 items-center gap-3">
+                  <ModalIconWell><Trash2 /></ModalIconWell>
+                  <h3 className="text-[16px] font-semibold">{t("draftDiscard")}</h3>
+                </div>
                 <button
                   type="button"
                   onClick={close}

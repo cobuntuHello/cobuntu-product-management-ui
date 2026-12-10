@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { ModalShell } from "../ui/modal-shell";
-import { Check, ChevronRight, Folder } from "lucide-react";
+import { Check, ChevronRight, Folder, LayoutGrid } from "lucide-react";
 import { Icon } from "@iconify/react";
 import type { CategoryOption, CategoryIconFields } from "./CategoryPickerRow";
 import { useProductManagementConfig, useJsonHeaders } from "../config";
 
 import { useProductT } from "../i18n/productCopy";
+import { ModalHeading } from "../ui/modal-heading";
 /**
  * Edit a product's category from its own row.
  *
@@ -76,10 +77,7 @@ export function CategoryEditModal({
 
   return (
     <ModalShell onClose={onClose} width="w-full sm:w-[520px]">
-      <h3 className="text-[15px] font-semibold text-zinc-900 mb-1">{tp("common.category")}</h3>
-      <p className="text-[12px] text-zinc-500 mb-4">
-        {tp("categoryEditModal.whereThisSitsWhenSomeone")}
-      </p>
+      <ModalHeading icon={<LayoutGrid />} title={tp("common.category")} subtitle={tp("categoryEditModal.whereThisSitsWhenSomeone")} className="mb-4" />
       {/*
         INLINE, NOT A SECOND MODAL.
         The picker used to be a row that opened its own dialog — so choosing a

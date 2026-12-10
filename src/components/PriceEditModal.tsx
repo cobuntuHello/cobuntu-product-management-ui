@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Copy, Package, Plus, X } from "lucide-react";
+import { ClipboardList, Copy, Package, Plus, Wallet, X } from "lucide-react";
+import { ModalHeading } from "../ui/modal-heading";
 import { ModalShell as SharedModalShell, useV2Window } from "@cobuntu/management-ui-shared";
 import {
   DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors,
@@ -1476,10 +1477,13 @@ export function PriceEditModal({ product, communityTag, productId, onClose, onSa
             ))}
           </nav>
         )}
-        <h3 className="text-[16px] font-semibold text-zinc-900">{title}</h3>
-        {subtitle && (
-          <p className="text-[12px] text-zinc-500 mt-0.5">{subtitle}</p>
-        )}
+        {/* The window leads with its icon (refined look): the variant being
+            edited, the sign-up form, or the pricing list. */}
+        <ModalHeading
+          icon={productFormView ? <ClipboardList /> : activeDraft ? <Package /> : <Wallet />}
+          title={title}
+          subtitle={subtitle || undefined}
+        />
       </div>}
 
       {/* Body — the sole flexible region; scrolls when a level's content

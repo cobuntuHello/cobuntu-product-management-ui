@@ -6,6 +6,8 @@ import { DescriptionDialog } from "@cobuntu/management-ui-shared";
 import { useProductManagementConfig, useJsonHeaders } from "../config";
 
 import { useProductT } from "../i18n/productCopy";
+import { MousePointerClick } from "lucide-react";
+import { ModalHeading } from "../ui/modal-heading";
 /**
  * Edit a product's description — the counterpart of the event page's
  * DescriptionEditModal, and the same editor.
@@ -126,10 +128,7 @@ export function ProductCtaEditModal({
 
   return (
     <ModalShell onClose={onClose}>
-      <h3 className="text-[15px] font-semibold text-zinc-900 mb-1">{tp("productDescriptionEditModal.buttonText")}</h3>
-      <p className="text-[12px] text-zinc-500 mb-4">
-        {tp("productDescriptionEditModal.whatTheCheckoutButtonSays")}
-      </p>
+      <ModalHeading icon={<MousePointerClick />} title={tp("productDescriptionEditModal.buttonText")} subtitle={tp("productDescriptionEditModal.whatTheCheckoutButtonSays")} className="mb-4" />
       <input
         value={value}
         onChange={(e) => setValue(e.target.value)}

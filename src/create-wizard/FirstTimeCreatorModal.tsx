@@ -4,6 +4,8 @@ import { useScrollLock } from "@cobuntu/management-ui-shared";
 import { useEffect, useState, type ReactNode } from "react";
 import { useWizardT } from "./i18n";
 import { WizardLink } from "./navigation";
+import { ModalIconWell } from "../ui/modal-heading";
+import { BookOpen } from "lucide-react";
 
 /**
  * "Before you list your first product in X": three things to know, shown once
@@ -74,6 +76,7 @@ export function FirstTimeCreatorModal({
         }}
         onClick={(e) => e.stopPropagation()}
       >
+        <ModalIconWell className="mb-4"><BookOpen /></ModalIconWell>
         <h2 id="ftc-modal-title" className="text-xl font-semibold mb-2" style={{ color: "var(--text-color)" }}>
           {t("heading", { kind, communityName })}
         </h2>
