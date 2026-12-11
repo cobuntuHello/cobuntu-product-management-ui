@@ -180,13 +180,16 @@ describe("ProductManageHeader with the grid", () => {
     const cases: Array<["live" | "draft" | "unpublished", string, string]> = [
       ["live", "Active", "#16a34a"],
       ["draft", "Draft", "#d97706"],
-      ["unpublished", "Unpublished", "#52525b"],
+      ["unpublished", "Unpublished", "#a1a1aa"],
     ];
     for (const [state, word, color] of cases) {
       const { unmount } = render(<ProductManageHeader {...props} state={state} />);
       const fact = screen.getByTestId("header-state");
       expect(fact.textContent).toBe(word);
-      expect((fact.querySelector(".pmui-hd-statetile") as HTMLElement).style.getPropertyValue("--pmui-state")).toBe(color);
+      // A dot in the state's colour, no tile and no icon: a fact, not a button.
+      expect((fact.querySelector(".pmui-hd-dot") as HTMLElement).style.getPropertyValue("--pmui-state")).toBe(color);
+      expect(fact.querySelector("svg")).toBeNull();
+      expect(fact.querySelector(".pmui-hd-tile")).toBeNull();
       unmount();
     }
   });
