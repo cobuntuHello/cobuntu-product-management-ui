@@ -155,11 +155,15 @@ const BookArt = () => (
   </svg>
 );
 
-/* One icon and one colour per state, so the state reads before its word. */
-const STATE_LOOK: Record<ProductManageState, { color: string; icon: React.ReactNode }> = {
-  live: { color: "#16a34a", icon: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="3.5" fill="currentColor" /></> },
-  draft: { color: "#d97706", icon: <><path d="M12 20h9" /><path d="M16.4 3.6a2.1 2.1 0 0 1 3 3L7.4 18.6a2 2 0 0 1-.9.5l-2.9.8.8-2.9a2 2 0 0 1 .5-.9z" /></> },
-  unpublished: { color: "#52525b", icon: <><path d="M10.7 5.1A10.7 10.7 0 0 1 21.9 11.7a1 1 0 0 1 0 .7 10.7 10.7 0 0 1-1.4 2.5" /><path d="M14.1 14.2a3 3 0 0 1-4.2-4.2" /><path d="M17.5 17.5A10.7 10.7 0 0 1 2.1 12.3a1 1 0 0 1 0-.7 10.7 10.7 0 0 1 4.4-5.1" /><path d="m2 2 20 20" /></> },
+/*
+ * One colour per state, drawn as a dot before its word (Dec 2026). The state
+ * used to sit in a 44px tinted tile with an icon, which looked like a button
+ * beside the quick actions; it is a fact, so it reads as one.
+ */
+const STATE_LOOK: Record<ProductManageState, { color: string }> = {
+  live: { color: "#16a34a" },
+  draft: { color: "#d97706" },
+  unpublished: { color: "#a1a1aa" },
 };
 const ExternalIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -209,8 +213,12 @@ const HEADER_CSS = `
 .pmui-hd-fact{display:flex;align-items:center;gap:12px;min-width:0}
 .pmui-hd-tile{width:44px;height:44px;flex:none;border-radius:12px;background:rgba(21,21,21,.05);color:#27272a;display:flex;align-items:center;justify-content:center}
 .pmui-hd-tile svg{width:20px;height:20px}
-/* The state's tile takes the state's colour (green Active, amber Draft, grey Unpublished). */
-.pmui-hd-statetile{background:color-mix(in srgb,var(--pmui-state) 12%,transparent);color:var(--pmui-state)}
+/* The state: a dot in the state's colour and its word, no tile (green Active,
+   amber Draft, grey Unpublished). From 768px a hairline sets it off the owner. */
+.pmui-hd-state{display:inline-flex;align-items:center;gap:9px;align-self:flex-start;font-size:14.5px;font-weight:500;line-height:1.25;color:#3f3f46;white-space:nowrap}
+.pmui-hd-dot{width:8px;height:8px;flex:none;border-radius:999px;background:var(--pmui-state)}
+.pmui-hd-state[data-state="live"] .pmui-hd-dot{box-shadow:0 0 0 4px color-mix(in srgb,var(--pmui-state) 18%,transparent)}
+@media (min-width:768px){.pmui-hd-state{align-self:center;margin-left:-16px;padding-left:24px;border-left:1px solid rgba(21,21,21,.1);min-height:28px}}
 .pmui-hd-f1{font-size:15px;font-weight:600;line-height:1.25;color:#18181b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pmui-hd-f2{font-size:13px;line-height:1.35;color:rgba(21,21,21,.44);margin-top:2px}
 `;
@@ -319,18 +327,13 @@ export function ProductManageHeader({
                   </div>
                 ))}
                 {/*
-                  * The state, a fact at the size of the owner (Dec 2026): it
-                  * used to be a small grey word over the title. Its tile takes
-                  * the state's colour and icon.
+                  * The state, a dot and a word (Dec 2026). It was a tile at the
+                  * owner's size, which read as one more button.
                   */}
                 {state && look && (
-                  <div className="pmui-hd-fact" data-testid="header-state" data-state={state}>
-                    <span className="pmui-hd-tile pmui-hd-statetile" style={{ "--pmui-state": look.color } as React.CSSProperties} aria-hidden>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{look.icon}</svg>
-                    </span>
-                    <div className="min-w-0">
-                      <div className="pmui-hd-f1">{tp("productManageHeader.state", { state })}</div>
-                    </div>
+                  <div className="pmui-hd-state" data-testid="header-state" data-state={state}>
+                    <span className="pmui-hd-dot" style={{ "--pmui-state": look.color } as React.CSSProperties} aria-hidden />
+                    <span>{tp("productManageHeader.state", { state })}</span>
                   </div>
                 )}
               </div>
