@@ -121,6 +121,13 @@ describe("the Communities tab", () => {
     fireEvent.click(link);
     expect(navigate).toHaveBeenCalledWith("/marketplace/sku/manage/listing/l-pbn");
   });
+
+  it("is announced as a link, inside its list item (not a list item instead of a link)", async () => {
+    renderView({ listings: [row()] }, { links: { listingHref: (id) => `/marketplace/sku/manage/listing/${id}`, navigate: vi.fn() } });
+    const link = await screen.findByRole("link", { name: /PBN/ });
+    expect(link.closest("[role=listitem]")).not.toBeNull();
+    expect(link.getAttribute("role")).toBeNull();
+  });
 });
 
 describe("list it here", () => {
