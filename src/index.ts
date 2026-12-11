@@ -194,6 +194,7 @@ export {
   type ProductManagePageProps,
   type ProductModal,
 } from "./page/ProductManagePage";
+export { type ProductCommunitiesLinks, type ProductCommunitiesListHere, productPricedTiers } from "./page/views/CommunitiesView";
 export { ProductManageHeader, type ProductManageHeaderProps, type ProductManageState } from "./page/ProductManageHeader";
 /*
  * The header's owner line, and the two answers it draws: whose item this is

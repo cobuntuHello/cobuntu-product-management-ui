@@ -7,7 +7,7 @@ import { ManageQuickActions } from "./sections/ManageQuickActions";
 import { PricingView } from "./views/PricingView";
 import { CollaboratorsView } from "./views/CollaboratorsView";
 import { BuyersView } from "./views/BuyersView";
-import { CommunitiesView } from "./views/CommunitiesView";
+import { CommunitiesView, type ProductCommunitiesLinks, type ProductCommunitiesListHere } from "./views/CommunitiesView";
 import { ListingsSection } from "./sections/ListingsSection";
 import { ListingDetailDrawer } from "./sections/ListingDetailDrawer";
 import { ProductActivityTab } from "../components/activity/ProductActivityTab";
@@ -296,6 +296,14 @@ export interface ProductManagePageProps {
    * package's ListingsSection. The event page's `communitiesSlot`, the same.
    */
   communitiesSlot?: React.ReactNode;
+  /** Each Communities row opens its listing's page in the host app. */
+  communitiesLinks?: ProductCommunitiesLinks;
+  /**
+   * The Communities tab offers the community whose app this is: ask to list
+   * it there, or list it now for someone who runs its listings. Omitted (the
+   * admin), the tab only lists.
+   */
+  communitiesListHere?: ProductCommunitiesListHere;
   /**
    * The Reviews tab (unified reviews): the seller's reviews panel, with reply,
    * hide-the-comment and the reviews switches. A slot like the ledger: the host
@@ -375,6 +383,8 @@ export function ProductManagePage({
   reviewsSlot,
   syllabusSlot,
   communitiesSlot,
+  communitiesLinks,
+  communitiesListHere,
   publicUrlBase,
   renderShareQr,
   onMessageCollaborator,
@@ -462,6 +472,9 @@ export function ProductManagePage({
           onShowDetail={setDetailListing}
           hubs={hubs}
           manageSlot={communitiesSlot}
+          {...(communitiesLinks ? { links: communitiesLinks } : {})}
+          {...(communitiesListHere ? { listHere: communitiesListHere } : {})}
+          canEdit={canEdit}
         />
       );
       break;

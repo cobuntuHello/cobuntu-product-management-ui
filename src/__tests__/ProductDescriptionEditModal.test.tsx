@@ -1,7 +1,7 @@
 /**
  * The product description quick-edit runs on the shared DescriptionDialog:
  * the editor fills the dialog, Save sits in the same row as Add image and the
- * counter, and there is no top close X. Save still PATCHes the personal route.
+ * counter, and the X every window has. Save still PATCHes the personal route.
  */
 import { describe, it, expect, vi } from "vitest";
 import { screen, fireEvent, waitFor } from "@testing-library/react";
@@ -27,11 +27,11 @@ function renderModal() {
 const textarea = () => screen.getByRole("dialog").querySelector("textarea") as HTMLTextAreaElement;
 
 describe("ProductDescriptionEditModal", () => {
-  it("opens the shared dialog with the saved text and no top close X", () => {
+  it("opens the shared dialog with the saved text and the X every window has", () => {
     renderModal();
     expect(screen.getByRole("dialog", { name: "Edit description" })).toBeTruthy();
     expect(textarea().value).toBe("Old text");
-    expect(screen.queryByRole("button", { name: /close/i })).toBeNull();
+    expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
   });
 
   it("Save PATCHes the trimmed description, then reports it saved", async () => {

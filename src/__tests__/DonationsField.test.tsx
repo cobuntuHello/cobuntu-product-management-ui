@@ -91,20 +91,19 @@ describe("DonationsField — the modal, once there is something in it", () => {
     expect(dialogSwitches).toHaveLength(1);
   });
 
-  it("has exactly ONE dismissal, and it is the bottom Close", async () => {
+  it("has the X at the top right and a Close at the bottom, like every window", async () => {
     /*
-     * House rule: a top-right ✕ belongs to a modal that owns a primary action
-     * and needs a secondary escape. This form auto-saves through `onUpdate`,
-     * so dismissal is the whole story. It previously had BOTH, leaving the
-     * reader to choose between two controls that did the same thing.
+     * Every window has the same two dismissals (shared's window standard): the
+     * X chip in its header and a muted secondary in its footer. This one is no
+     * exception, even though it saves as it goes.
      */
     const { user } = setup({ enabled: true, amounts: ["5"] });
     await user.click(screen.getByRole("button", { name: /edit donation settings/i }));
 
-    // Exactly one, not "at least one" — the defect was having two.
-    expect(screen.getAllByRole("button", { name: /^close$/i })).toHaveLength(1);
-    // And the old icon ✕ (which carried aria-label="Close") is gone.
-    expect(screen.queryByLabelText("Close")).not.toBeInTheDocument();
+    const closes = screen.getAllByRole("button", { name: /^close$/i });
+    expect(closes).toHaveLength(2);
+    // The footer one is a filled button, never a full-bleed bar.
+    expect(closes[1].className).not.toContain("w-[calc(100%+2.5rem)]");
   });
 
   it("closes on Close", async () => {
@@ -112,7 +111,7 @@ describe("DonationsField — the modal, once there is something in it", () => {
     await user.click(screen.getByRole("button", { name: /edit donation settings/i }));
     expect(screen.getByText(/how buyers give/i)).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /^close$/i }));
+    await user.click(screen.getAllByRole("button", { name: /^close$/i })[1]);
     expect(screen.queryByText(/how buyers give/i)).not.toBeInTheDocument();
   });
 

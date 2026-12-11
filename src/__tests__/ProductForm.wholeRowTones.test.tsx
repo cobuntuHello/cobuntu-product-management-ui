@@ -25,10 +25,12 @@ const hexToRgb = (hex: string) => {
   const n = parseInt(hex.slice(1), 16);
   return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
 };
+/** jsdom writes rgba() back with spaces ("rgba(21, 21, 21, .06)"); compare without them. */
+const bare = (s: string) => s.replace(/\s+/g, "");
 const expectTone = (el: HTMLElement, tone: keyof typeof WHOLE_ROW_TONES) => {
   const { bg, fg } = WHOLE_ROW_TONES[tone];
-  expect([bg, hexToRgb(bg)]).toContain(el.style.background);
-  expect([fg, hexToRgb(fg)]).toContain(el.style.color);
+  expect([bare(bg), bare(hexToRgb(bg))]).toContain(bare(el.style.background));
+  expect([bare(fg), bare(hexToRgb(fg))]).toContain(bare(el.style.color));
 };
 
 describe("whole-item row tones (T-458)", () => {
