@@ -1,7 +1,21 @@
 "use client";
 
 import * as React from "react";
-import { useLocale } from "@cobuntu/management-ui-shared";
+import {
+  useLocale,
+  ListHereCard,
+  ListHereFlow,
+  ListHereStatusRow,
+  ManageListingCue,
+  AlsoSoldByLabel,
+  LIST_HERE_CSS,
+  hereStateOf,
+  conversionOf,
+  formatConversion,
+  memberFeeFor,
+  type ListHereCommunity,
+  type ListHereTransport,
+} from "@cobuntu/management-ui-shared";
 import { useProductManagementConfig } from "../../config";
 import { useProductT } from "../../i18n/productCopy";
 import { ListingsSection } from "../sections/ListingsSection";
@@ -23,9 +37,14 @@ import { ListingsSection } from "../sections/ListingsSection";
  * (viewerRole "carrier"), because each community's commission is between it
  * and the owner.
  *
- * Only communities already associated (ACTIVE or PAUSED) are listed. Adding a
- * community, and the requests waiting for an answer, stay in the listing
- * manager the old Listings tab showed, folded under the table.
+ * Only communities already associated (ACTIVE or PAUSED) are listed as rows.
+ * Above them, "List it here" for the community whose app the host is on
+ * (management-ui-shared ListHere), as on the event tab. Every row opens the
+ * listing's own page (Manage listing) when the host names one.
+ *
+ * Conversion leads each row (the user, 11 Dec 2026): sales (or students) over
+ * views from that community. No "Add a community" here: listing in several
+ * communities is planned, not built.
  */
 
 export interface ProductCommunityRow {
@@ -38,6 +57,10 @@ export interface ProductCommunityRow {
   /** A percentage: 20 means 20%. */
   commissionRate: number | null;
   approvedAt: string | null;
+  /** When the host asked (the listing row's creation). */
+  requestedAt?: string | null;
+  /** The package it was asked under, if any. */
+  packageName?: string | null;
   views: number;
   sold: number;
   gross: number;
@@ -77,22 +100,71 @@ function initials(name: string): string {
   return ((w[0]?.[0] ?? "") + (w[1]?.[0] ?? "")).toUpperCase() || "?";
 }
 
+/** Where a community's row goes: the listing's own page, in the host app. */
+export interface ProductCommunitiesLinks {
+  listingHref: (listingId: string) => string | null;
+  navigate: (href: string) => void;
+}
+
+/** What the host app supplies so the tab can offer the community it is on. */
+export interface ProductCommunitiesListHere {
+  /** The community whose app this is. */
+  community: ListHereCommunity;
+  /** The viewer runs that community's listings: it lists now, no package. */
+  canSelfList: boolean;
+  transport: ListHereTransport;
+  /** The item's public page (the live screen's link, View page, Share). */
+  viewUrl: string;
+  preview?: React.ReactNode;
+  sellerPremium?: boolean;
+  onSeePremium?: () => void;
+}
+
+function minorOf(amount: unknown, currency: string): number {
+  const n = Number(amount);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  const digits = new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
+  return Math.round(n * 10 ** digits);
+}
+
+/** The item's prices, for the package comparison: its tiers, else its own price. */
+export function productPricedTiers(product: any): Array<{ id: string; name: string; priceMinor: number; currency: string }> {
+  const currency = String(product?.currency || "EUR").toUpperCase();
+  const tiers: any[] = Array.isArray(product?.tiers) ? product.tiers.filter((t: any) => !t?.archivedAt) : [];
+  if (tiers.length > 0) {
+    return tiers.map((t, i) => {
+      const c = String(t?.products?.currency || t?.currency || currency).toUpperCase();
+      return { id: String(t?.id ?? i), name: String(t?.name ?? ""), priceMinor: minorOf(t?.price ?? t?.products?.price, c), currency: c };
+    });
+  }
+  return [{ id: "own", name: String(product?.name ?? ""), priceMinor: minorOf(product?.price, currency), currency }];
+}
+
 export interface CommunitiesViewProps {
   product: any;
   productId: string;
   communityTag: string;
-  /** "course" reads "Students" and "this course"; otherwise a product's "Sales". */
+  /** "course" reads "students" and "this course"; otherwise a product's "sales". */
   kind: "product" | "course";
   onUpdate: () => void | Promise<void>;
   showToast: (msg: string) => void;
-  /** Opens one listing's detail drawer (the page owns it, it overlays the page). */
-  onShowDetail: (listing: any) => void;
+  /** Kept so existing hosts still compile; the tab no longer opens drawers. */
+  onShowDetail?: (listing: any) => void;
   hubs?: React.ComponentProps<typeof ListingsSection>["hubs"];
-  /** The host's own listing manager, in place of ListingsSection (see ProductManagePage `communitiesSlot`). */
+  /**
+   * Kept so existing hosts still compile. The "Add a community or review
+   * requests" manager it filled is no longer shown (the user, 11 Dec 2026).
+   */
   manageSlot?: React.ReactNode;
+  /** Each row opens its listing's page. Omitted, rows open nothing. */
+  links?: ProductCommunitiesLinks;
+  /** Offer the community the host is on. Omitted, the tab only lists. */
+  listHere?: ProductCommunitiesListHere;
+  /** May the viewer change the item. False: no card, no listing steps. */
+  canEdit?: boolean;
 }
 
-export function CommunitiesView({ product, productId, communityTag, kind, onUpdate, showToast, onShowDetail, hubs, manageSlot }: CommunitiesViewProps) {
+export function CommunitiesView({ product, productId, kind, onUpdate, links, listHere, canEdit = true }: CommunitiesViewProps) {
   const tp = useProductT("marketplaceUi.productUi");
   const t = (key: string, values?: Record<string, string | number>) => tp(`communitiesView.${key}`, values);
   const { apiBaseUrl, authHeaders } = useProductManagementConfig();
@@ -100,18 +172,19 @@ export function CommunitiesView({ product, productId, communityTag, kind, onUpda
   const id: string = product?.id ?? productId;
   const [data, setData] = React.useState<OverviewRead | null>(null);
   const [state, setState] = React.useState<"loading" | "ready" | "failed">("loading");
-  const [managing, setManaging] = React.useState(false);
+  const [listing, setListing] = React.useState(false);
+  const [reload, setReload] = React.useState(0);
 
   React.useEffect(() => {
     if (!id) return;
     let cancelled = false;
-    setState("loading");
+    setState((s) => (s === "ready" ? s : "loading"));
     fetch(`${apiBaseUrl}/api/products/${encodeURIComponent(id)}/overview`, { headers: authHeaders() })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((d: OverviewRead) => { if (!cancelled) { setData(d); setState("ready"); } })
       .catch(() => { if (!cancelled) setState("failed"); });
     return () => { cancelled = true; };
-  }, [apiBaseUrl, authHeaders, id]);
+  }, [apiBaseUrl, authHeaders, id, reload]);
 
   const course = kind === "course";
   const ownerCommunityId: string | null = product?.communityId ?? null;
@@ -122,153 +195,153 @@ export function CommunitiesView({ product, productId, communityTag, kind, onUpda
   const money = (n: number) => new Intl.NumberFormat(locale, { style: "currency", currency, maximumFractionDigits: n % 1 === 0 ? 0 : 2 }).format(n);
   const date = (iso: string | null) =>
     iso ? new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(new Date(iso)) : "";
-  const ownerName = rows.find((r) => r.communityId === ownerCommunityId)?.communityName ?? product?.community?.name ?? "";
-  const colSold = course ? t("colStudents") : t("colSales");
 
-  const total = rows.reduce(
-    (acc, r) => ({
-      views: acc.views + (r.views ?? 0),
-      sold: acc.sold + (r.sold ?? 0),
-      share: acc.share + (r.communityId === ownerCommunityId ? 0 : productGrossShareOf(r) ?? 0),
-    }),
-    { views: 0, sold: 0, share: 0 },
-  );
+  const here = listHere?.community ?? null;
+  const hereListing = here
+    ? [...(data?.listings ?? [])]
+        .filter((l) => l.communityTag === here.tag)
+        .sort((a, b) => String(b.requestedAt ?? "").localeCompare(String(a.requestedAt ?? "")))[0] ?? null
+    : null;
+  const hereState = hereStateOf(hereListing);
+  const offerHere = !!listHere && !!here && state === "ready" && !isCarrier && canEdit;
+  const showCard = offerHere && hereState === "ask";
+  const showStatus = offerHere && (hereState === "waiting" || hereState === "declined") && !!hereListing;
+  const aboveRows = showCard || showStatus;
+  const tiers = productPricedTiers(product);
 
   return (
     <div className="pmui-cm" data-testid="product-communities">
-      <style>{PRODUCT_COMMUNITIES_CSS}</style>
-      <h2 className="m-0 text-[20px] font-semibold text-zinc-900 md:text-[22px]">{course ? t("titleCourse") : t("title")}</h2>
-      <p className="mt-1.5 text-[14px] text-zinc-600">
+      <style>{PRODUCT_COMMUNITIES_CSS + LIST_HERE_CSS}</style>
+      <h2 className="m-0 text-[20px] font-semibold text-zinc-900">{t("heading")}</h2>
+      <p className="mt-1.5 text-[14.5px] text-zinc-600">
         {state === "ready" && rows.length > 0
-          ? t("subtitle", { count: rows.length })
-          : course ? t("subtitleEmptyCourse") : t("subtitleEmpty")}
+          ? course ? t("subtitleListedCourse") : t("subtitleListed")
+          : course ? t("emptyCourse") : t("empty")}
       </p>
 
       {state === "loading" && <p className="mt-5 text-[14px] text-zinc-500">{t("loading")}</p>}
       {state === "failed" && <p role="alert" className="mt-5 text-[14px] text-red-700">{t("failed")}</p>}
-      {state === "ready" && rows.length === 0 && (
-        <p className="mt-5 text-[14px] text-zinc-600">{course ? t("emptyCourse") : t("empty")}</p>
+
+      {aboveRows && here && (
+        <div className="mt-6">
+          {showCard && <ListHereCard community={here} canSelfList={listHere!.canSelfList} onOpen={() => setListing(true)} />}
+          {showStatus && hereListing && (
+            <ListHereStatusRow
+              state={hereState as "waiting" | "declined"}
+              community={here}
+              listing={hereListing}
+              href={links?.listingHref(hereListing.listingId) ?? null}
+              {...(links ? { onNavigate: links.navigate } : {})}
+              locale={locale}
+            />
+          )}
+        </div>
       )}
 
       {state === "ready" && rows.length > 0 && (
-        <div className="mt-5" role="table" aria-label={course ? t("titleCourse") : t("title")}>
-          <div className="pmui-cm-row pmui-cm-head" role="row">
-            <span role="columnheader">{t("colCommunity")}</span>
-            <span role="columnheader">{t("colViews")}</span>
-            <span role="columnheader">{colSold}</span>
-            <span role="columnheader">{t("colCommission")}</span>
-            <span role="columnheader">{t("colShare")}</span>
-          </div>
-          <div className="pmui-cm-list" role="rowgroup">
+        <div className={aboveRows ? "" : "mt-6"}>
+          {aboveRows && <AlsoSoldByLabel />}
+          <div className="cbt-lh-box" role="list" aria-label={t("heading")}>
             {rows.map((r) => {
               const isOwner = r.communityId === ownerCommunityId;
               const share = isOwner ? null : productGrossShareOf(r);
-              return (
-                <div key={r.listingId} role="row" className="pmui-cm-row pmui-cm-card">
-                  <span className="pmui-cm-who" role="cell">
+              const href = links?.listingHref(r.listingId) ?? null;
+              const terms = isOwner
+                ? t("ownerTerms")
+                : r.commissionRate !== null && share !== null
+                  ? t("sellsAt", { rate: num(Number(r.commissionRate)), share: money(share) })
+                  : r.approvedAt ? t("listedSince", { date: date(r.approvedAt) }) : "";
+              const conv = conversionOf(r.sold ?? 0, r.views);
+              const body = (
+                <>
+                  <span className="pmui-cm-who">
                     {r.communityIcon ? (
                       <img src={r.communityIcon} alt="" className="pmui-cm-av" />
                     ) : (
                       <span className="pmui-cm-av" aria-hidden="true">{initials(r.communityName)}</span>
                     )}
                     <span className="min-w-0">
-                      <b className="block truncate text-[15px] font-semibold">{r.communityName}</b>
-                      <span className="text-[13px] text-zinc-600">
-                        {isOwner ? t("owner") : r.approvedAt ? t("listedSince", { date: date(r.approvedAt) }) : null}
-                      </span>
-                      {r.status === "PAUSED" ? <span className="pmui-cm-pill">{t("paused")}</span> : null}
+                      <b className="block truncate text-[15.5px] font-semibold">
+                        {r.communityName}
+                        {r.status === "PAUSED" ? <span className="pmui-cm-paused">{t("paused")}</span> : null}
+                      </b>
+                      {terms ? <span className="block text-[13.5px] text-zinc-600">{terms}</span> : null}
                     </span>
                   </span>
-                  <span className="pmui-cm-n" role="cell"><span className="pmui-cm-k">{t("colViews")}</span><b>{num(r.views ?? 0)}</b></span>
-                  <span className="pmui-cm-n" role="cell"><span className="pmui-cm-k">{colSold}</span><b>{num(r.sold ?? 0)}</b></span>
-                  <span className="pmui-cm-n" role="cell">
-                    <span className="pmui-cm-k">{t("colCommission")}</span>
-                    <b className={isOwner || r.commissionRate === null ? "text-zinc-500" : undefined}>
-                      {isOwner || r.commissionRate === null ? t("none") : `${num(Number(r.commissionRate))}%`}
-                    </b>
-                  </span>
-                  <span className="pmui-cm-n" role="cell">
-                    <span className="pmui-cm-k">{t("colShare")}</span>
-                    <b className={share === null ? "text-zinc-500" : undefined}>{share === null ? t("none") : money(share)}</b>
-                  </span>
-                </div>
+                  <span className="pmui-cm-n" data-testid="community-conversion"><b>{formatConversion(conv, locale)}</b><small>{t("conversion")}</small></span>
+                  <span className="pmui-cm-n"><b>{num(r.views ?? 0)}</b><small>{t("viewsLabel")}</small></span>
+                  <span className="pmui-cm-n"><b>{num(r.sold ?? 0)}</b><small>{course ? t("studentsLabel") : t("salesLabel")}</small></span>
+                  <span className="pmui-cm-end">{href ? <ManageListingCue /> : null}</span>
+                </>
+              );
+              return href ? (
+                <a
+                  key={r.listingId}
+                  role="listitem"
+                  href={href}
+                  className="pmui-cm-row pmui-cm-link"
+                  onClick={(e) => {
+                    if (!links || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                    e.preventDefault();
+                    links.navigate(href);
+                  }}
+                >
+                  {body}
+                </a>
+              ) : (
+                <div key={r.listingId} role="listitem" className="pmui-cm-row">{body}</div>
               );
             })}
-            {rows.length > 1 && (
-              <div className="pmui-cm-row pmui-cm-total" role="row">
-                <span role="cell" className="text-[14px] font-bold">{t("total")}</span>
-                <span className="pmui-cm-n" role="cell"><span className="pmui-cm-k">{t("colViews")}</span><b>{num(total.views)}</b></span>
-                <span className="pmui-cm-n" role="cell"><span className="pmui-cm-k">{colSold}</span><b>{num(total.sold)}</b></span>
-                <span role="cell" />
-                <span className="pmui-cm-n" role="cell"><span className="pmui-cm-k">{t("colShare")}</span><b>{money(total.share)}</b></span>
-              </div>
-            )}
           </div>
 
-          <div className="pmui-cm-privacy">
-            <span className="pmui-cm-lock" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
-            </span>
-            <p className="m-0">{isCarrier ? t("privacyCarrier") : ownerName ? t("privacyOwner", { owner: ownerName }) : t("privacyGeneric")}</p>
-          </div>
+          {isCarrier ? (
+            <p className="mt-4 text-[13.5px] text-zinc-600">{t("privacyCarrier")}</p>
+          ) : rows.length > 1 ? (
+            <p className="mt-4 text-[13.5px] text-zinc-600">{t("termsNote")}</p>
+          ) : null}
         </div>
       )}
 
-      {/*
-        * Adding a community, and the requests still waiting, are the listing
-        * manager the old Listings tab showed (each listing opens its drawer).
-        * One tap away here, folded, as on the event page.
-        */}
-      {!isCarrier && (
-        <div className="mt-6">
-          <button type="button" className="pmui-cm-more" aria-expanded={managing} onClick={() => setManaging((m) => !m)}>
-            {managing ? t("hideManageListings") : t("manageListings")}
-          </button>
-          {managing && (
-            <div className="mt-4">
-              {manageSlot ?? <ListingsSection
-                productId={id}
-                communityTag={communityTag}
-                inline
-                isOpen
-                onClose={() => setManaging(false)}
-                onShowDetail={onShowDetail}
-                onListingsChange={() => void onUpdate()}
-                showToast={showToast}
-                hubs={hubs}
-              />}
-            </div>
-          )}
-        </div>
+      {listing && listHere && here && (
+        <ListHereFlow
+          kind={course ? "course" : "product"}
+          itemName={String(product?.name ?? "")}
+          community={here}
+          canSelfList={listHere.canSelfList}
+          transport={listHere.transport}
+          tiers={tiers}
+          fee={memberFeeFor(tiers[0]?.currency, { premium: listHere.sellerPremium === true })}
+          viewUrl={listHere.viewUrl}
+          preview={listHere.preview}
+          listingHref={(lid) => links?.listingHref(lid) ?? null}
+          onNavigate={(href) => { if (links) links.navigate(href); else window.location.assign(href); }}
+          {...(listHere.onSeePremium ? { onSeePremium: listHere.onSeePremium } : {})}
+          onClose={() => setListing(false)}
+          onListed={() => { setReload((n) => n + 1); void onUpdate(); }}
+        />
       )}
     </div>
   );
 }
 
-/* The event Communities tab's styles (emui-cm), one column fewer: a product has no sign-ups. */
+/* The event Communities tab's styles (emui-cm), one figure fewer: a product has no sign-ups. */
 export const PRODUCT_COMMUNITIES_CSS = `
-.pmui-cm-list{display:flex;flex-direction:column;gap:10px}
-.pmui-cm-row{display:grid;grid-template-columns:minmax(220px,2.4fr) repeat(4,minmax(88px,1fr));align-items:center;gap:12px;padding:16px 20px;color:#18181b;text-decoration:none;box-sizing:border-box}
-.pmui-cm-head{padding-top:0;padding-bottom:6px;font-size:12.5px;font-weight:500;color:rgba(21,21,21,.44)}
-.pmui-cm-card{background:#fff;border:1px solid rgba(21,21,21,.08);border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 1px 4px rgba(0,0,0,.03)}
-.pmui-cm-total{border-top:1px solid rgba(21,21,21,.08);margin-top:4px;padding-top:18px}
-.pmui-cm-who{display:flex;align-items:center;gap:12px;min-width:0}
-.pmui-cm-av{width:44px;height:44px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px;flex:none;object-fit:cover;background:rgba(21,21,21,.06);color:rgba(21,21,21,.64)}
-.pmui-cm-n b{display:block;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
-.pmui-cm-k{display:none}
-.pmui-cm-pill{display:inline-flex;margin-left:8px;min-height:22px;align-items:center;font-size:12.5px;font-weight:500;color:#b45309}
-.pmui-cm-privacy{display:flex;align-items:center;gap:14px;margin-top:20px;padding:14px 18px;border-radius:12px;background:rgba(21,21,21,.04);border:0;font-size:13.5px;line-height:1.5;color:#3f3f46}
-.pmui-cm-lock{width:36px;height:36px;border-radius:999px;background:#fff;color:rgba(21,21,21,.64);display:flex;align-items:center;justify-content:center;flex:none}
-.pmui-cm-more{font:inherit;font-size:14px;font-weight:500;min-height:44px;padding:0 16px;border-radius:10px;background:rgba(21,21,21,.04);border:0;color:#151515;cursor:pointer}
-.pmui-cm-more:hover{background:rgba(21,21,21,.08)}
+.pmui-cm-row{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(3,minmax(0,1fr)) 132px;align-items:center;gap:20px;padding:18px 20px;color:#18181b;text-decoration:none;box-sizing:border-box}
+.pmui-cm-row+.pmui-cm-row{border-top:1px solid rgba(21,21,21,.08)}
+.pmui-cm-link{cursor:pointer;transition:background-color .15s ease}
+.pmui-cm-link:hover{color:#18181b;background:rgba(21,21,21,.02)}
+.pmui-cm-link:focus-visible{outline:2px solid var(--brand-color,#cc8450);outline-offset:-2px}
+.pmui-cm-who{display:flex;align-items:center;gap:14px;min-width:0}
+.pmui-cm-av{width:40px;height:40px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;flex:none;object-fit:cover;background:rgba(21,21,21,.06);color:rgba(21,21,21,.64)}
+.pmui-cm-paused{margin-left:8px;font-size:12.5px;font-weight:500;color:#b45309}
+.pmui-cm-n{min-width:0}
+.pmui-cm-n b{display:block;font-size:20px;font-weight:600;letter-spacing:-.01em;line-height:1.2;font-variant-numeric:tabular-nums}
+.pmui-cm-n small{display:block;margin-top:3px;font-size:13px;color:#52525b;white-space:nowrap}
+.pmui-cm-end{display:flex;justify-content:flex-end}
 @media (max-width:767px){
-  .pmui-cm-head{display:none}
-  .pmui-cm-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;padding:16px}
-  .pmui-cm-who{grid-column:1/-1;padding-bottom:12px;border-bottom:1px solid rgba(21,21,21,.08)}
-  .pmui-cm-k{display:block;font-size:12px;color:#52525b}
-  .pmui-cm-n b{margin-top:3px;font-size:16px}
-  .pmui-cm-total{background:rgba(21,21,21,.04);border:0;border-radius:14px;margin-top:2px}
-  .pmui-cm-total>span:first-child{grid-column:1/-1}
-  .pmui-cm-total>span:empty{display:none}
+  .pmui-cm-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px;padding:16px}
+  .pmui-cm-who{grid-column:1/-1}
+  .pmui-cm-end{grid-column:1/-1}
 }
+@media (prefers-reduced-motion:reduce){.pmui-cm-link{transition:none}}
 `;

@@ -43,42 +43,48 @@ describe("the Communities tab", () => {
     const fetchMock = renderView({ viewerRole: "owner", money: { currency: "EUR" }, listings: [row(), OWN] });
     await screen.findByText("PBN");
     expect(fetchMock).toHaveBeenCalledWith("http://api.test/api/products/p1/overview", expect.anything());
-    const names = screen.getAllByRole("row").slice(1).map((r) => r.querySelector("b")?.textContent);
+    const names = screen.getAllByRole("listitem").map((r) => r.querySelector("b")?.textContent);
     expect(names.slice(0, 2)).toEqual(["Surf Club", "PBN"]);
-    expect(screen.getByText("Owner")).toBeInTheDocument();
+    expect(screen.getByText("Owns it, no commission")).toBeInTheDocument();
   });
 
-  it("titles the table for a product, with Sales", async () => {
+  it("heads it Communities, where a product is sold, with sales", async () => {
     renderView({ listings: [row()] });
     await screen.findByText("PBN");
-    expect(screen.getByRole("heading", { name: "Communities selling this product" })).toBeInTheDocument();
-    expect(screen.getByRole("columnheader", { name: "Sales" })).toBeInTheDocument();
-    expect(screen.queryByRole("columnheader", { name: "Sign-ups" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Communities" })).toBeInTheDocument();
+    expect(screen.getByText("Where this product is sold.")).toBeInTheDocument();
+    expect(screen.getByText("sales")).toBeInTheDocument();
+    expect(screen.queryByText("sign-ups")).not.toBeInTheDocument();
+    expect(screen.queryByRole("columnheader")).not.toBeInTheDocument();
   });
 
-  it("titles it for a course, with Students", async () => {
+  it("reads students for a course", async () => {
     renderView({ listings: [row()] }, { kind: "course" });
     await screen.findByText("PBN");
-    expect(screen.getByRole("heading", { name: "Communities selling this course" })).toBeInTheDocument();
-    expect(screen.getByRole("columnheader", { name: "Students" })).toBeInTheDocument();
+    expect(screen.getByText("Where this course is sold.")).toBeInTheDocument();
+    expect(screen.getByText("students")).toBeInTheDocument();
   });
 
-  it("shows each community's rate and gross share, none for the owner", async () => {
+  it("leads each row with conversion: sales over views from that community", async () => {
+    renderView({ listings: [row(), row({ listingId: "l-x", communityId: "c-x", communityName: "Nobody Looked", views: 0, sold: 0 })] });
+    const pbn = (await screen.findByText("PBN")).closest("[role=listitem]") as HTMLElement;
+    // 4 sales of 120 views.
+    expect(pbn.querySelector("[data-testid=community-conversion]")).toHaveTextContent("3.3%conversion");
+    const none = screen.getByText("Nobody Looked").closest("[role=listitem]") as HTMLElement;
+    expect(none.querySelector("[data-testid=community-conversion]")).toHaveTextContent("—conversion");
+  });
+
+  it("says each community's rate and what it earned so far, nothing for the owner", async () => {
     renderView({ listings: [row(), OWN] });
-    await screen.findByText("PBN");
-    expect(screen.getByText("8%")).toBeInTheDocument();
     // 8% of 400.
-    expect(screen.getAllByText("€32").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("None").length).toBeGreaterThanOrEqual(2);
+    expect(await screen.findByText("Sells it at 8% · €32 so far")).toBeInTheDocument();
+    expect(screen.queryByText("None")).not.toBeInTheDocument();
+    expect(screen.queryByText("All communities")).not.toBeInTheDocument();
+    expect(screen.getByText("Each community sees only its own row and terms.")).toBeInTheDocument();
   });
 
-  it("totals two or more communities", async () => {
-    renderView({ listings: [row(), OWN] });
-    await screen.findByText("All communities");
-  });
-
-  it("leaves out requests and declined listings", async () => {
-    renderView({ listings: [row(), row({ listingId: "l2", communityName: "Waiting Co", status: "PENDING" }), row({ listingId: "l3", communityName: "Gone Co", status: "REJECTED" })] });
+  it("leaves out requests and declined listings from the rows", async () => {
+    renderView({ listings: [row(), row({ listingId: "l2", communityName: "Waiting Co", status: "PENDING" }), row({ listingId: "l3", communityName: "Gone Co", status: "REVOKED" })] });
     await screen.findByText("PBN");
     expect(screen.queryByText("Waiting Co")).not.toBeInTheDocument();
     expect(screen.queryByText("Gone Co")).not.toBeInTheDocument();
@@ -94,33 +100,85 @@ describe("the Communities tab", () => {
     await screen.findByRole("alert");
   });
 
-  it("tells a carrier it sees only its own row, and offers no listing manager", async () => {
+  it("tells a carrier it sees only its own row", async () => {
     renderView({ viewerRole: "carrier", listings: [row()] });
     await screen.findByText("You see only your community's row. Each community's terms are private.");
-    expect(screen.queryByRole("button", { name: "Add a community or review requests" })).not.toBeInTheDocument();
   });
 
-  it("folds the listing manager under the table for the owner", async () => {
-    renderView({ viewerRole: "owner", listings: [row()] });
-    const more = await screen.findByRole("button", { name: "Add a community or review requests" });
-    expect(more).toHaveAttribute("aria-expanded", "false");
-    // Opening it mounts the manager, which reads its own endpoints: stub them.
-    mockFetch([{ url: /.*/, body: [] }]);
-    fireEvent.click(more);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Hide" })).toHaveAttribute("aria-expanded", "true"));
+  it("has no Add a community button, whatever the host passes", async () => {
+    renderView({ viewerRole: "owner", listings: [row()] }, { manageSlot: <p>Host listing manager</p> });
+    await screen.findByText("PBN");
+    expect(screen.queryByRole("button", { name: /add a community/i })).not.toBeInTheDocument();
+    expect(screen.queryByText("Host listing manager")).not.toBeInTheDocument();
+  });
+
+  it("opens each row's listing page when the host names one", async () => {
+    const navigate = vi.fn();
+    renderView({ listings: [row()] }, { links: { listingHref: (id) => `/marketplace/sku/manage/listing/${id}`, navigate } });
+    const link = (await screen.findByText("PBN")).closest("a") as HTMLAnchorElement;
+    expect(link.getAttribute("href")).toBe("/marketplace/sku/manage/listing/l-pbn");
+    expect(link).toHaveTextContent("Manage listing");
+    fireEvent.click(link);
+    expect(navigate).toHaveBeenCalledWith("/marketplace/sku/manage/listing/l-pbn");
   });
 });
 
-describe("the host's own listing manager", () => {
-  it("replaces the package's when the host passes one", async () => {
-    renderView({ viewerRole: "owner", listings: [row()] }, { manageSlot: <p>Host listing manager</p> });
-    fireEvent.click(await screen.findByRole("button", { name: "Add a community or review requests" }));
-    expect(screen.getByText("Host listing manager")).toBeInTheDocument();
+describe("list it here", () => {
+  const fsc = { tag: "fsc", name: "Finance Social Club", iconUrl: null };
+  const transport = () => ({
+    packages: vi.fn().mockResolvedValue([]),
+    categories: vi.fn().mockResolvedValue([]),
+    request: vi.fn().mockResolvedValue({ ok: true, listingId: "l-new" }),
+    selfList: vi.fn().mockResolvedValue({ ok: true, listingId: "l-new" }),
+  });
+  const listHere = (over: Record<string, unknown> = {}) => ({ community: fsc, canSelfList: false, transport: transport(), viewUrl: "https://app.test/marketplace/p1", ...over });
+  const links = { listingHref: (id: string) => `/marketplace/p1/manage/listing/${id}`, navigate: vi.fn() };
+
+  it("offers the card for the community you are on, the others under Also sold by", async () => {
+    renderView({ viewerRole: "owner", listings: [row()] }, { listHere: listHere() });
+    expect(await screen.findByText("Not sold in Finance Social Club yet")).toBeInTheDocument();
+    expect(screen.getByText("Also sold by")).toBeInTheDocument();
   });
 
-  it("is threaded from the page's communitiesSlot", () => {
+  it("opens the listing steps and asks for the course", async () => {
+    const tr = transport();
+    renderView({ viewerRole: "owner", listings: [] }, { kind: "course", listHere: listHere({ transport: tr }) });
+    fireEvent.click(await screen.findByRole("button", { name: /Ask to list it here/ }));
+    expect(await screen.findByTestId("list-here-flow")).toBeInTheDocument();
+    const ask = await screen.findByRole("button", { name: "Request listing" });
+    await waitFor(() => expect(ask).not.toBeDisabled());
+    fireEvent.click(ask);
+    await waitFor(() => expect(tr.request).toHaveBeenCalledWith({ packageId: null, categoryId: null }));
+  });
+
+  it("after asking, the whole row opens Manage listing", async () => {
+    renderView(
+      { viewerRole: "owner", listings: [row({ listingId: "l-fsc", communityId: "c-fsc", communityName: "Finance Social Club", communityTag: "fsc", status: "PENDING", approvedAt: null, requestedAt: "2026-12-11T10:00:00Z" })] },
+      { listHere: listHere(), links },
+    );
+    const status = await screen.findByTestId("list-here-status");
+    expect(status.querySelector("a")?.getAttribute("href")).toBe("/marketplace/p1/manage/listing/l-fsc");
+    expect(status).toHaveTextContent("Manage listing");
+    expect(screen.queryByRole("button", { name: /Ask to list it here/ })).not.toBeInTheDocument();
+  });
+
+  it("offers nothing to a read-only viewer or a carrier", async () => {
+    renderView({ viewerRole: "owner", listings: [] }, { listHere: listHere(), canEdit: false });
+    await screen.findByText("No community sells this product yet.");
+    expect(screen.queryByTestId("list-here-card")).not.toBeInTheDocument();
+    cleanup();
+    renderView({ viewerRole: "carrier", listings: [row()] }, { listHere: listHere() });
+    await screen.findByText("PBN");
+    expect(screen.queryByTestId("list-here-card")).not.toBeInTheDocument();
+  });
+});
+
+describe("the page threads it", () => {
+  it("passes the links, the list-it-here config and canEdit to the tab", () => {
     const src = readFileSync(resolve(__dirname, "../page/ProductManagePage.tsx"), "utf8");
-    expect(src).toContain("manageSlot={communitiesSlot}");
+    expect(src).toContain("links: communitiesLinks");
+    expect(src).toContain("listHere: communitiesListHere");
+    expect(src).toContain("canEdit={canEdit}");
   });
 });
 
