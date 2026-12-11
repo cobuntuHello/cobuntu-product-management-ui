@@ -274,10 +274,13 @@ export function CommunitiesView({ product, productId, kind, onUpdate, links, lis
                   <span className="pmui-cm-end">{href ? <ManageListingCue /> : null}</span>
                 </>
               );
+              /*
+               * The list item WRAPS the link. role="listitem" on the <a> itself
+               * would replace its link role: screen readers stop saying "link".
+               */
               return href ? (
+                <div key={r.listingId} role="listitem" className="pmui-cm-item">
                 <a
-                  key={r.listingId}
-                  role="listitem"
                   href={href}
                   className="pmui-cm-row pmui-cm-link"
                   onClick={(e) => {
@@ -288,8 +291,9 @@ export function CommunitiesView({ product, productId, kind, onUpdate, links, lis
                 >
                   {body}
                 </a>
+                </div>
               ) : (
-                <div key={r.listingId} role="listitem" className="pmui-cm-row">{body}</div>
+                <div key={r.listingId} role="listitem" className="pmui-cm-item"><div className="pmui-cm-row">{body}</div></div>
               );
             })}
           </div>
@@ -327,7 +331,7 @@ export function CommunitiesView({ product, productId, kind, onUpdate, links, lis
 /* The event Communities tab's styles (emui-cm), one figure fewer: a product has no sign-ups. */
 export const PRODUCT_COMMUNITIES_CSS = `
 .pmui-cm-row{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(3,minmax(0,1fr)) 132px;align-items:center;gap:20px;padding:18px 20px;color:#18181b;text-decoration:none;box-sizing:border-box}
-.pmui-cm-row+.pmui-cm-row{border-top:1px solid rgba(21,21,21,.08)}
+.pmui-cm-item+.pmui-cm-item{border-top:1px solid rgba(21,21,21,.08)}
 .pmui-cm-link{cursor:pointer;transition:background-color .15s ease}
 .pmui-cm-link:hover{color:#18181b;background:rgba(21,21,21,.02)}
 .pmui-cm-link:focus-visible{outline:2px solid var(--brand-color,#cc8450);outline-offset:-2px}
