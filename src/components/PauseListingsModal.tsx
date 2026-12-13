@@ -83,7 +83,7 @@ export function PauseListingsModal({ productId, kind, listings, onClose, onDone,
               <li key={l.id} className="flex items-center justify-between gap-3 text-[14px]">
                 <span className="min-w-0">
                   <span className="block truncate font-semibold">{l.name}</span>
-                  {l.isOwner ? <span className="block text-[12.5px] text-zinc-600">{tp("itemRoles.owner")}</span> : null}
+                  {l.isOwner ? <span className="block text-[12.5px] text-zinc-600">{tp("collaboratorsView.owner")}</span> : null}
                 </span>
                 <span className="pmui-pause-pill">{tp("communitiesView.paused")}</span>
               </li>
