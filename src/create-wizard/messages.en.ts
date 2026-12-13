@@ -1140,7 +1140,7 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
         "communityOwned": "Community-owned",
         "memberOwned": "Member-owned",
         "yourAccess": "Your access",
-        "state": "{state, select, live {Active} unpublished {Unpublished} other {Draft}}",
+        "state": "{state, select, live {Active} paused {Paused} other {Draft}}",
         "kind": "{kind, select, course {Course} other {Product}}",
         "free": "Free",
         "from": "From {price}"
@@ -1184,6 +1184,21 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
         "studentsLabel": "students",
         "termsNote": "Each community sees only its own row and terms.",
         "privacyCarrier": "You see only your community's row. Each community's terms are private."
+      },
+      "pauseListings": {
+        "button": "Pause listings",
+        "subtitle": "Sales stop in every community that sells this product.",
+        "subtitleCourse": "Sales stop in every community that sells this course.",
+        "listingsLabel": "{count, plural, one {Pauses # listing} other {Pauses all # listings}}",
+        "keepsPurchases": "Buyers keep what they bought",
+        "keepsPurchasesCourse": "Students keep their access",
+        "keepsPurchasesBody": "Nobody is refunded or told.",
+        "resumeOneByOne": "Resume each listing from its own page when you want to sell again.",
+        "pausing": "Pausing...",
+        "done": "{count, plural, one {# listing paused} other {# listings paused}}",
+        "partial": "{paused} paused, {failed} could not be paused",
+        "failed": "Could not pause the listings",
+        "noneActive": "No listing is on sale"
       },
       "productSectionsNav": {
         "activity": "Activity",

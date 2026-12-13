@@ -215,3 +215,55 @@ describe("the page", () => {
     expect(src).toContain("<CommunitiesView");
   });
 });
+
+describe("Pause listings (T-517)", () => {
+  it("is offered and opens a confirmation naming the listings on sale", async () => {
+    renderView({ viewerRole: "owner", listings: [OWN, row(), row({ listingId: "l-x", communityId: "c-x", communityName: "Paused Place", status: "PAUSED" })] });
+    const button = (await screen.findByTestId("pause-listings")) as HTMLButtonElement;
+    expect(button.textContent).toBe("Pause listings");
+    expect(button.disabled).toBe(false);
+    fireEvent.click(button);
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toContain("Pauses all 2 listings");
+    expect(dialog.textContent).toContain("Buyers keep what they bought");
+    expect(dialog.textContent).not.toContain("Paused Place");
+  });
+
+  it("says students keep their access on a course", async () => {
+    renderView({ viewerRole: "owner", listings: [OWN] }, { kind: "course" });
+    fireEvent.click(await screen.findByTestId("pause-listings"));
+    expect((await screen.findByRole("dialog")).textContent).toContain("Students keep their access");
+  });
+
+  it("is disabled when nothing is on sale", async () => {
+    renderView({ viewerRole: "owner", listings: [{ ...OWN, status: "PAUSED" }] });
+    const button = (await screen.findByTestId("pause-listings")) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(button.title).toBe("No listing is on sale");
+  });
+
+  it("is not offered to a community that only carries it", async () => {
+    renderView({ viewerRole: "carrier", listings: [row()] });
+    await screen.findByText("PBN");
+    expect(screen.queryByTestId("pause-listings")).toBeNull();
+  });
+
+  it("posts pause-all and reloads", async () => {
+    const showToast = vi.fn();
+    const onUpdate = vi.fn();
+    const fetchMock = mockFetch([
+      { method: "POST", url: /\/api\/listings\/product\/p1\/pause-all$/, body: { paused: ["l-own", "l-pbn"], failed: [] } },
+      { url: /\/api\/products\/p1\/overview$/, body: { viewerRole: "owner", listings: [OWN, row()] } },
+    ]);
+    renderWithConfig(
+      <CommunitiesView product={{ id: "p1", communityId: "c-own" }} productId="p1" communityTag="surf" kind="product" onUpdate={onUpdate} showToast={showToast} />,
+    );
+    fireEvent.click(await screen.findByTestId("pause-listings"));
+    const dialog = await screen.findByRole("dialog");
+    const confirm = Array.from(dialog.querySelectorAll("button")).find((b) => b.textContent === "Pause listings")!;
+    fireEvent.click(confirm);
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith("2 listings paused"));
+    expect(fetchMock.mock.calls.some(([u, init]: any[]) => /pause-all$/.test(String(u)) && init?.method === "POST")).toBe(true);
+    expect(onUpdate).toHaveBeenCalled();
+  });
+});

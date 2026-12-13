@@ -25,6 +25,7 @@ export type ActionTone =
   | "addons"
   | "unpublish"
   | "publish"
+  | "pause"
   | "delete";
 
 export const ACTION_TONES: Record<ActionTone, { fg: string; bg: string; edge: string }> = {
@@ -36,6 +37,7 @@ export const ACTION_TONES: Record<ActionTone, { fg: string; bg: string; edge: st
   addons: { fg: "#be185d", bg: "#fce7f0", edge: "#8a1244" },
   unpublish: { fg: "#b45309", bg: "#fdf0dc", edge: "#7c3a06" },
   publish: { fg: "#1a7f45", bg: "#e6f4ec", edge: "#0f5a2f" },
+  pause: { fg: "#4b5565", bg: "#eef0f3", edge: "#323a47" },
   delete: { fg: "#b42318", bg: "#fdecea", edge: "#7a1a12" },
 };
 
@@ -97,6 +99,13 @@ const PATHS: Record<ActionTone, React.ReactNode> = {
       <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-10-8-10-8a18.45 18.45 0 0 1 5.06-5.94" />
       <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 10 8 10 8a18.5 18.5 0 0 1-2.16 3.19" />
       <line x1="1" y1="1" x2="23" y2="23" />
+    </>
+  ),
+  // Two bars: sales stop, nothing else changes (the Communities tab's Pause listings, T-517).
+  pause: (
+    <>
+      <rect x="6" y="4" width="4" height="16" rx="1" />
+      <rect x="14" y="4" width="4" height="16" rx="1" />
     </>
   ),
   publish: (

@@ -176,11 +176,11 @@ describe("ProductManageHeader with the grid", () => {
     expect(src).toMatch(/@media \(min-width:768px\)\{\.pmui-hd-badge\{width:120px;height:120px/);
   });
 
-  it("words and colours every state: Active green, Draft amber, Unpublished grey", () => {
-    const cases: Array<["live" | "draft" | "unpublished", string, string]> = [
+  it("words and colours every state: Active green, Draft amber, Paused grey", () => {
+    const cases: Array<["live" | "draft" | "paused", string, string]> = [
       ["live", "Active", "#16a34a"],
       ["draft", "Draft", "#d97706"],
-      ["unpublished", "Unpublished", "#a1a1aa"],
+      ["paused", "Paused", "#a1a1aa"],
     ];
     for (const [state, word, color] of cases) {
       const { unmount } = render(<ProductManageHeader {...props} state={state} />);
@@ -199,7 +199,7 @@ describe("productManageState", () => {
   it("tells an unfinished draft from a finished product nobody lists", () => {
     expect(productManageState({ status: "DRAFT" }, true)).toBe("draft");
     expect(productManageState({ status: "CREATED" }, true)).toBe("live");
-    expect(productManageState({ status: "CREATED" }, false)).toBe("unpublished");
+    expect(productManageState({ status: "CREATED" }, false)).toBe("paused");
     // An older payload with no status keeps the old answer.
     expect(productManageState({}, false)).toBe("draft");
     expect(productManageState({}, true)).toBe("live");

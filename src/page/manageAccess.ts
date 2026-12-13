@@ -124,8 +124,10 @@ export function productManageFacts(
  * this community's listing (ACTIVE and not hidden). A product with no status
  * (an older payload) that is not published stays "draft", as before.
  */
-export function productManageState(product: any, isPublished: boolean): "live" | "draft" | "unpublished" {
+export function productManageState(product: any, isPublished: boolean): "live" | "draft" | "paused" {
   if (product?.status === "DRAFT") return "draft";
   if (isPublished) return "live";
-  return product?.status ? "unpublished" : "draft";
+  // Finished, but no listing is on sale: its listings are paused. It read
+  // "Unpublished" before T-517 (there is no publishing any more).
+  return product?.status ? "paused" : "draft";
 }
