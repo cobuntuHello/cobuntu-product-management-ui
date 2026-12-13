@@ -121,7 +121,7 @@ export interface ProductManageHeaderProps {
    * The state, drawn as a fact beside the owner (Dec 2026). ProductManagePage
    * fills it (productManageState):
    *   draft        unfinished (the item is still a DRAFT)
-   *   unpublished  finished, and no community lists it as active
+   *   paused       finished, and no community lists it as active
    *   live         a community lists it as active (worded "Active")
    */
   state?: ProductManageState | null;
@@ -133,7 +133,7 @@ export interface ProductManageHeaderProps {
   facts?: ProductManageFact[] | null;
 }
 
-export type ProductManageState = "live" | "draft" | "unpublished";
+export type ProductManageState = "live" | "draft" | "paused";
 
 /*
  * The kind, drawn two-tone in the community's colour (Dec 2026, the picked
@@ -163,7 +163,7 @@ const BookArt = () => (
 const STATE_LOOK: Record<ProductManageState, { color: string }> = {
   live: { color: "#16a34a" },
   draft: { color: "#d97706" },
-  unpublished: { color: "#a1a1aa" },
+  paused: { color: "#a1a1aa" },
 };
 const ExternalIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -214,7 +214,7 @@ const HEADER_CSS = `
 .pmui-hd-tile{width:44px;height:44px;flex:none;border-radius:12px;background:rgba(21,21,21,.05);color:#27272a;display:flex;align-items:center;justify-content:center}
 .pmui-hd-tile svg{width:20px;height:20px}
 /* The state: a dot in the state's colour and its word, no tile (green Active,
-   amber Draft, grey Unpublished). From 768px a hairline sets it off the owner. */
+   amber Draft, grey Paused). From 768px a hairline sets it off the owner. */
 .pmui-hd-state{display:inline-flex;align-items:center;gap:9px;align-self:flex-start;font-size:14.5px;font-weight:500;line-height:1.25;color:#3f3f46;white-space:nowrap}
 .pmui-hd-dot{width:8px;height:8px;flex:none;border-radius:999px;background:var(--pmui-state)}
 .pmui-hd-state[data-state="live"] .pmui-hd-dot{box-shadow:0 0 0 4px color-mix(in srgb,var(--pmui-state) 18%,transparent)}
