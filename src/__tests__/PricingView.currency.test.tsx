@@ -86,6 +86,20 @@ describe("PricingView currency", () => {
     expect(screen.queryByTestId("pricing-currency-button")).toBeNull();
   });
 
+  it("reads the item read's tier shape (product, soldCount): real price, the variant's currency, locked", () => {
+    // What /products/:id and /courses/:id return on the manage pages (live,
+    // Pathseekers, Dec 2026): read as `products` only, a €12 variant showed
+    // €0.00, the button named the parent row's US Dollar, and nothing locked.
+    renderView({
+      id: "p-1", name: "Workbook", productType: "DIGITAL", currency: "USD",
+      tiers: [{ id: "v-a", name: "Standard", soldCount: 5, product: { price: 1200, currency: "EUR" } }],
+    });
+    expect(screen.getByText("€12.00")).toBeTruthy();
+    const button = screen.getByTestId("pricing-currency-button") as HTMLButtonElement;
+    expect(button.textContent).toContain("Euro");
+    expect(button.disabled).toBe(true);
+  });
+
   it("tells the variant editor the currency is the course's, on a course", () => {
     renderView(itemWith(0, "COURSE"));
     fireEvent.click(screen.getAllByText("Standard")[0]!);
