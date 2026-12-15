@@ -14,6 +14,8 @@ import type { MemberPricingRow, MemberPricingTierState } from "../member-pricing
 import { PayoutsInEurosNote } from "../../PayoutsInEurosNote";
 
 import { useProductT } from "../../../i18n/productCopy";
+import { useItemCurrency } from "../itemCurrency";
+import { currencyDisplayName } from "../../CurrencyWindow";
 export interface BasicsStepProps {
   t: DraftTier;
   onUpdate: (patch: Partial<DraftTier>) => void;
@@ -60,7 +62,10 @@ export function BasicsStep({
   const tp = useProductT("marketplaceUi.productUi");
   // The v2 create wizard sets the currency once for the whole item (T-519).
   const v2 = useV2Window();
-  const itemCurrency = !!draftMode && !!v2;
+  // T-519: the currency is the whole item's, set in the wizard (its Currency
+  // row) or on /manage (the Variants header), so the variant has no control.
+  const managedCurrency = useItemCurrency();
+  const itemCurrency = (!!draftMode && !!v2) || managedCurrency !== null;
   const sym = getSymbol(t.currency);
   const locked = isTierLocked(t);
 
@@ -111,10 +116,10 @@ export function BasicsStep({
         )}
       </div>
 
-      {/* Price + Currency. In the v2 create wizard the currency is the whole
-          item's, set on the step's Currency row (T-519), so the variant has no
-          control of its own; a second one could split the item across
-          currencies. /manage keeps it until the item-wide control lands there. */}
+      {/* Price + Currency. The currency is the whole item's (T-519), set on the
+          wizard step's Currency row or the manage page's Variants header, so
+          the variant has no control of its own; a second one could split the
+          item across currencies. */}
       <div className={itemCurrency ? "grid grid-cols-1 gap-2.5" : "grid grid-cols-[1fr_120px] gap-2.5"}>
         <div>
           <Eyebrow>{t.priceMode === "pwyw" ? tp("basicsStep.suggestedPriceOptional") : t.vatCategory && t.vatCategory !== "EXEMPT" ? tp("basicsStep.priceBeforeVat") : tp("common.price")}</Eyebrow>
@@ -128,6 +133,14 @@ export function BasicsStep({
               title={locked ? tp("basicsStep.refundAllSalesFirstTo") : undefined}
             />
           </div>
+          {/* /manage says where the currency is set; the v2 wizard's variant card says it itself. */}
+          {managedCurrency && !(draftMode && v2) && (
+            <p className="mt-1.5 text-[12px] leading-snug text-zinc-500" data-testid="variant-currency-hint">
+              {tp(managedCurrency === "course" ? "variantEditView.currencySetForCourse" : "variantEditView.currencySetForProduct", {
+                currency: currencyDisplayName(t.currency || "EUR"),
+              })}
+            </p>
+          )}
         </div>
         {!itemCurrency && <div>
           <Eyebrow>{tp("common.currency")}</Eyebrow>

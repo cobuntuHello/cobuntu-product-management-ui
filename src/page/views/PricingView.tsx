@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { BadgePercent, ChevronRight, ClipboardList, Heart, Layers, Package, Plus, Users } from "lucide-react";
+import { BadgePercent, Banknote, ChevronDown, ChevronRight, ClipboardList, Heart, Layers, Lock, Package, Plus, Users } from "lucide-react";
 import { DiscountCodesSection, ModalShell as SharedModalShell } from "@cobuntu/management-ui-shared";
 import { PriceEditModal } from "../../components/PriceEditModal";
 import {
@@ -13,6 +13,8 @@ import {
 } from "../../components/PriceEditModal/helpers";
 import { DonationsSection } from "../../components/PriceEditModal/DonationsSection";
 import { SharedStockCard } from "../../components/PriceEditModal/SharedStockCard";
+import { CurrencyWindow, currencyDisplayName } from "../../components/CurrencyWindow";
+import { ItemCurrencyContext } from "../../components/PriceEditModal/itemCurrency";
 import type { DonationDraft } from "../../components/PriceEditModal/types";
 import { useProductManagementConfig, useJsonHeaders } from "../../config";
 import { useCan } from "../../lib/manageAccess";
@@ -510,6 +512,40 @@ export function PricingView({
     onUpdate();
   };
 
+  /*
+   * ONE CURRENCY FOR THE ITEM (T-519). Set from the Variants header, beside
+   * "Add variant"; every variant, the member prices and the donation prompt
+   * move with it, in one request (PUT /products/:id/currency; a course is a
+   * product). Locked once a variant has sold: the server refuses then too
+   * (409 CURRENCY_LOCKED), which also covers a sale the list does not count.
+   */
+  const [currencyOpen, setCurrencyOpen] = useState(false);
+  const [savingCurrency, setSavingCurrency] = useState(false);
+  const currencySold = tiers.some((t: any) => Number(t?.salesCount ?? 0) > 0);
+  const saveCurrency = async (next: string) => {
+    if (!canEdit || savingCurrency || !productId) return;
+    if (next === currency) { setCurrencyOpen(false); return; }
+    setSavingCurrency(true);
+    try {
+      const res = await fetch(`${apiBaseUrl}/api/communities/${communityTag}/products/${productId}/currency`, {
+        method: "PUT", headers: jsonHeaders(), body: JSON.stringify({ currency: next }),
+      });
+      if (!res.ok) {
+        const e = await res.json().catch(() => ({}));
+        throw new Error(e?.error || tp("pricingTab.currencyFailed"));
+      }
+      setCurrencyOpen(false);
+      showToast(tp("pricingTab.currencyUpdated"));
+      onUpdate();
+      // The member prices moved with it (re-encoded server-side): read them again.
+      if (memberPricesOn) void reloadItemPrices();
+    } catch (e: any) {
+      showToast(e?.message || tp("pricingTab.currencyFailed"));
+    } finally {
+      setSavingCurrency(false);
+    }
+  };
+
   const close = () => setEditingTier(null);
   const saved = () => {
     setEditingTier(null);
@@ -595,18 +631,40 @@ export function PricingView({
             <h3 className="m-0 text-[18px] font-semibold text-zinc-900">{tp("pricingView.variants")}</h3>
             <p className="m-0 mt-1 text-[13.5px] text-zinc-500">
               {tp(canEdit ? "pricingTab.variantsSub" : "pricingTab.variantsSubReadOnly", { kind })}
+              {tiers.length > 0 && (
+                <> {tp(currencySold ? "pricingTab.currencyLineLocked" : "pricingTab.currencyLine", { currency: currencyDisplayName(currency) })}</>
+              )}
             </p>
           </div>
           {canEdit && (
-            <button
-              type="button"
-              onClick={() => openTier("__new__")}
-              className="inline-flex shrink-0 items-center gap-1.5 h-10 px-3.5 rounded-[10px] text-[14px] font-medium text-zinc-900 cursor-pointer border-0 transition-[filter] hover:brightness-95"
-              style={{ background: "rgba(21,21,21,.04)" }}
-            >
-              <Plus className="h-4 w-4" />
-              {tp("common.addVariant")}
-            </button>
+            <div className="flex shrink-0 items-center gap-2">
+              {/* The item's currency (T-519). After the first sale it only says which. */}
+              {tiers.length > 0 && (
+                <button
+                  type="button"
+                  data-testid="pricing-currency-button"
+                  onClick={currencySold ? undefined : () => setCurrencyOpen(true)}
+                  disabled={currencySold}
+                  aria-label={tp("pricingTab.currencyButtonAria", { currency: currencyDisplayName(currency) })}
+                  title={currencySold ? tp("pricingTab.currencyLockedTitle") : undefined}
+                  className={`inline-flex items-center gap-1.5 h-10 px-3.5 rounded-[10px] text-[14px] font-medium border-0 transition-[filter] ${currencySold ? "text-zinc-400 cursor-default" : "text-zinc-900 cursor-pointer hover:brightness-95"}`}
+                  style={{ background: "rgba(21,21,21,.04)" }}
+                >
+                  {currencySold ? <Lock className="h-4 w-4" aria-hidden /> : <Banknote className="h-4 w-4" aria-hidden />}
+                  {currencyDisplayName(currency)}
+                  {!currencySold && <ChevronDown className="h-4 w-4 text-zinc-500" aria-hidden />}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => openTier("__new__")}
+                className="inline-flex shrink-0 items-center gap-1.5 h-10 px-3.5 rounded-[10px] text-[14px] font-medium text-zinc-900 cursor-pointer border-0 transition-[filter] hover:brightness-95"
+                style={{ background: "rgba(21,21,21,.04)" }}
+              >
+                <Plus className="h-4 w-4" />
+                {tp("common.addVariant")}
+              </button>
+            </div>
           )}
         </div>
 
@@ -791,7 +849,19 @@ export function PricingView({
         />
       )}
 
+      {currencyOpen && (
+        <CurrencyWindow
+          value={currency}
+          isCourse={kind === "course"}
+          saving={savingCurrency}
+          onSave={(next) => { void saveCurrency(next); }}
+          onClose={() => setCurrencyOpen(false)}
+        />
+      )}
+
+      {/* T-519: the variant shows the item's currency instead of a control of its own. */}
       {editingTier && (
+        <ItemCurrencyContext.Provider value={kind}>
         <PriceEditModal
           product={product}
           productId={productId}
@@ -809,6 +879,7 @@ export function PricingView({
           showMemberPricing={showMemberPricing}
           memberPricingScope={memberPricingScope}
         />
+        </ItemCurrencyContext.Provider>
       )}
     </div>
   );
