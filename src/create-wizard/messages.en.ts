@@ -987,7 +987,13 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
         "donationsNotAsked": "Not asked",
         "donationsAnyAmount": "Buyers choose the amount",
         "licence": "Licence: {state}",
-        "stockUpdated": "{kind, select, course {Places} other {Stock}} updated"
+        "stockUpdated": "{kind, select, course {Places} other {Stock}} updated",
+        "currencyLine": "Every variant is priced in {currency}.",
+        "currencyLineLocked": "Every variant is priced in {currency}, locked after the first sale.",
+        "currencyButtonAria": "Currency: {currency}",
+        "currencyLockedTitle": "Variants have sold, so the currency can no longer change.",
+        "currencyUpdated": "Currency updated",
+        "currencyFailed": "Couldn't change the currency"
       },
       "productActivityTab": {
         "activity": "Activity",

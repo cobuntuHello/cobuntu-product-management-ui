@@ -33,12 +33,14 @@ export function currencySymbol(code: string): string {
  * Stock window does. Per-variant currencies are a later step.
  */
 export function CurrencyWindow({
-  value, isCourse, onSave, onClose,
+  value, isCourse, onSave, onClose, saving = false,
 }: {
   value: string;
   isCourse: boolean;
   onSave: (next: string) => void;
   onClose: () => void;
+  /** /manage: the change is being saved to the server; Save waits. */
+  saving?: boolean;
 }) {
   const tp = useProductT("marketplaceUi.productUi");
   const [draft, setDraft] = React.useState(value);
@@ -50,7 +52,7 @@ export function CurrencyWindow({
       footer={
         <div className="flex items-center gap-3">
           <span className="flex-1 text-xs text-zinc-500">{tp("productForm.currencyWindowFoot")}</span>
-          <button type="button" onClick={() => onSave(draft)} className="cw2-pribtn" data-testid="currency-save">{tp("productForm.save")}</button>
+          <button type="button" onClick={() => onSave(draft)} disabled={saving} aria-busy={saving || undefined} className="cw2-pribtn" data-testid="currency-save">{tp("productForm.save")}</button>
         </div>
       }
     >

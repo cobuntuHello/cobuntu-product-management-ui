@@ -88,7 +88,7 @@ describe("Pricing tab, layout A: the whole product", () => {
     expect(stock.textContent).toContain("Places");
     expect(stock.textContent).toContain("30 places");
     expect((await screen.findByTestId("pricing-tile-form")).textContent).toContain("Asked of every student");
-    expect(screen.getByText("Students pick one at checkout. Open one to edit it.")).toBeTruthy();
+    expect(screen.getByText(/^Students pick one at checkout\. Open one to edit it\./)).toBeTruthy();
   });
 
   it("an unset shared limit reads as unlimited, each variant on its own", async () => {
@@ -176,7 +176,7 @@ describe("Pricing tab, layout A: a read-only viewer", () => {
     const list = screen.getByTestId("pricing-variant-list");
     expect(within(list).queryAllByRole("button")).toHaveLength(0);
     expect(screen.getByTestId("pricing-tile-donations").tagName).not.toBe("BUTTON");
-    expect(screen.getByText("Buyers pick one at checkout.")).toBeTruthy();
+    expect(screen.getByText(/^Buyers pick one at checkout\./)).toBeTruthy();
     // The whole-product reads need the seller's rights, so a viewer never asks.
     expect(fetchFn.mock.calls.some(([u]: any) => /stock-limit|shared-form/.test(String(u)))).toBe(false);
   });
