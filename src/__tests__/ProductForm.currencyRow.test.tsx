@@ -66,6 +66,14 @@ describe("ProductForm: one currency for the whole item (T-519)", () => {
     expect(screen.getByTestId("currency-row").textContent).toMatch(/Euro \(€\)/);
   });
 
+  it("away from the euro the window says payouts arrive in euros", () => {
+    renderForm({ currency: "EUR", tiers: [tier({ currency: "EUR" })] });
+    fireEvent.click(screen.getByTestId("currency-row"));
+    expect(screen.queryByTestId("payouts-in-euros-note")).toBeNull();
+    fireEvent.click(screen.getByTestId("currency-option-USD"));
+    expect(screen.getByTestId("payouts-in-euros-note")).toBeTruthy();
+  });
+
   it("closing the window without Save changes nothing", async () => {
     const onChange = renderForm({});
     fireEvent.click(screen.getByTestId("currency-row"));

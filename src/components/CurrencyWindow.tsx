@@ -5,6 +5,7 @@ import { Banknote, Check } from "lucide-react";
 import { ModalShell as SharedModalShell } from "@cobuntu/management-ui-shared";
 import { useProductT } from "../i18n/productCopy";
 import { SUPPORTED_CURRENCIES } from "./PriceEditModal/types";
+import { PayoutsInEurosNote } from "./PayoutsInEurosNote";
 
 /**
  * The currency's name in the page's language ("Euro", "euro", "Euro"), from
@@ -80,6 +81,9 @@ export function CurrencyWindow({
             </button>
           );
         })}
+        {/* Away from the euro, the same note the price field carries
+            (Terms 12.1: understandable and not hidden). */}
+        <div className="px-3.5"><PayoutsInEurosNote currency={draft} /></div>
       </div>
     </SharedModalShell>
   );
