@@ -338,7 +338,7 @@ describe("the tab order", () => {
     it("is also the allowed list's order, with every slot passed", () => {
         expect(visibleProductViews({
             product: { ownerId: "u1" }, viewerUserId: "u1",
-            hasSyllabus: true, hasReferrals: true, hasReviews: true, hasLedger: true,
+            hasSyllabus: true, hasSubmissions: true, hasReferrals: true, hasReviews: true, hasLedger: true,
         })).toEqual(ORDER);
     });
 });
