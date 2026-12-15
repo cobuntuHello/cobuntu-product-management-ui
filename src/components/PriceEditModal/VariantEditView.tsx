@@ -25,6 +25,7 @@ import { isTierLocked, formSummary, type SignupForm } from "./helpers";
 import type { CommunitySegment, MemberPricingRow, MemberPricingTierState } from "./member-pricing";
 
 import { useProductT } from "../../i18n/productCopy";
+import { currencyDisplayName } from "../CurrencyWindow";
 /**
  * VariantEditView — the single-scroll variant editor body
  * (feat/product-variants-editor).
@@ -237,6 +238,14 @@ export function VariantEditView({
                   // Sized to its digits so the amount stays centred under PRICE.
                   style={{ fontSize: 34, fontWeight: 700, letterSpacing: "-.01em", width: `${Math.max(1, (t.price || "0").length) + 0.4}ch`, maxWidth: 150 }}
                 />
+              </span>
+            )}
+            {/* T-519: the currency belongs to the whole item and is set on the
+                Pricing step's Currency row, so the wizard's variant says where,
+                rather than offering a second control that could split it. */}
+            {draftMode && (
+              <span className="text-center text-[12px] leading-snug text-zinc-500" data-testid="variant-currency-hint">
+                {tp(isCourse ? "variantEditView.currencySetForCourse" : "variantEditView.currencySetForProduct", { currency: currencyDisplayName(t.currency || "EUR") })}
               </span>
             )}
           </div>
