@@ -1222,6 +1222,7 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
         "pricing": "Pricing",
         "referrals": "Affiliates",
         "reviews": "Reviews",
+        "submissions": "Submissions",
         "syllabus": "Syllabus"
       },
       "productTiersAndDonations": {

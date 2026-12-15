@@ -85,6 +85,8 @@ export function visibleProductViews(opts: {
    * rather than an eighth that opens onto nothing.
    */
   hasSyllabus?: boolean;
+  /** The host passed `submissionsSlot`: a course with assignments (T-520). */
+  hasSubmissions?: boolean;
   /** The host passed a Referrals slot, so the tab can appear. */
   hasReferrals?: boolean;
   /** The host passed a Reviews slot (unified reviews), so the tab can appear. */
@@ -162,6 +164,9 @@ export function visibleProductViews(opts: {
     // Listed HERE as well as in SECTIONS — the nav renders the intersection,
     // so a tab in one and not the other is silently dropped.
     ...(opts.hasSyllabus ? (["syllabus"] as ProductViewKey[]) : []),
+    // Right after Syllabus: what learners sent back for its assignments (T-520).
+    // Listed HERE as well as in SECTIONS, because the nav renders the intersection.
+    ...(opts.hasSubmissions ? (["submissions"] as ProductViewKey[]) : []),
     "collaborators",
     // Listed HERE as well as in SECTIONS. The nav renders the intersection of
     // the two, so a tab added to one and not the other is silently dropped —
@@ -320,6 +325,12 @@ export interface ProductManagePageProps {
    */
   syllabusSlot?: React.ReactNode;
   /**
+   * The Submissions panel (T-520): what learners sent for a course's
+   * assignments. A slot for the same reason as the syllabus: it reads the
+   * learning endpoints, which are the host's. Absent means no tab.
+   */
+  submissionsSlot?: React.ReactNode;
+  /**
    * Opens a direct conversation with a collaborator: the Message button in the
    * collaborator panel. Messaging belongs to the host (its chat, its routes),
    * so the package only asks. Omitted, the panel shows no Message button
@@ -382,6 +393,7 @@ export function ProductManagePage({
   referralsSlot,
   reviewsSlot,
   syllabusSlot,
+  submissionsSlot,
   communitiesSlot,
   communitiesLinks,
   communitiesListHere,
@@ -410,8 +422,8 @@ export function ProductManagePage({
   const setPageModal = setModal ?? setOwnModal;
 
   const allowed = React.useMemo(
-    () => visibleProductViews({ product, viewerUserId, forceModerator, hasLedger: !!ledgerSlot, hasSyllabus: !!syllabusSlot, hasReferrals: !!referralsSlot, hasReviews: !!reviewsSlot }),
-    [product, viewerUserId, forceModerator, ledgerSlot, syllabusSlot, referralsSlot, reviewsSlot],
+    () => visibleProductViews({ product, viewerUserId, forceModerator, hasLedger: !!ledgerSlot, hasSyllabus: !!syllabusSlot, hasSubmissions: !!submissionsSlot, hasReferrals: !!referralsSlot, hasReviews: !!reviewsSlot }),
+    [product, viewerUserId, forceModerator, ledgerSlot, syllabusSlot, submissionsSlot, referralsSlot, reviewsSlot],
   );
 
   // A `view` this viewer may not use falls back rather than rendering an
@@ -550,6 +562,11 @@ export function ProductManagePage({
       /* A slot too. What goes in it is a course builder this package has no
          business knowing about -- see the prop. */
       content = syllabusSlot ?? null;
+      break;
+
+    case "submissions":
+      /* A slot: the course's Submissions tab lives in the host (T-520). */
+      content = submissionsSlot ?? null;
       break;
 
     /*
