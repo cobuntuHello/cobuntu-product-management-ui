@@ -107,6 +107,22 @@ export interface PricingViewProps {
  * "25.00", which is a hundredfold error on the one number a seller checks and
  * looks perfectly fine on screen.
  */
+/**
+ * One tier shape for this view. The manage pages hand it the item read
+ * (GET /products/:id, /courses/:id), whose tiers carry their price as
+ * `product` and their sales as `soldCount`; the editor's /tiers read says
+ * `products` and `salesCount`. Read as `products` only, every variant showed
+ * €0.00 and the currency fell back to the parent row's (Pathseekers, Dec 2026).
+ */
+export function pricingTier(t: any): any {
+  if (!t || typeof t !== "object") return t;
+  return {
+    ...t,
+    products: t.products ?? t.product ?? undefined,
+    salesCount: Number(t.salesCount ?? t.soldCount ?? 0),
+  };
+}
+
 function priceLabel(t: any): string {
   const cur = t?.products?.currency || "EUR";
   if (t?.priceMode === "pwyw") return getProductT("marketplaceUi.productUi")("common.payWhatYouWant");
@@ -342,7 +358,7 @@ export function PricingView({
     }
   };
 
-  const tiers: any[] = Array.isArray(product?.tiers) ? product.tiers : [];
+  const tiers: any[] = Array.isArray(product?.tiers) ? product.tiers.map(pricingTier) : [];
   const productType: string = product?.productType || "DIGITAL";
   const isPhysical = productType === "PHYSICAL";
   const currency: string = tiers[0]?.products?.currency || product?.currency || "EUR";
