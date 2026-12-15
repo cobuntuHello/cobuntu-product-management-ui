@@ -53,11 +53,12 @@ import {
   Layers, MousePointerClick, ChevronRight, ClipboardList,
   Eye, EyeOff, UserCheck, Shield, ShieldCheck, Repeat,
   Image as ImageIcon, Plus, Check, X,
-  PenLine, Wallet, Gift, CreditCard, AlertCircle, ListChecks, BadgePercent, CircleCheck, Users,
+  PenLine, Wallet, Gift, CreditCard, AlertCircle, ListChecks, BadgePercent, CircleCheck, Users, Banknote,
 } from "lucide-react";
 import { ValueLinesModal, sumValueLines, formatMoney, type ValueLine, AccessSummaryCard } from "@cobuntu/management-ui-shared";
 import { SectionLabel, V2AddButton, V2Row, V2TicketRow, V2ToggleRow, V2WindowProvider, WizardMotionStyles } from "@cobuntu/management-ui-shared";
 import { StockWindow } from "./StockWindow";
+import { CurrencyWindow, currencyDisplayName, currencySymbol } from "./CurrencyWindow";
 import { stockOutcome } from "./PriceEditModal/SharedStockCard";
 import { variantTakesMemberPricing } from "./memberPricesRow";
 import type { CommunitySegment } from "./PriceEditModal/member-pricing";
@@ -532,6 +533,13 @@ export interface ProductFormProps {
    * other call (every other one needs a saved product).
    */
   memberPricingApi?: { apiBaseUrl: string; authHeaders: () => Record<string, string> };
+  /**
+   * The currency a NEW item starts in (T-519). A saved draft keeps its own
+   * (`initialData.currency`). Omitted: EUR, the backend's default. It used to
+   * be USD, which priced euro communities' products in dollars without anyone
+   * choosing it.
+   */
+  defaultCurrency?: string;
 }
 
 // ─── Component ─────────────────────────────────────────────────
@@ -550,7 +558,7 @@ export function ProductForm(props: ProductFormProps) {
   );
 }
 
-function ProductFormInner({ communityTag, initialData, onChange, showErrors, showTiers, hideVisibility, hideApproval, hideRepeatPurchase, categories, membershipTiers = [], initialViewTierIds, initialBuyTierIds, productType = "DIGITAL", showLinkDeliverables = true, page = "all", showMemberPricing = false, memberPricingScope, labels, stripeStatusOverride, ownership = "community", memberPricingApi }: ProductFormProps) {
+function ProductFormInner({ communityTag, initialData, onChange, showErrors, showTiers, hideVisibility, hideApproval, hideRepeatPurchase, categories, membershipTiers = [], initialViewTierIds, initialBuyTierIds, productType = "DIGITAL", showLinkDeliverables = true, page = "all", showMemberPricing = false, memberPricingScope, labels, stripeStatusOverride, ownership = "community", memberPricingApi, defaultCurrency }: ProductFormProps) {
   const tp = useProductT("marketplaceUi.productUi");
   /* Merged once rather than at each use, so a partial override cannot leave
    * one string reading "course" beside another still reading "product". */
@@ -590,7 +598,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
   // form emits them as empty arrays — the per-tier data travels on `tiers`.
   const [isPaid, setIsPaid] = useState(initialData?.isPaid || false);
   const [price, setPrice] = useState(initialData?.price || "");
-  const [currency, setCurrency] = useState(initialData?.currency || "USD");
+  const [currency, setCurrency] = useState(initialData?.currency || defaultCurrency || "EUR");
   const [isRecurring, setIsRecurring] = useState(initialData?.isRecurring || false);
   const [recurringInterval, setRecurringInterval] = useState<"monthly" | "yearly">(initialData?.recurringInterval || "monthly");
   const [ctaText, setCtaText] = useState(initialData?.ctaText || "");
@@ -789,6 +797,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
   const [valueLines, setValueLines] = useState<ValueLine[]>(initialData?.valueLines ?? []);
   const [isValueLinesOpen, setIsValueLinesOpen] = useState(false);
   const [isStockOpen, setIsStockOpen] = useState(false);
+  const [isCurrencyOpen, setIsCurrencyOpen] = useState(false);
   const [isCtaOpen, setIsCtaOpen] = useState(false);
 
   /*
@@ -1467,6 +1476,18 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
                 all and read as a different kind of row; it now gets one. */}
             <SectionLabel className="mt-8">{tp(isCourse ? "productForm.sectionWholeCourse" : "productForm.sectionWholeProduct")}</SectionLabel>
             <div className="cw2-rows mt-2.5 flex flex-col gap-2.5">
+              {/* T-519: ONE currency for the whole item, set here and nowhere
+                  else in the wizard. Saving it rewrites every variant, the
+                  donation and the member prices, so a checkout never mixes
+                  currencies. Per-variant currencies are a later step. */}
+              <V2Row
+                icon={<Banknote size={19} strokeWidth={1.9} />}
+                tint="indigo"
+                title={tp("productForm.currencyRowTitle")}
+                sub={tp("productForm.currencyRowSub", { currency: currencyDisplayName(currency), symbol: currencySymbol(currency) })}
+                onClick={() => setIsCurrencyOpen(true)}
+                testId="currency-row"
+              />
               <V2Row
                 icon={<Users size={19} strokeWidth={1.9} />}
                 tint="capacity"
@@ -1562,6 +1583,23 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
           </div>
         );
       })()}
+
+      {isCurrencyOpen && (
+        <CurrencyWindow
+          value={currency}
+          isCourse={productType === "COURSE"}
+          onSave={(next) => {
+            // The item and everything priced inside it move together: the
+            // create payload carries `currency` and each tier's own, and a
+            // tier left behind would sell in the old currency.
+            setCurrency(next);
+            setTiers((ts) => ts.map((t) => ({ ...t, currency: next })));
+            setDonation((d) => ({ ...d, currency: next }));
+            setIsCurrencyOpen(false);
+          }}
+          onClose={() => setIsCurrencyOpen(false)}
+        />
+      )}
 
       {isStockOpen && (
         <StockWindow
