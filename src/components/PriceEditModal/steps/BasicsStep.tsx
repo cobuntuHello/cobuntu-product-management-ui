@@ -1,6 +1,7 @@
 "use client";
 
 import { ChoiceSelect } from "../../../ui/choice-select";
+import { useV2Window } from "@cobuntu/management-ui-shared";
 import {
   BillingRadio,
   type BillingMode,
@@ -57,6 +58,9 @@ export function BasicsStep({
   draftMode,
 }: BasicsStepProps) {
   const tp = useProductT("marketplaceUi.productUi");
+  // The v2 create wizard sets the currency once for the whole item (T-519).
+  const v2 = useV2Window();
+  const itemCurrency = !!draftMode && !!v2;
   const sym = getSymbol(t.currency);
   const locked = isTierLocked(t);
 
@@ -107,8 +111,11 @@ export function BasicsStep({
         )}
       </div>
 
-      {/* Price + Currency */}
-      <div className="grid grid-cols-[1fr_120px] gap-2.5">
+      {/* Price + Currency. In the v2 create wizard the currency is the whole
+          item's, set on the step's Currency row (T-519), so the variant has no
+          control of its own; a second one could split the item across
+          currencies. /manage keeps it until the item-wide control lands there. */}
+      <div className={itemCurrency ? "grid grid-cols-1 gap-2.5" : "grid grid-cols-[1fr_120px] gap-2.5"}>
         <div>
           <Eyebrow>{t.priceMode === "pwyw" ? tp("basicsStep.suggestedPriceOptional") : t.vatCategory && t.vatCategory !== "EXEMPT" ? tp("basicsStep.priceBeforeVat") : tp("common.price")}</Eyebrow>
           <div className="mt-1">
@@ -122,7 +129,7 @@ export function BasicsStep({
             />
           </div>
         </div>
-        <div>
+        {!itemCurrency && <div>
           <Eyebrow>{tp("common.currency")}</Eyebrow>
           <ChoiceSelect
             value={t.currency}
@@ -133,7 +140,7 @@ export function BasicsStep({
             options={SUPPORTED_CURRENCIES.map((c) => ({ value: c.code, label: `${c.symbol} ${c.code}` }))}
           />
           <PayoutsInEurosNote currency={t.currency} />
-        </div>
+        </div>}
       </div>
 
       {/* PWYW minimum — the floor under the buyer-chosen amount. */}

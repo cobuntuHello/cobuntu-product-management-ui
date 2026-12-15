@@ -90,6 +90,8 @@ describe("ProductForm: one currency for the whole item (T-519)", () => {
     const hint = await screen.findByTestId("variant-currency-hint");
     expect(hint.textContent).toBe("Euro, set for the whole course");
     expect(screen.queryByTestId("currency-option-EUR")).toBeNull();
+    // Nor the old per-variant dropdown under More pricing.
+    expect(screen.queryByLabelText("Currency")).toBeNull();
   });
 
   it("a new item starts in EUR, not USD", async () => {
