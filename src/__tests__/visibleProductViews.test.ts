@@ -140,6 +140,23 @@ describe("the syllabus tab", () => {
     });
 });
 
+describe("the submissions tab (T-520)", () => {
+    const owner = { ownerId: "u1", collaborators: [] };
+
+    it("is absent unless the host passes a submissions panel", () => {
+        // Only a course has assignments; a host on an older pin passes nothing.
+        expect(visibleProductViews({ product: owner, viewerUserId: "u1", hasSyllabus: true }))
+            .not.toContain("submissions");
+    });
+
+    it("sits right after Syllabus when it is there", () => {
+        const views = visibleProductViews({
+            product: owner, viewerUserId: "u1", hasSyllabus: true, hasSubmissions: true,
+        });
+        expect(views.indexOf("submissions")).toBe(views.indexOf("syllabus") + 1);
+    });
+});
+
 describe("the ledger tab", () => {
     const owner = { ownerId: "u1", collaborators: [] };
 
