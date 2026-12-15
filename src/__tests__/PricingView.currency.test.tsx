@@ -35,7 +35,7 @@ function renderView(product: any, canEdit = true) {
   const showToast = vi.fn();
   renderWithConfig(
     <ManageAccessProvider canEdit={canEdit}>
-      <PricingView product={product} productId="p-1" productType={product.productType} communityTag="demo" onUpdate={onUpdate} showToast={showToast} />
+      <PricingView product={product} productId="p-1" communityTag="demo" onUpdate={onUpdate} showToast={showToast} />
     </ManageAccessProvider>,
   );
   return { onUpdate, showToast };
