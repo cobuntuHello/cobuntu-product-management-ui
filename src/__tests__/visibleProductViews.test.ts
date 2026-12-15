@@ -326,7 +326,7 @@ describe("the reviews tab", () => {
  */
 describe("the tab order", () => {
     const ORDER = [
-        "overview", "communities", "details", "pricing", "syllabus",
+        "overview", "communities", "details", "pricing", "syllabus", "submissions",
         "collaborators", "buyers", "referrals", "reviews",
         "ledger", "activity",
     ];
