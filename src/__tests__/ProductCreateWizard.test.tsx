@@ -105,6 +105,56 @@ beforeEach(() => {
   try { localStorage.setItem("us-first-time-creator-seen::orbis::product", "1"); } catch { /* ignore */ }
 });
 
+describe("the pricing cards follow the wizard's own Stripe answer", () => {
+  const lastOverride = () => h.props.at(-1)?.stripeStatusOverride;
+
+  it("a personal listing with Stripe connected and charging is told so", async () => {
+    renderWizard({ initialDrafts: [], canCreateForCommunity: false });
+    await screen.findByTestId("product-form");
+    await waitFor(() => expect(lastOverride()).toEqual({ connected: true }));
+  });
+
+  it("connected but not yet able to charge is not ready (same rule that blocks a paid create)", async () => {
+    renderWizard({
+      initialDrafts: [], canCreateForCommunity: false,
+      transport: transport({ stripeStatus: vi.fn(async () => ({ connected: true, chargesEnabled: false })) }),
+    });
+    await screen.findByTestId("product-form");
+    await waitFor(() => expect(lastOverride()).toEqual({ connected: false }));
+  });
+
+  it("a failed status call reads as not connected, never as an error", async () => {
+    renderWizard({
+      initialDrafts: [], canCreateForCommunity: false,
+      transport: transport({ stripeStatus: vi.fn(async () => { throw new Error("offline"); }) }),
+    });
+    await screen.findByTestId("product-form");
+    await waitFor(() => expect(lastOverride()).toEqual({ connected: false }));
+  });
+
+  it("no override while the answer is still loading, so the form's own check covers it", async () => {
+    let release!: (v: { connected: boolean; chargesEnabled: boolean }) => void;
+    renderWizard({
+      initialDrafts: [], canCreateForCommunity: false,
+      transport: transport({ stripeStatus: vi.fn(() => new Promise((r) => { release = r as any; })) as any }),
+    });
+    await screen.findByTestId("product-form");
+    expect(lastOverride()).toBeUndefined();
+    release({ connected: true, chargesEnabled: true });
+    await waitFor(() => expect(lastOverride()).toEqual({ connected: true }));
+  });
+
+  it("a community-owned listing gets no override (it charges through the community's Stripe)", async () => {
+    renderWizard({ transport: transport({ permissions: vi.fn(async () => ({ marketplaceCreate: true })) }) });
+    await screen.findByTestId("product-form");
+    // Let the Stripe answer land before looking, so "no override" is not just "not loaded yet".
+    await waitFor(() => expect(h.props.at(-1)?.ownership).toBe("community"));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(h.props.at(-1)?.ownership).toBe("community");
+    expect(h.props.every((p) => p.stripeStatusOverride === undefined)).toBe(true);
+  });
+});
+
 describe("transport", () => {
   it("asks for drafts and permissions when the host did not pass them, then opens", async () => {
     const { tr } = renderWizard();
