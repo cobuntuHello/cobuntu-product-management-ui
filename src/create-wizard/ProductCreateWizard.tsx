@@ -768,6 +768,22 @@ function WizardInner({
                 productType={productType === "COURSE" ? "DIGITAL" : productType}
                 showMemberPricing={effectiveOwnership === "community"}
                 ownership={effectiveOwnership}
+                // The form's own check for a personal listing is a fetch of
+                // `${apiBaseUrl}/api/users/me/stripe/status` off the host's
+                // config, which a host that reaches Cobuntu through its own
+                // proxy (apiBaseUrl="") has no route for: the 404 read as
+                // "not connected", so a seller with Stripe connected saw
+                // "Connect Stripe to sell" on the Paid cards. The wizard
+                // already asked the host's transport the same question and is
+                // the one that blocks a paid create on the answer, so the
+                // cards follow it. Only for a personal listing: a community's
+                // item charges through the COMMUNITY's Stripe, which this
+                // seller-scoped answer does not describe.
+                stripeStatusOverride={
+                  effectiveOwnership === "personal" && !stripeReadiness.loading
+                    ? { connected: stripeReadiness.ready }
+                    : undefined
+                }
                 initialData={draftInitial}
               />
             )}
