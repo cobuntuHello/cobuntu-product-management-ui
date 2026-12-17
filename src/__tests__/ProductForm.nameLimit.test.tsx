@@ -85,3 +85,30 @@ describe("listingNameTooLong", () => {
     expect(listingNameTooLong("x".repeat(LISTING_NAME_MAX + 1))).toBe(true);
   });
 });
+
+describe("the wizard's name field is a visible, required input (T-528)", () => {
+  const detailsBase = { ...base, page: "details" as const };
+
+  it("has a label, a Required tag, a helper line and takes the cursor", () => {
+    renderWithConfig(<ProductForm {...detailsBase} onChange={vi.fn()} />);
+    const field = screen.getByLabelText("Product Name") as HTMLInputElement;
+    expect(field.id).toBe("product-name");
+    expect(field.placeholder).toBe("Give your product a name");
+    expect(field.getAttribute("aria-required")).toBe("true");
+    expect(screen.getByText("Required")).toBeTruthy();
+    expect(screen.getByText("This is the first thing people see.")).toBeTruthy();
+    expect(document.activeElement).toBe(field);
+  });
+
+  it("shows a red line, not the amber pill, when Next was pressed with no name", () => {
+    renderWithConfig(<ProductForm {...detailsBase} showErrors onChange={vi.fn()} />);
+    expect(screen.getByRole("alert").textContent).toBe("Add a name to continue");
+    expect((screen.getByLabelText("Product Name") as HTMLInputElement).getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("leaves the manage form's plain title alone", () => {
+    renderWithConfig(<ProductForm {...base} page="all" onChange={vi.fn()} />);
+    expect(screen.queryByText("Required")).toBeNull();
+    expect((screen.getByPlaceholderText("Product Name") as HTMLInputElement).id).toBe("product-name");
+  });
+});

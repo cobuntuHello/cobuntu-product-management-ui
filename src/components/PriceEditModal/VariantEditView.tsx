@@ -25,6 +25,7 @@ import { isTierLocked, formSummary, type SignupForm } from "./helpers";
 import type { CommunitySegment, MemberPricingRow, MemberPricingTierState } from "./member-pricing";
 
 import { useProductT } from "../../i18n/productCopy";
+import { StripeOwnerNotice, useStripeOwner } from "../../ui/stripe-owner";
 import { currencyDisplayName } from "../CurrencyWindow";
 /**
  * VariantEditView — the single-scroll variant editor body
@@ -161,6 +162,7 @@ export function VariantEditView({
 }: VariantEditViewProps) {
   const tp = useProductT("marketplaceUi.productUi");
   const v2 = useV2Window();
+  const stripeOwner = useStripeOwner();
   const [morePricing, setMorePricing] = useState(false);
   const [nameFocused, setNameFocused] = useState(false);
   const locked = isTierLocked(t);
@@ -250,6 +252,11 @@ export function VariantEditView({
             )}
           </div>
         </div>
+        {/* A price above zero and the account that would be paid is not connected: say whose
+            it is. Saving still works; the variant stays a draft until it is. */}
+        {stripeOwner && !stripeOwner.connected && (t.priceMode === "pwyw" || parseFloat((t.price || "0").replace(",", ".")) > 0) && (
+          <StripeOwnerNotice owner={stripeOwner} />
+        )}
         <div>
           <label htmlFor="variant-v2-desc" className="mb-2 block text-[12.5px] font-medium text-zinc-400">{tp("variantEditView.descriptionV2")}</label>
           <textarea

@@ -4,13 +4,13 @@ import { renderWithConfig } from "./test-utils";
 import { ProductForm } from "../components/ProductForm";
 
 /**
- * The Variants & sign-up step, as drawn on the approved playful board (products
- * and courses share it). Pinned line by line so it cannot drift from the board
- * again: the entry cards; VARIANTS as slim rows with a dashed "Add variant";
- * FOR THE WHOLE PRODUCT / COURSE holding Stock (Places for a course), the
- * sign-up form and Require approval; OPTIONAL holding what buyers get and
- * Donations. Not on it: the expanded variant card with its fact strip, and a
- * separate approval card.
+ * The Variants & sign-up step, as drawn on the approved clean-look board (T-528,
+ * products and courses share it). Pinned line by line so it cannot drift from the
+ * board again: no Free / Paid / Free with donations cards; VARIANTS as slim rows
+ * with a dashed "Add variant"; DONATIONS under it; SIGN-UP holding Stock (Places
+ * for a course), the sign-up form and Require approval; EXTRAS holding member
+ * prices and what buyers get. Not on it: the expanded variant card with its fact
+ * strip, and a separate approval card.
  */
 const tiers = [
   { localId: "a", name: "E-book", description: "", price: "15", currency: "EUR", capacity: "" },
@@ -28,10 +28,20 @@ describe("Variants & sign-up step", () => {
   it("has the board's sections in the board's order", async () => {
     render();
     const variants = await screen.findByText("Variants");
-    const whole = screen.getByText("For the whole product");
-    const optional = screen.getByText("Optional");
-    expect(follows(variants, whole)).toBe(true);
-    expect(follows(whole, optional)).toBe(true);
+    const donations = screen.getByTestId("v2-section-donations");
+    const signup = screen.getByTestId("v2-section-sign-up");
+    const extras = screen.getByTestId("v2-section-extras");
+    expect(follows(variants, donations)).toBe(true);
+    expect(follows(donations, signup)).toBe(true);
+    expect(follows(signup, extras)).toBe(true);
+  });
+
+  it("has no Free / Paid / Free with donations cards", async () => {
+    render();
+    await screen.findByText("Variants");
+    expect(screen.queryByRole("button", { name: "Free with donations" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Paid/ })).toBeNull();
+    expect(screen.queryByText("Free with an optional tip.")).toBeNull();
   });
 
   it("shows each variant as a slim row: name, limit inside the stock, price", async () => {
@@ -51,9 +61,10 @@ describe("Variants & sign-up step", () => {
     expect(screen.queryByText("Capacity")).toBeNull();
   });
 
-  it("holds Stock, the Product form and Require approval under 'For the whole product'", async () => {
+  it("holds Stock, the Product form and Require approval under 'Sign-up'", async () => {
     render();
     const stock = await screen.findByTestId("shared-stock-row");
+    expect(within(screen.getByTestId("v2-section-sign-up")).getByTestId("shared-stock-row")).toBe(stock);
     expect(stock.textContent).toContain("Stock");
     expect(stock.textContent).not.toContain("New");
     expect(stock.textContent).toContain("100 in total");
@@ -61,12 +72,11 @@ describe("Variants & sign-up step", () => {
     expect(screen.getByTestId("approval-row").textContent).toContain("Require approval");
   });
 
-  it("a course says Places and 'For the whole course'", async () => {
+  it("a course says Places", async () => {
     render({ productType: "COURSE" });
     const stock = await screen.findByTestId("shared-stock-row");
     expect(stock.textContent).toContain("Places");
     expect(stock.textContent).toContain("100 places");
-    expect(screen.getByText("For the whole course")).toBeTruthy();
     expect(screen.getByTestId("approval-row").textContent).toContain("Anyone can enrol straight away");
     expect(screen.getByTestId("product-form-row").textContent).toContain("Course form");
   });
@@ -85,12 +95,41 @@ describe("Variants & sign-up step", () => {
     await waitFor(() => expect(screen.getByRole("switch", { name: "Require approval" }).getAttribute("aria-checked")).toBe("true"));
   });
 
-  it("holds what buyers get and Donations under 'Optional'", async () => {
+  it("holds what buyers get under 'Extras' and Donations in their own section", async () => {
     render();
     const buyers = await screen.findByTestId("what-buyers-get-row");
     expect(buyers.textContent).toContain("Add what buyers get");
-    expect(follows(screen.getByText("Optional"), buyers)).toBe(true);
-    expect(follows(buyers, screen.getByText("Donations"))).toBe(true);
+    expect(within(screen.getByTestId("v2-section-extras")).getByTestId("what-buyers-get-row")).toBe(buyers);
+    const donations = screen.getByTestId("v2-section-donations");
+    expect(donations.textContent).toContain("Donations");
+  });
+
+  describe("the Stripe banner with the owner's icon", () => {
+    const notConnected = { connected: false, connectUrl: "https://stripe.example/connect" };
+    it("shows for a personal product whose seller has not connected Stripe, with a Connect button", async () => {
+      render({ ownership: "personal", stripeStatusOverride: notConnected, userName: "Rui", userAvatar: null });
+      const banner = await screen.findByTestId("stripe-owner-banner");
+      expect(banner.textContent).toContain("Connect Stripe to charge for variants");
+      expect(banner.textContent).toContain("Free variants work without it");
+      expect(within(banner).getByRole("link", { name: "Connect Stripe" }).getAttribute("href")).toBe("https://stripe.example/connect");
+      // A round profile fallback, never a square community icon.
+      expect(screen.getByTestId("stripe-owner-icon").className).toContain("rounded-full");
+    });
+
+    it("names the community and uses its square icon for a community-owned product", async () => {
+      render({ ownership: "community", communityName: "Buntu", communityIcon: "https://img.example/b.png", stripeStatusOverride: notConnected });
+      const banner = await screen.findByTestId("stripe-owner-banner");
+      expect(banner.textContent).toContain("Connect Buntu's Stripe to charge for variants");
+      expect(within(banner).getByRole("link", { name: "Connect in the admin app" })).toBeTruthy();
+      expect(screen.getByTestId("stripe-owner-icon").getAttribute("src")).toBe("https://img.example/b.png");
+      expect(screen.getByTestId("stripe-owner-icon").className).not.toContain("rounded");
+    });
+
+    it("is not there once the account can take charges", async () => {
+      render({ ownership: "personal", stripeStatusOverride: { connected: true } });
+      await screen.findByText("Variants");
+      expect(screen.queryByTestId("stripe-owner-banner")).toBeNull();
+    });
   });
 
   it("the stock row opens the shared stock in a window, and Save closes it", async () => {

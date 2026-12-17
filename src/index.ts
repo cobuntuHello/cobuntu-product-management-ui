@@ -116,6 +116,7 @@ export type {
   WizardTranslateRich,
   ProductWizardMessages,
 } from "./create-wizard";
+export { CleanLook, CLEAN_LOOK_CSS } from "./create-wizard/cleanLook";
 export {
   createWizardTranslator as createProductWizardTranslator,
   formatMessage as formatProductWizardMessage,

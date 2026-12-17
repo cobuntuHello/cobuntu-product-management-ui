@@ -57,6 +57,8 @@ import {
 } from "lucide-react";
 import { ValueLinesModal, sumValueLines, formatMoney, type ValueLine, AccessSummaryCard } from "@cobuntu/management-ui-shared";
 import { SectionLabel, V2AddButton, V2Row, V2TicketRow, V2ToggleRow, V2WindowProvider, WizardMotionStyles } from "@cobuntu/management-ui-shared";
+import { StripeOwnerBanner, StripeOwnerProvider, type StripeOwnerValue } from "../ui/stripe-owner";
+import { V2Section } from "../ui/v2-section";
 import { StockWindow } from "./StockWindow";
 import { CurrencyWindow, currencyDisplayName, currencySymbol } from "./CurrencyWindow";
 import { stockOutcome } from "./PriceEditModal/SharedStockCard";
@@ -394,6 +396,15 @@ export interface ProductFormProps {
    */
   ownership?: "community" | "personal";
   /**
+   * Whose picture and name the creation wizard's Stripe banner shows beside the Stripe tile:
+   * the seller's own on a personal product, the community's on a community-owned one. Only
+   * the wizard's pages draw it; the manage form ignores these.
+   */
+  userName?: string;
+  userAvatar?: string | null;
+  communityName?: string;
+  communityIcon?: string | null;
+  /**
    * Override the words this form uses for the thing being sold.
    *
    * Omitted everywhere except the course wizard, which renders this form for
@@ -558,7 +569,7 @@ export function ProductForm(props: ProductFormProps) {
   );
 }
 
-function ProductFormInner({ communityTag, initialData, onChange, showErrors, showTiers, hideVisibility, hideApproval, hideRepeatPurchase, categories, membershipTiers = [], initialViewTierIds, initialBuyTierIds, productType = "DIGITAL", showLinkDeliverables = true, page = "all", showMemberPricing = false, memberPricingScope, labels, stripeStatusOverride, ownership = "community", memberPricingApi, defaultCurrency }: ProductFormProps) {
+function ProductFormInner({ communityTag, initialData, onChange, showErrors, showTiers, hideVisibility, hideApproval, hideRepeatPurchase, categories, membershipTiers = [], initialViewTierIds, initialBuyTierIds, productType = "DIGITAL", showLinkDeliverables = true, page = "all", showMemberPricing = false, memberPricingScope, labels, stripeStatusOverride, ownership = "community", memberPricingApi, defaultCurrency, userName, userAvatar, communityName, communityIcon }: ProductFormProps) {
   const tp = useProductT("marketplaceUi.productUi");
   /* Merged once rather than at each use, so a partial override cannot leave
    * one string reading "course" beside another still reading "product". */
@@ -783,6 +794,26 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
         connectUrl: stripeStatusOverride.connectUrl ?? internalStripeStatus.connectUrl,
       }
     : internalStripeStatus;
+
+  /*
+   * Whose account would be paid, for the wizard's Stripe banner and the variant
+   * window's notice. Only the creation wizard's pages get it; the manage form keeps
+   * its plain notice. The banner itself shows only on a PROVEN "not connected"
+   * (`known`), never on a failed or forbidden lookup.
+   */
+  const v2Slices = page === "details" || page === "tickets" || page === "access";
+  const stripeOwnerValue: StripeOwnerValue | null = v2Slices
+    ? {
+        ownership: ownership === "personal" ? "personal" : "community",
+        userName,
+        userAvatar,
+        communityName,
+        communityIcon,
+        connectUrl: stripeStatus.connectUrl || null,
+        connected: !!stripeStatus.connected,
+      }
+    : null;
+  const stripeBannerOwner = stripeOwnerValue && stripeStatus.known && !stripeStatus.connected ? stripeOwnerValue : null;
 
   // Dismissible "Good to know" tip at the foot of the pricing step. Local
   // state only — see wizard-banners.tsx's DismissibleTipBanner doc comment
@@ -1213,6 +1244,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
   );
 
   return (
+    <StripeOwnerProvider value={stripeOwnerValue}>
     <div className="space-y-6">
       {showListing && (<>
       {/* ─── Basics banner ─── purely decorative lead-in, no input of its
@@ -1222,23 +1254,58 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
       {/* Pencil glyph — "naming/starting" the listing, not a generic
           decorative icon. Each banner's icon must read as the step it
           sits above (basics vs pricing), never interchangeable. */}
-      <WizardStepBanner
-        icon={<PenLine className="h-[18px] w-[18px]" />}
-        title={basicsBannerTitle}
-        subtitle={basicsBannerSubtitle}
-      />
+      {/* The v2 wizard's step title already says this; the lead-in only stays on the older pages. */}
+      {page !== "details" && (
+        <WizardStepBanner
+          icon={<PenLine className="h-[18px] w-[18px]" />}
+          title={basicsBannerTitle}
+          subtitle={basicsBannerSubtitle}
+        />
+      )}
 
       {/* ─── Product name — big inline title (borderless, matches event) ─── */}
       <div>
-        <input value={name} onChange={e => setName(e.target.value)} placeholder={L.namePlaceholder}
+        {/*
+          * In the wizard the name is the one field people skipped: it read as a pale
+          * heading, not an input. It now has a label, a visible box and an ink border on
+          * focus, and it takes the cursor on load. A press of Next with no name shows the
+          * red line (showErrors) and the wizard scrolls here. Manage keeps the plain title.
+          */}
+        {page === "details" ? (
+          <>
+            <div className="mb-2 flex items-baseline justify-between">
+              <label htmlFor="product-name" className="text-[13px] font-semibold text-zinc-900">{L.namePlaceholder}</label>
+              <span className="text-xs text-zinc-500">{tp("productForm.nameRequiredTag")}</span>
+            </div>
+            <input
+              id="product-name"
+              autoFocus={!initialData?.name}
+              value={name}
+              onChange={e => setName(e.target.value)}
+              placeholder={tp("productForm.namePlaceholderWizard", { noun })}
+              aria-invalid={nameTooLong || (showErrors && !name.trim()) || undefined}
+              aria-required="true"
+              className={`h-[60px] w-full rounded-xl border-2 bg-white px-4 text-[22px] font-semibold text-zinc-900 outline-none transition-shadow placeholder:font-medium placeholder:text-zinc-400 focus:shadow-[0_0_0_4px_rgba(24,24,27,.08)] ${
+                showErrors && !name.trim() ? "border-red-600" : "border-zinc-300 focus:border-zinc-900"
+              }`}
+            />
+            {showErrors && !name.trim() ? (
+              <p className="mt-2 text-[13px] font-medium text-red-600" role="alert">{tp("productForm.nameRequiredShort")}</p>
+            ) : (
+              <p className="mt-2 text-[13px] text-zinc-500">{tp("productForm.nameHelper")}</p>
+            )}
+          </>
+        ) : (
+        <input id="product-name" value={name} onChange={e => setName(e.target.value)} placeholder={L.namePlaceholder}
           aria-invalid={nameTooLong || undefined}
           className="w-full text-[28px] font-bold text-zinc-900 placeholder:text-zinc-300 bg-transparent border-none outline-none p-0 leading-tight" />
+        )}
         {/* Soft, rounded error treatment matching the form's language
             elsewhere (rounded pills/badges, muted tints) instead of a
             sharp-cornered box or a plain triangle-and-text row. Icon +
             message together, never color alone. Validation logic
             unchanged — still only shows when showErrors && no name. */}
-        {showErrors && !name.trim() && (
+        {page !== "details" && showErrors && !name.trim() && (
           <p className="inline-flex items-center gap-1.5 mt-2 text-[13px] font-medium text-amber-700">
             <AlertCircle className="h-3.5 w-3.5 shrink-0" />
             {tp("productForm.giveYourProductAName")}
@@ -1397,46 +1464,13 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
             : o.kind === "uncapped" ? tp("sharedStock.outcomeUncapped", { limit: o.limit })
             : tp("sharedStock.hintSet");
         })();
-        const presets = [
-          { kind: "free" as const, label: tp("common.free"), icon: <Gift size={20} strokeWidth={1.9} />, desc: tp("productForm.noPaymentRequiredToGet") },
-          { kind: "paid" as const, label: tp("productForm.paid"), icon: <Wallet size={20} strokeWidth={1.9} />, desc: tp("productForm.buyersPayToGetAccess") },
-          { kind: "donations" as const, label: tp("productForm.freeWithDonations"), icon: <CreditCard size={20} strokeWidth={1.9} />, desc: tp("productForm.freeWithAnOptionalTip") },
-        ];
         return (
           <div className="cw2 space-y-0" data-testid="variants-step-v2">
             <WizardMotionStyles />
-            <div className="cw2-rows grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-stretch">
-              {presets.map(({ kind, label, icon, desc }) => {
-                const selected = activePricingPreset === kind;
-                const needsStripe = (kind === "paid" || kind === "donations") && !stripeStatus.connected;
-                return (
-                  <button
-                    key={kind}
-                    type="button"
-                    aria-label={label}
-                    aria-pressed={selected}
-                    onClick={() => {
-                      if (needsStripe) {
-                        if (stripeStatus.connectUrl) setConfirmingStripeLeave(true);
-                        return;
-                      }
-                      tapPricingPreset(kind);
-                    }}
-                    className={cn("cw2-pick h-full flex flex-col items-start gap-2 text-left cursor-pointer", needsStripe && "opacity-75")}
-                  >
-                    {selected && <span className="cw2-pickmark" aria-hidden><Check size={16} strokeWidth={3} /></span>}
-                    <span className="cw2-bub">{icon}</span>
-                    <span className="flex flex-col gap-0.5">
-                      <b className="text-[15px] font-semibold text-zinc-900">{label}</b>
-                      <span className="text-[12.5px] leading-snug text-zinc-500">{needsStripe ? tp("productForm.connectStripeToSellFor") : desc}</span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+            {/* No account to be paid into yet: say whose it is, with the pair of icons. */}
+            {stripeBannerOwner && <StripeOwnerBanner owner={stripeBannerOwner} />}
 
-            <SectionLabel className="mt-7">{tp("productForm.sectionVariants")}</SectionLabel>
-            <div className="cw2-rows mt-2.5 flex flex-col gap-2.5">
+            <V2Section first title={tp("productForm.sectionVariants")} sub={tp("productForm.sectionVariantsSub")}>
               {configuredTiers.map((t) => {
                 // T-449: "" is unlimited; any number, 0 included, is a cap.
                 const capN = parseCapacity(t.capacity);
@@ -1467,15 +1501,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
                 );
               })}
               <V2AddButton onClick={addAndEditTier}>{tp("common.addVariant")}</V2AddButton>
-            </div>
 
-            {/* T-458: every whole-item row wears its own tone from management-ui-shared's
-                WHOLE_ROW_TONES (stock sky, form violet, member prices amber, approval
-                teal, what buyers get green, donations pink), shared with the event and
-                course steps so the three cannot drift. Require approval had no tile at
-                all and read as a different kind of row; it now gets one. */}
-            <SectionLabel className="mt-8">{tp(isCourse ? "productForm.sectionWholeCourse" : "productForm.sectionWholeProduct")}</SectionLabel>
-            <div className="cw2-rows mt-2.5 flex flex-col gap-2.5">
               {/* T-519: ONE currency for the whole item, set here and nowhere
                   else in the wizard. Saving it rewrites every variant, the
                   donation and the member prices, so a checkout never mixes
@@ -1488,6 +1514,26 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
                 onClick={() => setIsCurrencyOpen(true)}
                 testId="currency-row"
               />
+            </V2Section>
+
+            <V2Section title={tp("productForm.sectionDonations")} sub={tp("productForm.sectionDonationsSub")}>
+              <div className="cw2-don">
+                <DonationsField
+                  donation={donation}
+                  onUpdate={(patch) => {
+                    setDonation((d) => ({ ...d, ...patch }));
+                    setPricingDirty(true);
+                  }}
+                  defaultCurrency={currency}
+                  stripeConnected={stripeStatus.connected}
+                  onNeedsStripe={() => {
+                    if (stripeStatus.connectUrl) setConfirmingStripeLeave(true);
+                  }}
+                />
+              </div>
+            </V2Section>
+
+            <V2Section title={tp("productForm.sectionRegistration")} sub={tp("productForm.sectionRegistrationSub")}>
               <V2Row
                 icon={<Users size={19} strokeWidth={1.9} />}
                 tint="capacity"
@@ -1505,6 +1551,18 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
                 onClick={() => { setEditTierLocalId(undefined); setProductFormOpen(true); setShowTierModal(true); }}
                 testId="product-form-row"
               />
+              <V2ToggleRow
+                icon={<CircleCheck size={19} strokeWidth={1.9} />}
+                tint="approval"
+                title={tp("productForm.requireApprovalRow")}
+                sub={requiresApproval ? tp("productForm.buyersApplyAndYouApprove") : tp(isCourse ? "productForm.anyoneCanEnrol" : "productForm.anyoneCanBuyStraightAway")}
+                checked={requiresApproval}
+                onToggle={() => setRequiresApproval(!requiresApproval)}
+                testId="approval-row"
+              />
+            </V2Section>
+
+            <V2Section title={tp("productForm.sectionExtras")} sub={tp("productForm.sectionExtrasSub")}>
               {/* T-448: the product's member prices, for every paid variant that
                   takes them, now and later. Greyed while every variant is free. */}
               {showMemberPricesRow && (memberPricesRowEnabled ? (
@@ -1535,19 +1593,6 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
                   <ChevronRight size={16} className="shrink-0 text-zinc-200" aria-hidden />
                 </button>
               ))}
-              <V2ToggleRow
-                icon={<CircleCheck size={19} strokeWidth={1.9} />}
-                tint="approval"
-                title={tp("productForm.requireApprovalRow")}
-                sub={requiresApproval ? tp("productForm.buyersApplyAndYouApprove") : tp(isCourse ? "productForm.anyoneCanEnrol" : "productForm.anyoneCanBuyStraightAway")}
-                checked={requiresApproval}
-                onToggle={() => setRequiresApproval(!requiresApproval)}
-                testId="approval-row"
-              />
-            </div>
-
-            <SectionLabel className="mt-8">{tp("productForm.sectionOptional")}</SectionLabel>
-            <div className="cw2-rows mt-2.5 flex flex-col gap-2.5">
               <V2Row
                 icon={<ListChecks size={19} strokeWidth={1.9} />}
                 tint="included"
@@ -1558,21 +1603,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
                 onClick={() => setIsValueLinesOpen(true)}
                 testId="what-buyers-get-row"
               />
-              <div className="cw2-don">
-                <DonationsField
-                  donation={donation}
-                  onUpdate={(patch) => {
-                    setDonation((d) => ({ ...d, ...patch }));
-                    setPricingDirty(true);
-                  }}
-                  defaultCurrency={currency}
-                  stripeConnected={stripeStatus.connected}
-                  onNeedsStripe={() => {
-                    if (stripeStatus.connectUrl) setConfirmingStripeLeave(true);
-                  }}
-                />
-              </div>
-            </div>
+            </V2Section>
 
             {showRefunds && (multiTier ? formVariantsHavePaid(tiers) : Number(price) > 0) && (
               <div className="mt-8">
@@ -2240,5 +2271,6 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
         cancelLabel={tp("productForm.notNow")}
       />
     </div>
+    </StripeOwnerProvider>
   );
 }
