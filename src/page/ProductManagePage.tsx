@@ -13,7 +13,7 @@ import { ListingDetailDrawer } from "./sections/ListingDetailDrawer";
 import { ProductActivityTab } from "../components/activity/ProductActivityTab";
 import { getProductManagementConfig } from "../config";
 import { ProductManageHeader, type ProductManageHeaderProps } from "./ProductManageHeader";
-import { ManageAccessGrid } from "@cobuntu/management-ui-shared";
+import { ManageAccessGrid, MANAGE_DEPTH_CLASS, MANAGE_DEPTH_CSS } from "@cobuntu/management-ui-shared";
 import { productManageAccess, productManageState } from "./manageAccess";
 import { ManageAccessProvider } from "../lib/manageAccess";
 import { UserAvatarFallback } from "../ui/user-avatar-fallback";
@@ -630,7 +630,9 @@ export function ProductManagePage({
      * Absent on an older API: everything follows canEdit.
      */
     <ManageAccessProvider canEdit={canEdit} capabilities={Array.isArray(product?.viewerCapabilities) ? product.viewerCapabilities : null}>
-    <div>
+    {/* T-533: the raised look. Scoped to this root; windows mount on <body>, outside it. */}
+    <div className={MANAGE_DEPTH_CLASS}>
+      <style>{MANAGE_DEPTH_CSS}</style>
       {/*
         * As on the event manage page: the header carries the state, owner,
         * price and category. It is handed the access grid only so it knows not
