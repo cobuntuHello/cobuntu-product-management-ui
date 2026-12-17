@@ -75,7 +75,7 @@ describe("memberPricesRow helpers", () => {
 });
 
 describe("ProductForm: Member prices for the whole product", () => {
-  it("sits under 'For the whole product' and summarises the product's prices ('20% off')", async () => {
+  it("sits under 'Extras' and summarises the product's prices ('20% off')", async () => {
     stubSegments();
     renderForm([tier()], {}, {
       itemMemberPricing: [
@@ -86,14 +86,14 @@ describe("ProductForm: Member prices for the whole product", () => {
     const row = await screen.findByTestId("member-prices-row");
     expect(row.textContent).toContain("Member prices");
     expect(row.textContent).toContain("Creators membership 20% off · Pathseekers Coach 30% off");
-    expect(screen.getByText("For the whole product")).toBeInTheDocument();
+    expect(within(screen.getByTestId("v2-section-extras")).getByTestId("member-prices-row")).toBe(row);
   });
 
-  it("a course says 'For the whole course'", async () => {
+  it("a course keeps it under 'Extras' too", async () => {
     stubSegments();
     renderForm([tier({ name: "Full course", price: "120" })], { productType: "COURSE" });
     await screen.findByTestId("member-prices-row");
-    expect(screen.getByText("For the whole course")).toBeInTheDocument();
+    expect(within(screen.getByTestId("v2-section-extras")).getByTestId("member-prices-row")).toBeInTheDocument();
   });
 
   it("unset: Off. Members pay the full price.", async () => {

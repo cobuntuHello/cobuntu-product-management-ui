@@ -42,12 +42,12 @@ const lastEmit = (onChange: ReturnType<typeof vi.fn>) => onChange.mock.calls[onC
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("ProductForm: one currency for the whole item (T-519)", () => {
-  it("shows a Currency row first under 'For the whole product', naming the item's currency", () => {
+  it("shows a Currency row at the end of 'Variants', naming the item's currency", () => {
     renderForm({});
     const row = screen.getByTestId("currency-row");
     expect(row.textContent).toContain("Currency");
     expect(row.textContent).toMatch(/US Dollar \(\$\)/);
-    // First of the whole-item rows, above Stock.
+    // In the Variants section, so above Stock (Sign-up).
     const stock = screen.getByTestId("shared-stock-row");
     expect(row.compareDocumentPosition(stock) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
