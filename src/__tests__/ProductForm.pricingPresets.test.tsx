@@ -27,6 +27,13 @@ function connectStripe() {
   ]);
 }
 
+/** Turn donations on the way a seller does since T-529: row, switch, Save. */
+function enableDonationsByHand() {
+  fireEvent.click(screen.getByTestId("donations-row"));
+  fireEvent.click(screen.getByRole("switch", { name: /enable donations/i }));
+  fireEvent.click(screen.getByRole("button", { name: /^save$/i }));
+}
+
 describe("the old Variants header and wrapper card are gone", () => {
   it("no longer renders the 'Variants' title or its subtext", () => {
     renderWithConfig(<ProductForm {...base} />);
@@ -113,9 +120,9 @@ describe("reset-confirm guard on preset taps", () => {
   it("confirms before overwriting donation config the seller set manually", async () => {
     renderWithConfig(<ProductForm {...base} {...connected} />);
     // Manually enable donations via the real donations field (sets the
-    // pricingDirty flag), not via a preset tap.
-    const donationsToggle = screen.getByRole("switch", { name: /donation/i });
-    fireEvent.click(donationsToggle);
+    // pricingDirty flag), not via a preset tap. Since T-529 the switch lives
+    // in the donations window: open the row, turn it on, Save.
+    enableDonationsByHand();
 
     fireEvent.click(screen.getByRole("button", { name: /^Free$/ }));
     expect(screen.getByText("Replace your pricing setup?")).toBeInTheDocument();
@@ -128,8 +135,7 @@ describe("reset-confirm guard on preset taps", () => {
 
   it("applies the preset once the discard is confirmed", async () => {
     renderWithConfig(<ProductForm {...base} {...connected} />);
-    const donationsToggle = screen.getByRole("switch", { name: /donation/i });
-    fireEvent.click(donationsToggle);
+    enableDonationsByHand();
 
     fireEvent.click(screen.getByRole("button", { name: /^Free$/ }));
     fireEvent.click(screen.getByRole("button", { name: "Use preset" }));
@@ -269,12 +275,14 @@ describe("the 'Free with donations' preset respects the same Stripe-connected ga
 
   it("the donations ROW (DonationsField) is also locked while disconnected — the tile isn't the only path to it", () => {
     renderWithConfig(<ProductForm {...base} />);
-    // The row's own switch must refuse to enable donations directly,
-    // bypassing the preset tile entirely, while Stripe isn't connected.
-    const donationsToggle = screen.getByRole("switch", { name: /donation/i });
-    fireEvent.click(donationsToggle);
-    // Blocked: the preset card never flips to selected, and the same
-    // "connect Stripe?" confirm is raised instead of enabling anything.
+    // The donations window must refuse to enable donations directly,
+    // bypassing the preset tile entirely, while Stripe isn't connected: its
+    // switch is locked and Save is blocked.
+    fireEvent.click(screen.getByTestId("donations-row"));
+    expect(screen.getByRole("switch", { name: /enable donations/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^save$/i })).toBeDisabled();
+    fireEvent.click(screen.getByRole("switch", { name: /enable donations/i }));
+    // Blocked: the preset card never flips to selected.
     expect(screen.getByRole("button", { name: "Free with donations" })).toHaveAttribute("aria-pressed", "false");
   });
 });

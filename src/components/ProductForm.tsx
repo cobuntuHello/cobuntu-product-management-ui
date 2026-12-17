@@ -53,11 +53,11 @@ import {
   Layers, MousePointerClick, ChevronRight, ClipboardList,
   Eye, EyeOff, UserCheck, Shield, ShieldCheck, Repeat,
   Image as ImageIcon, Plus, Check, X,
-  PenLine, Wallet, Gift, CreditCard, AlertCircle, ListChecks, BadgePercent, CircleCheck, Users, Banknote,
+  PenLine, Wallet, Gift, CreditCard, AlertCircle, ListChecks, BadgePercent, CircleCheck, Users, Banknote, Heart,
 } from "lucide-react";
 import { ValueLinesModal, sumValueLines, formatMoney, type ValueLine, AccessSummaryCard } from "@cobuntu/management-ui-shared";
 import { SectionLabel, V2AddButton, V2Row, V2TicketRow, V2ToggleRow, V2WindowProvider, WizardMotionStyles } from "@cobuntu/management-ui-shared";
-import { StripeOwnerBanner, StripeOwnerProvider, type StripeOwnerValue } from "../ui/stripe-owner";
+import { StripeOwnerBanner, StripeOwnerPair, StripeOwnerProvider, type StripeOwnerValue } from "../ui/stripe-owner";
 import { V2Section } from "../ui/v2-section";
 import { StockWindow } from "./StockWindow";
 import { CurrencyWindow, currencyDisplayName, currencySymbol } from "./CurrencyWindow";
@@ -1517,8 +1517,22 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
             </V2Section>
 
             <V2Section title={tp("productForm.sectionDonations")} sub={tp("productForm.sectionDonationsSub")}>
+              {/* One plain row, like capacity. It opens a window that holds the
+                  on/off switch and every setting (T-529); nothing expands here. */}
               <div className="cw2-don">
                 <DonationsField
+                  renderRow={(row) => (
+                    <V2Row
+                      icon={<Heart size={19} strokeWidth={1.9} />}
+                      tint="capacity"
+                      title={row.title}
+                      sub={row.sub}
+                      value={row.value}
+                      onClick={row.onOpen}
+                      testId="donations-row"
+                    />
+                  )}
+                  stripePair={stripeOwnerValue ? <StripeOwnerPair owner={stripeOwnerValue} size={36} ring="#fff" /> : undefined}
                   donation={donation}
                   onUpdate={(patch) => {
                     setDonation((d) => ({ ...d, ...patch }));
