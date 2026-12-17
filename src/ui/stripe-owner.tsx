@@ -56,7 +56,7 @@ export function useStripeOwner(): StripeOwnerValue | null {
 /** The ring colour matches the notice's own ground, so the overlap reads as a cut-out. */
 const RING = "#f7f6ff";
 
-export function StripeOwnerPair({ owner, size = 40 }: { owner: StripeOwnerValue; size?: number }) {
+export function StripeOwnerPair({ owner, size = 40, ring = RING }: { owner: StripeOwnerValue; size?: number; ring?: string }) {
   const overlap = Math.round(size * 0.15);
   const personal = owner.ownership === "personal";
   const initial = (owner.communityName?.trim()[0] ?? "").toUpperCase();
@@ -75,13 +75,13 @@ export function StripeOwnerPair({ owner, size = 40 }: { owner: StripeOwnerValue;
             alt=""
             data-testid="stripe-owner-icon"
             className="flex-none rounded-full object-cover"
-            style={{ width: size, height: size, marginLeft: -overlap, boxShadow: `0 0 0 2px ${RING}` }}
+            style={{ width: size, height: size, marginLeft: -overlap, boxShadow: `0 0 0 2px ${ring}` }}
           />
         ) : (
           <span
             data-testid="stripe-owner-icon"
             className="grid flex-none place-items-center rounded-full bg-zinc-200 text-zinc-500"
-            style={{ width: size, height: size, marginLeft: -overlap, boxShadow: `0 0 0 2px ${RING}` }}
+            style={{ width: size, height: size, marginLeft: -overlap, boxShadow: `0 0 0 2px ${ring}` }}
           >
             <User size={Math.round(size * 0.5)} strokeWidth={2} />
           </span>
@@ -93,13 +93,13 @@ export function StripeOwnerPair({ owner, size = 40 }: { owner: StripeOwnerValue;
           alt=""
           data-testid="stripe-owner-icon"
           className="flex-none object-cover"
-          style={{ width: size, height: size, marginLeft: -overlap, borderRadius: 0, boxShadow: `0 0 0 2px ${RING}` }}
+          style={{ width: size, height: size, marginLeft: -overlap, borderRadius: 0, boxShadow: `0 0 0 2px ${ring}` }}
         />
       ) : (
         <span
           data-testid="stripe-owner-icon"
           className="grid flex-none place-items-center bg-zinc-800 font-bold text-white"
-          style={{ width: size, height: size, marginLeft: -overlap, fontSize: Math.round(size * 0.42), boxShadow: `0 0 0 2px ${RING}` }}
+          style={{ width: size, height: size, marginLeft: -overlap, fontSize: Math.round(size * 0.42), boxShadow: `0 0 0 2px ${ring}` }}
         >
           {initial}
         </span>

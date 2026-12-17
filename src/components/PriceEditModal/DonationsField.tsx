@@ -1,6 +1,8 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { DonationsField as SharedDonationsField } from "@cobuntu/management-ui-shared";
+import type { DonationsRowProps } from "@cobuntu/management-ui-shared";
 import type { DonationDraft } from "./types";
 import { getSymbol } from "./helpers";
 import { ModalShell } from "../../ui/modal-shell";
@@ -26,6 +28,12 @@ export interface DonationsFieldProps {
    * false; ignored otherwise.
    */
   onNeedsStripe?: () => void;
+  /** Draws the row that opens the donations window in the caller's own chrome
+   *  (the clean wizard uses its V2Row). Omitted: the shared plain row. */
+  renderRow?: (row: DonationsRowProps) => ReactNode;
+  /** The Stripe tile with the owner's icon overlapped, shown on the window's
+   *  "connect Stripe" notice. Omitted: the plain Stripe tile. */
+  stripePair?: ReactNode;
 }
 
 /**
@@ -54,17 +62,18 @@ export interface DonationsFieldProps {
  */
 export function DonationsField({ stripeConnected = true, onNeedsStripe, onUpdate, ...rest }: DonationsFieldProps) {
   /*
-   * Blocks the SAVE, not just the look of the row. SharedDonationsField has
-   * no explicit Save button — the switch and the amount/goal fields inside
-   * its modal all write straight through `onUpdate` as they're edited — so
-   * the only place to stop a donation config from being committed while
-   * disconnected is this one call site every one of those writes passes
-   * through. Guarding it here means enabling the switch, raising the goal,
-   * and editing the suggested amounts are ALL refused the same way, not just
-   * the switch flip.
+   * Blocks the SAVE, not just the look of the row. Since T-529 the window holds
+   * the switch and every setting on a draft and commits once, on Save, so this
+   * one call site is where a donation config would be committed while
+   * disconnected. A patch that leaves donations ON is refused the same way
+   * (enabling, amounts, goal); turning them OFF always goes through, so a
+   * seller who lost Stripe can still switch donations off.
+   *
+   * The shared window also gets the same fact as `receive`, so it shows the
+   * "Connect Stripe" notice and locks the switch before it ever gets here.
    */
   const guardedUpdate = (patch: Partial<DonationDraft>) => {
-    if (!stripeConnected) {
+    if (!stripeConnected && patch.enabled !== false) {
       onNeedsStripe?.();
       return;
     }
@@ -74,6 +83,7 @@ export function DonationsField({ stripeConnected = true, onNeedsStripe, onUpdate
     <SharedDonationsField
       {...rest}
       onUpdate={guardedUpdate}
+      receive={{ ready: stripeConnected, onConnect: onNeedsStripe }}
       symbolFor={getSymbol}
       tierNoun="variant"
       modalShell={ModalShell}
