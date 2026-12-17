@@ -20,14 +20,16 @@ const base = { communityTag: "acme", showTiers: true, categories: [] as any[] };
 describe("ProductForm v2 slices", () => {
   it("details: the listing, nothing about selling", () => {
     renderWithConfig(<ProductForm {...base} onChange={vi.fn()} page="details" />);
-    expect(screen.getByPlaceholderText("Product Name")).toBeInTheDocument();
+    // The name is a labelled, required field (T-528): found by its label, with a wizard placeholder.
+    expect(screen.getByLabelText("Product Name")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Give your product a name")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /add variant/i })).not.toBeInTheDocument();
     expect(screen.queryByText("Require approval")).not.toBeInTheDocument();
   });
 
   it("tickets: the variants and approval; the access questions are not here", () => {
     renderWithConfig(<ProductForm {...base} onChange={vi.fn()} page="tickets" />);
-    expect(screen.queryByPlaceholderText("Product Name")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Product Name")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /add variant/i })).toBeInTheDocument();
     expect(screen.getByText("Require approval")).toBeInTheDocument();
     expect(screen.queryByText("Can be bought more than once")).not.toBeInTheDocument();
