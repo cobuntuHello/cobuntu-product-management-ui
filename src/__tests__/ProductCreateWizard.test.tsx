@@ -155,6 +155,42 @@ describe("the pricing cards follow the wizard's own Stripe answer", () => {
   });
 });
 
+describe("the ownership card shows the viewer's tier commission as a range", () => {
+  const leader = { permissions: vi.fn(async () => ({ marketplaceCreate: true })) };
+  const tierPackages = [
+    { id: "pk1", name: "Basic hosting", description: null, rate: 10 },
+    { id: "pk2", name: "Premium hosting", description: null, rate: 18 },
+  ];
+
+  it("shows several packages as one range under '<community> commission', before 'You' is picked", async () => {
+    renderWizard({ transport: transport({ ...leader, myPackages: vi.fn(async () => tierPackages) }) });
+    expect(await screen.findByText(/Orbis commission:/)).toBeInTheDocument();
+    expect(screen.getByText("10-18%")).toBeInTheDocument();
+    // Names stay in the package picker, not on the card.
+    expect(screen.queryByText("Basic hosting")).not.toBeInTheDocument();
+  });
+
+  it("one package shows just its rate", async () => {
+    renderWizard({ transport: transport({ ...leader, myPackages: vi.fn(async () => [tierPackages[0]]) }) });
+    expect(await screen.findByText("10%")).toBeInTheDocument();
+  });
+
+  it("a tier with no packages gets no row (the generic commission line stays)", async () => {
+    const tr = transport({ ...leader, myPackages: vi.fn(async () => []) });
+    renderWizard({ transport: tr });
+    await waitFor(() => expect(tr.myPackages).toHaveBeenCalled());
+    await screen.findByText(/commission applies/i);
+    expect(screen.queryByText(/Orbis commission:/)).not.toBeInTheDocument();
+  });
+
+  it("a failed read hides the row instead of breaking the step", async () => {
+    const tr = transport({ ...leader, myPackages: vi.fn(async () => { throw new Error("401"); }) });
+    renderWizard({ transport: tr });
+    await screen.findByText(/commission applies/i);
+    expect(screen.queryByText(/Orbis commission:/)).not.toBeInTheDocument();
+  });
+});
+
 describe("transport", () => {
   it("asks for drafts and permissions when the host did not pass them, then opens", async () => {
     const { tr } = renderWizard();

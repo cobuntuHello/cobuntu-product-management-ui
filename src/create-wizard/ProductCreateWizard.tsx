@@ -399,6 +399,27 @@ function WizardInner({
   // "could not check right now."
   const [packagesLoadFailed, setPackagesLoadFailed] = useState(false);
 
+  // The ownership card shows the viewer's tier packages BEFORE they pick
+  // "You", but `packages` only loads once ownership is personal. A separate
+  // read for the card leaves that selection logic untouched. Only leaders
+  // see the card (a member is always personal and already loads it). A
+  // failed read just hides the row; the generic commission line remains.
+  const [cardPackages, setCardPackages] = useState<ProductFeePackage[]>([]);
+  useEffect(() => {
+    if (!isLeaderHere) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const list = await transport.myPackages(productType);
+        if (!cancelled) setCardPackages(Array.isArray(list) ? list : []);
+      } catch {
+        if (!cancelled) setCardPackages([]);
+      }
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [communityTag, isLeaderHere, productType]);
+
   useEffect(() => {
     // Gated on OWNERSHIP, not the role — mirrors EventCreateWizard.
     if (effectiveOwnership !== "personal") return;
@@ -743,6 +764,7 @@ function WizardInner({
                 viewer={viewer}
                 disabled={creating}
                 platformFeeRate={platformFeeRate}
+                tierPackages={cardPackages}
               />
             </StepPane>
 

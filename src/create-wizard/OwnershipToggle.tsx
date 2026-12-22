@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { useWizardT } from "./i18n";
 
+import { formatCommissionRange } from "./commissionRange";
 import { useProductT } from "../i18n/productCopy";
 /**
  * Who sells what a leader is about to create: the community, or themselves.
@@ -24,6 +25,7 @@ export function OwnershipToggle({
   viewer,
   disabled,
   platformFeeRate,
+  tierPackages,
   copyNamespace = "marketplaceUi.ownership",
 }: {
   value: ProductOwnership;
@@ -34,6 +36,14 @@ export function OwnershipToggle({
   disabled?: boolean;
   /** What Cobuntu charges this community for this category (0..1); undefined names the fee without a number. */
   platformFeeRate?: number;
+  /**
+   * The commission packages this community offers the VIEWER'S membership
+   * tier (what `myPackages` returns; `rate` is a percentage). A tier can hold
+   * several (Basic 10%, Premium 18%), so the commission fact reads as a range
+   * ("10-18%"); one package shows its rate. Empty or undefined keeps the
+   * generic "commission applies" line, which covers a tier with no terms.
+   */
+  tierPackages?: { id: string; name: string; rate: number }[];
   copyNamespace?: string;
 }) {
   const tp = useProductT("marketplaceUi.productUi");
@@ -44,7 +54,6 @@ export function OwnershipToggle({
   // "8%", not "8.0000%": the rate is a Decimal(5,4); keep up to two decimals
   // because a negotiated 7.5% must not read as 8%.
   const formattedFee = platformFeeRate == null ? null : `${Number((platformFeeRate * 100).toFixed(2))}%`;
-
   const options: { key: ProductOwnership; name: string; sub: string; facts: ReactNode[]; avatar: ReactNode }[] = [
     {
       key: "community",
@@ -65,7 +74,9 @@ export function OwnershipToggle({
       sub: t("personalSub"),
       facts: [
         rich("personalPayout"),
-        rich("personalCommission"),
+        tierPackages && tierPackages.length > 0
+          ? rich("personalCommissionRange", { community: communityName, range: formatCommissionRange(tierPackages.map((p) => p.rate)) })
+          : rich("personalCommission"),
         rich("personalCobuntuFee"),
         rich("personalStripe"),
         rich("personalOptions"),
