@@ -1537,6 +1537,7 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
       "personalPayout": "Payouts to <b>your own Stripe</b>",
       "communityCommission": "No commission",
       "personalCommission": "The community's <b>commission applies</b>",
+      "personalPackagesLabel": "{community} commission",
       "communityStripe": "The community needs <b>Stripe connected</b>",
       "personalStripe": "You need <b>Stripe connected</b>",
       "communityCobuntuFee": "Cobuntu takes <b>{rate}</b>",

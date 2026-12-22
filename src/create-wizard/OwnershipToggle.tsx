@@ -24,6 +24,7 @@ export function OwnershipToggle({
   viewer,
   disabled,
   platformFeeRate,
+  tierPackages,
   copyNamespace = "marketplaceUi.ownership",
 }: {
   value: ProductOwnership;
@@ -34,6 +35,14 @@ export function OwnershipToggle({
   disabled?: boolean;
   /** What Cobuntu charges this community for this category (0..1); undefined names the fee without a number. */
   platformFeeRate?: number;
+  /**
+   * The commission packages this community offers the VIEWER'S membership
+   * tier (what `myPackages` returns; `rate` is a percentage), every one of them: a tier can hold
+   * several (Basic 10%, Premium 18%) and the seller should see the whole
+   * menu before choosing who sells. Empty or undefined = no row: the
+   * generic "commission applies" line already covers a tier with no terms.
+   */
+  tierPackages?: { id: string; name: string; rate: number }[];
   copyNamespace?: string;
 }) {
   const tp = useProductT("marketplaceUi.productUi");
@@ -44,6 +53,9 @@ export function OwnershipToggle({
   // "8%", not "8.0000%": the rate is a Decimal(5,4); keep up to two decimals
   // because a negotiated 7.5% must not read as 8%.
   const formattedFee = platformFeeRate == null ? null : `${Number((platformFeeRate * 100).toFixed(2))}%`;
+  // A package's `rate` is already a percentage (10 = 10%, as PackagePicker
+  // prints it), unlike `platformFeeRate` above which is a 0..1 fraction.
+  const formatPackageRate = (rate: number) => `${Number(rate.toFixed(2))}%`;
 
   const options: { key: ProductOwnership; name: string; sub: string; facts: ReactNode[]; avatar: ReactNode }[] = [
     {
@@ -66,6 +78,21 @@ export function OwnershipToggle({
       facts: [
         rich("personalPayout"),
         rich("personalCommission"),
+        ...(tierPackages && tierPackages.length > 0
+          ? [
+              <span key="tier-packages" className="block">
+                <span className="block">{t("personalPackagesLabel", { community: communityName })}</span>
+                <ul className="mt-1.5 flex flex-col gap-1">
+                  {tierPackages.map((p) => (
+                    <li key={p.id} className="flex items-baseline justify-between gap-3">
+                      <span className="min-w-0 truncate opacity-80">{p.name}</span>
+                      <b className="shrink-0 font-semibold">{formatPackageRate(p.rate)}</b>
+                    </li>
+                  ))}
+                </ul>
+              </span>,
+            ]
+          : []),
         rich("personalCobuntuFee"),
         rich("personalStripe"),
         rich("personalOptions"),
