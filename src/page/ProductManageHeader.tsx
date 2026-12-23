@@ -220,6 +220,8 @@ const HEADER_CSS = `
 .pmui-hd-state{display:inline-flex;align-items:center;gap:9px;align-self:flex-start;font-size:14.5px;font-weight:500;line-height:1.25;color:#3f3f46;white-space:nowrap}
 .pmui-hd-dot{width:8px;height:8px;flex:none;border-radius:999px;background:var(--pmui-state)}
 .pmui-hd-state[data-state="live"] .pmui-hd-dot{box-shadow:0 0 0 4px color-mix(in srgb,var(--pmui-state) 18%,transparent)}
+/* The state reads as part of the owner's line: beside it, after a thin divider, on a phone too. */
+.pmui-hd-state{align-self:center;margin-left:-6px;padding-left:18px;border-left:1px solid rgba(21,21,21,.1);min-height:28px}
 @media (min-width:768px){.pmui-hd-state{align-self:center;margin-left:-16px;padding-left:24px;border-left:1px solid rgba(21,21,21,.1);min-height:28px}}
 .pmui-hd-f1{font-size:15px;font-weight:600;line-height:1.25;color:#18181b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pmui-hd-f2{font-size:13px;line-height:1.35;color:rgba(21,21,21,.44);margin-top:2px}
@@ -309,7 +311,7 @@ export function ProductManageHeader({
               * them, so none can be stranded at the end of a wrapped line.
               */}
             {(owner || facts?.length || look) ? (
-              <div className="mt-5 flex flex-col gap-3.5 md:flex-row md:flex-wrap md:gap-x-10">
+              <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3.5 md:gap-x-10">
                 {owner && (
                   <div className="pmui-hd-fact" data-testid="manage-owner-line">
                     <ManageOwnerMark owner={owner} size={44} />

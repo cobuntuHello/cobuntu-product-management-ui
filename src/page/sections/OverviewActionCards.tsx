@@ -234,11 +234,10 @@ export const QUICK_ACTIONS_CSS = `
 @media (hover:hover) and (pointer:fine){.pmui-qa-arrow{display:flex}}
 @media (max-width:767px){
   .pmui-qa-wrap{--qa-fade:56px}
-  /* Phones show every action: the swipe rail cut the last one off mid-word. */
-  .pmui-qa{flex-wrap:wrap;overflow:visible;gap:8px;margin:0;padding:2px 0 8px}
-  .pmui-qa-wrap .pmui-qa{-webkit-mask-image:none!important;mask-image:none!important}
+  /* Phones keep ONE row that scrolls sideways (the fade on the right says there is more),
+     lined up with the title above it. */
+  .pmui-qa{gap:8px;margin:0;padding:2px 0 8px}
   .pmui-qa-tile{padding:0 12px}
-  .pmui-qa-arrow{display:none!important}
 }
 @media (prefers-reduced-motion:reduce){.pmui-qa-tile,.pmui-qa-arrow{transition:none}}
 `;
