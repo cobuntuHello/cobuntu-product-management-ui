@@ -13,7 +13,7 @@ import { getProductT } from "../i18n/productCopy";
  * of its own. This is view-state, like events, so tabs are cheap to add.
  */
 
-export type ProductViewKey = "overview" | "communities" | "details" | "pricing" | "syllabus" | "submissions" | "collaborators" | "referrals" | "buyers" | "reviews" | "listings" | "ledger" | "activity";
+export type ProductViewKey = "overview" | "communities" | "details" | "pricing" | "syllabus" | "participants" | "submissions" | "collaborators" | "referrals" | "buyers" | "reviews" | "listings" | "ledger" | "activity";
 
 /**
  * The tab strip, IN ORDER.
@@ -81,6 +81,14 @@ const SECTIONS: Array<{ key: ProductViewKey; label: string }> = [
    * what came back. Host-supplied like Syllabus: only a course has it.
    */
   { key: "submissions", label: "Submissions" },
+  /*
+   * Who is taking the course and how far each one has got (course
+   * participants, backend docs/features/course-participants.md). After
+   * Syllabus and Submissions: the lessons and the work sent back, then the
+   * people going through them. Only a course
+   * has it, so it rides on the same host signal as Syllabus.
+   */
+  { key: "participants", label: "Participants" },
   /*
    * THE PEOPLE, THEN THE MONEY (the manage-tabs redesign).
    *

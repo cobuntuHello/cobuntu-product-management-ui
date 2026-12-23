@@ -11,6 +11,7 @@ import { CommunitiesView, type ProductCommunitiesLinks, type ProductCommunitiesL
 import { ListingsSection } from "./sections/ListingsSection";
 import { ListingDetailDrawer } from "./sections/ListingDetailDrawer";
 import { ProductActivityTab } from "../components/activity/ProductActivityTab";
+import { ParticipantsView } from "./views/ParticipantsView";
 import { getProductManagementConfig } from "../config";
 import { ProductManageHeader, type ProductManageHeaderProps } from "./ProductManageHeader";
 import { ManageAccessGrid, MANAGE_DEPTH_CLASS, MANAGE_DEPTH_CSS } from "@cobuntu/management-ui-shared";
@@ -167,6 +168,10 @@ export function visibleProductViews(opts: {
     // Right after Syllabus: what learners sent back for its assignments (T-520).
     // Listed HERE as well as in SECTIONS, because the nav renders the intersection.
     ...(opts.hasSubmissions ? (["submissions"] as ProductViewKey[]) : []),
+    // A course's learners and their progress, after its lessons (and Submissions). Same
+    // signal as Syllabus (only a course passes one), listed HERE as well as
+    // in SECTIONS because the nav renders the intersection.
+    ...(opts.hasSyllabus ? (["participants"] as ProductViewKey[]) : []),
     "collaborators",
     // Listed HERE as well as in SECTIONS. The nav renders the intersection of
     // the two, so a tab added to one and not the other is silently dropped —
@@ -489,6 +494,9 @@ export function ProductManagePage({
           canEdit={canEdit}
         />
       );
+      break;
+    case "participants":
+      content = <ParticipantsView product={product ?? { id: productId }} onMessage={onMessageCollaborator} />;
       break;
     case "activity":
       content = <ProductActivityTab product={product ?? { id: productId }} communityTag={communityTag} />;
