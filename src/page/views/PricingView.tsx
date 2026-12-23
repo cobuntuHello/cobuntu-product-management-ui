@@ -191,8 +191,10 @@ button.pmui-pr-row:hover{background:rgba(21,21,21,.02)}
    on the left and value on the right (like a phone's Settings), instead of
    four tall cards. The explaining line waits in the editor each row opens. */
 .pmui-pr-tiles{gap:0;border-radius:14px;background:#fff;border:1px solid rgba(21,21,21,.08);overflow:hidden}
-.pmui-pr-tile{border:0;border-radius:0;padding:12px 14px;gap:12px;min-height:56px;background:transparent}
-.pmui-pr-tile+.pmui-pr-tile{border-top:1px solid rgba(21,21,21,.07)}
+/* !important: the host app's managed-surface style gives every button a
+   border, radius and shadow, which turned each row back into its own card. */
+.pmui-pr-tiles>.pmui-pr-tile{border:0!important;border-radius:0!important;box-shadow:none!important;padding:12px 14px;gap:12px;min-height:56px;background:transparent!important}
+.pmui-pr-tiles>.pmui-pr-tile+.pmui-pr-tile{border-top:1px solid rgba(21,21,21,.07)!important}
 .pmui-pr-well>span{width:32px!important;height:32px!important;border-radius:9px!important}
 .pmui-pr-well svg{width:17px;height:17px}
 .pmui-pr-txt{display:flex;align-items:center;justify-content:space-between;gap:12px}
