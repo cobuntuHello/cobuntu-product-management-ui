@@ -116,7 +116,7 @@ describe("the syllabus tab", () => {
             product: owner, viewerUserId: "u1", hasSyllabus: true, hasLedger: true,
         });
         expect(views).toEqual([
-            "overview", "communities", "details", "pricing", "syllabus", "collaborators", "buyers", "ledger", "activity",
+            "overview", "communities", "details", "pricing", "syllabus", "participants", "collaborators", "buyers", "ledger", "activity",
         ]);
     });
 
@@ -326,7 +326,7 @@ describe("the reviews tab", () => {
  */
 describe("the tab order", () => {
     const ORDER = [
-        "overview", "communities", "details", "pricing", "syllabus", "submissions",
+        "overview", "communities", "details", "pricing", "syllabus", "submissions", "participants",
         "collaborators", "buyers", "referrals", "reviews",
         "ledger", "activity",
     ];
@@ -340,5 +340,24 @@ describe("the tab order", () => {
             product: { ownerId: "u1" }, viewerUserId: "u1",
             hasSyllabus: true, hasSubmissions: true, hasReferrals: true, hasReviews: true, hasLedger: true,
         })).toEqual(ORDER);
+    });
+});
+
+describe("the participants tab", () => {
+    const owner = { ownerId: "u1", collaborators: [] };
+
+    it("comes with the syllabus, after Submissions: only a course has learners", () => {
+        const views = visibleProductViews({ product: owner, viewerUserId: "u1", hasSyllabus: true, hasSubmissions: true });
+        expect(views.indexOf("participants")).toBe(views.indexOf("submissions") + 1);
+        expect(visibleProductViews({ product: owner, viewerUserId: "u1", hasSyllabus: true })).toContain("participants");
+    });
+
+    it("is absent on a product that is not a course", () => {
+        expect(visibleProductViews({ product: owner, viewerUserId: "u1" })).not.toContain("participants");
+    });
+
+    it("is in the nav's list, so the intersection keeps it", () => {
+        expect(SECTION_KEYS).toContain("participants");
+        expect(SECTION_KEYS.indexOf("participants")).toBe(SECTION_KEYS.indexOf("submissions") + 1);
     });
 });
