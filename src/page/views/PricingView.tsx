@@ -642,7 +642,9 @@ export function PricingView({
 
       {/* The variants: one list, one row each, the whole row opens its editor. */}
       <section>
-        <div className="flex items-end justify-between gap-4 mb-3.5">
+        {/* Phones stack the title over the buttons: side by side, the buttons
+            squeezed the description into a column a few words wide. */}
+        <div className="flex flex-col gap-3 mb-3.5 md:flex-row md:items-end md:justify-between md:gap-4">
           <div className="min-w-0">
             <h3 className="m-0 text-[18px] font-semibold text-zinc-900">{tp("pricingView.variants")}</h3>
             <p className="m-0 mt-1 text-[13.5px] text-zinc-500">

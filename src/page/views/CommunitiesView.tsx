@@ -386,9 +386,17 @@ export const PRODUCT_COMMUNITIES_CSS = `
 .pmui-cm-n small{display:block;margin-top:3px;font-size:13px;color:#52525b;white-space:nowrap}
 .pmui-cm-end{display:flex;justify-content:flex-end}
 @media (max-width:767px){
-  .pmui-cm-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px;padding:16px}
-  .pmui-cm-who{grid-column:1/-1}
-  .pmui-cm-end{grid-column:1/-1}
+  /* Phones: the community with a chevron on its own line (the whole card is the
+     link, so the "Manage listing" words go), then the figures as one strip with
+     thin dividers, so they read as a set instead of loose numbers. */
+  .pmui-cm-row{position:relative;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:16px}
+  .pmui-cm-who{grid-column:1/-1;padding-right:28px;margin-bottom:14px}
+  .pmui-cm-n{padding:12px 0 2px;border-top:1px solid rgba(21,21,21,.08);text-align:center}
+  .pmui-cm-n+.pmui-cm-n{border-left:1px solid rgba(21,21,21,.08)}
+  .pmui-cm-n b{font-size:18px}
+  .pmui-cm-n small{font-size:12.5px}
+  .pmui-cm-end{position:absolute;top:24px;right:12px}
+  .pmui-cm-end .cbt-lh-cue{font-size:0;gap:0}
 }
 @media (prefers-reduced-motion:reduce){.pmui-cm-link{transition:none}}
 `;

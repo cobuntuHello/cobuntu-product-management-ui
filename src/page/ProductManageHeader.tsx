@@ -200,6 +200,8 @@ const HEADER_CSS = `
 .pmui-hd-art{width:30px;height:30px}
 /* Two rows tall from 768px: level with the title (56px) and the facts under
    it (20px gap + 44px tiles), so it fills the space left of the facts. */
+/* Phones drop the kind badge: beside the title it pushed the title, owner and state into an indented column. */
+@media (max-width:767px){.pmui-hd-badge{display:none}}
 @media (min-width:768px){.pmui-hd-badge{width:120px;height:120px;border-radius:24px}.pmui-hd-art{width:56px;height:56px}}
 .pmui-hd-title{margin:0;font-family:var(--font-bebas,'Bebas Neue'),'Bebas Neue',Oswald,ui-sans-serif,sans-serif;font-weight:400;font-size:38px;line-height:1;color:#18181b;text-wrap:balance;overflow-wrap:anywhere}
 @media (min-width:768px){.pmui-hd-title{font-size:56px}}
