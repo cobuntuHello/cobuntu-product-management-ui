@@ -179,6 +179,7 @@ button.pmui-pr-row:hover{background:rgba(21,21,21,.02)}
 .pmui-pr-col{width:150px;min-width:0}
 .pmui-pr-status{width:110px}
 .pmui-pr-chev{display:flex;flex:none;color:#d4d4d8}
+.pmui-pr-well{display:flex;flex:none}
 @media(max-width:639px){
 .pmui-pr-row{flex-wrap:wrap;gap:10px 12px;padding:14px 16px}
 .pmui-pr-main{flex:1 1 calc(100% - 30px)}
@@ -186,6 +187,18 @@ button.pmui-pr-row:hover{background:rgba(21,21,21,.02)}
 .pmui-pr-cols{order:3;width:100%;flex-wrap:wrap;gap:10px 18px;padding-left:54px}
 .pmui-pr-col{width:auto;min-width:88px}
 .pmui-pr-status{width:auto}
+/* Phones: the whole-product settings are ONE grouped list, a row each, name
+   on the left and value on the right (like a phone's Settings), instead of
+   four tall cards. The explaining line waits in the editor each row opens. */
+.pmui-pr-tiles{gap:0;border-radius:14px;background:#fff;border:1px solid rgba(21,21,21,.08);overflow:hidden}
+.pmui-pr-tile{border:0;border-radius:0;padding:12px 14px;gap:12px;min-height:56px;background:transparent}
+.pmui-pr-tile+.pmui-pr-tile{border-top:1px solid rgba(21,21,21,.07)}
+.pmui-pr-well>span{width:32px!important;height:32px!important;border-radius:9px!important}
+.pmui-pr-well svg{width:17px;height:17px}
+.pmui-pr-txt{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pmui-pr-lbl{font-size:15px;color:#27272a;white-space:nowrap}
+.pmui-pr-val{margin-top:0;font-size:14.5px;font-weight:500;color:#71717a;text-align:right;min-width:0}
+.pmui-pr-sub{display:none}
 }`;
 
 /** The coloured square an icon sits in: the setting's colour, tinted. */
@@ -208,11 +221,11 @@ function SettingTile({ icon, hue, label, value, sub, onOpen, disabled, testId }:
 }) {
   const inner = (
     <>
-      <IconWell hue={hue}>{icon}</IconWell>
-      <span className="flex-1 min-w-0 block">
-        <span className="block text-[13px] text-zinc-500">{label}</span>
-        <span className="block text-[16px] font-semibold text-zinc-900 mt-0.5 truncate">{value}</span>
-        <span className="block text-[12.5px] text-zinc-400 mt-0.5 truncate">{sub}</span>
+      <span className="pmui-pr-well"><IconWell hue={hue}>{icon}</IconWell></span>
+      <span className="pmui-pr-txt flex-1 min-w-0 block">
+        <span className="pmui-pr-lbl block text-[13px] text-zinc-500">{label}</span>
+        <span className="pmui-pr-val block text-[16px] font-semibold text-zinc-900 mt-0.5 truncate">{value}</span>
+        <span className="pmui-pr-sub block text-[12.5px] text-zinc-400 mt-0.5 truncate">{sub}</span>
       </span>
       {onOpen && !disabled && <span className="pmui-pr-chev"><ChevronRight className="h-[18px] w-[18px]" /></span>}
     </>
