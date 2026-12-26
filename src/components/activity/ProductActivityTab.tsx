@@ -291,6 +291,7 @@ function ActivityRow({
         {/* The relative label is scannable; the exact instant is what someone
             reconciling against a Stripe event or a support thread needs. */}
         <p className="text-[11px] text-zinc-400 mt-0.5" title={exactTime}>
+          {sentence.note ? `${sentence.note} · ` : ""}
           {formatRelativeTime(entry.createdAt, now)}
         </p>
       </div>

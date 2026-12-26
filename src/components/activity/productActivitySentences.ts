@@ -36,6 +36,12 @@ export interface RenderedProductSentence {
   subjectName?: string | null;
   /** A part of `text` to set in bold: the lesson a participant entry is about. */
   emphasis?: string | null;
+  /**
+   * A short note shown before the time, in the same muted line: "Free preview"
+   * on the rows of someone who never had access to the course, so a seller can
+   * tell a stranger sampling free previews from a client taking the course.
+   */
+  note?: string | null;
 }
 
 /**
@@ -194,6 +200,13 @@ export function renderProductActivitySentence(
       ASSIGNMENT_SENT: "participantAssignmentSent",
     } as Record<string, string>)[entry.action];
     if (!key) return { text: t("participantProgress", { actor }) };
+    // The backend marks the rows of a learner who never bought the course, was
+    // never given it and does not manage it: they can only have watched free
+    // previews. Their first look at a lesson reads "previewed", not "started".
+    if (bool(entry.payload, "preview")) {
+      const previewKey = entry.action === "COURSE_STARTED" || entry.action === "LESSON_STARTED" ? "participantPreviewed" : key;
+      return { text: t(previewKey, { actor, lesson, score }), emphasis: lesson, note: t("freePreview") };
+    }
     return { text: t(key, { actor, lesson, score }), emphasis: lesson };
   }
 

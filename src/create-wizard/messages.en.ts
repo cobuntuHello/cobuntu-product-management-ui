@@ -37,6 +37,8 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
         "participantLessonCompleted": "{actor} finished {lesson}",
         "participantLessonStarted": "{actor} started {lesson}",
         "participantProgress": "{actor} made progress in the course",
+        "participantPreviewed": "{actor} previewed {lesson}",
+        "freePreview": "Free preview",
         "participantQuizFailed": "{actor} took the quiz {lesson}: {score}%, not passed yet",
         "participantQuizPassed": "{actor} passed the quiz {lesson} with {score}%",
         "acceptedCommission": "{actor} accepted the commission{community}",
