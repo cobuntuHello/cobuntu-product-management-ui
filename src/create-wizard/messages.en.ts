@@ -32,6 +32,13 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
       },
       "activity": {
         "aMember": "a member",
+        "participantAssignmentSent": "{actor} sent their work for {lesson}",
+        "participantCourseStarted": "{actor} started the course with {lesson}",
+        "participantLessonCompleted": "{actor} finished {lesson}",
+        "participantLessonStarted": "{actor} started {lesson}",
+        "participantProgress": "{actor} made progress in the course",
+        "participantQuizFailed": "{actor} took the quiz {lesson}: {score}%, not passed yet",
+        "participantQuizPassed": "{actor} passed the quiz {lesson} with {score}%",
         "acceptedCommission": "{actor} accepted the commission{community}",
         "acceptedRate": "{actor} accepted {rate} commission{community}",
         "accessAdded": "{actor} added {who}{pending}",
@@ -1002,6 +1009,11 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
         "emptyBody": "Purchases, edits, gifts and listing decisions show up here, newest first.",
         "endOfActivity": "End of activity.",
         "everyMeaningfulChangeToThis": "Every meaningful change to this product. Newest first.",
+        "courseSubtitle": "What your participants do in this course, and every change made to it. Newest first.",
+        "filters": "Show",
+        "filterAll": "All",
+        "filterChanges": "Changes",
+        "filterParticipants": "Participants",
         "noActivityYet": "No activity yet",
         "nothingHasHappenedYet": "Nothing has happened yet",
         "retry": "Retry"
@@ -1249,6 +1261,7 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
       "participantsView": {
         "title": "Participants",
         "subtitle": "Everyone with access to this course and how far each one has got. Open someone to see every lesson.",
+        "subtitleWithEnded": "Everyone who has or had access to this course and how far each one got. Open someone to see every lesson.",
         "export": "Export",
         "failed": "Couldn't load the participants.",
         "retry": "Try again",
@@ -1269,6 +1282,7 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
         "filterNotStarted": "Not started",
         "filterInactive": "Inactive 14+ days",
         "filterFinished": "Finished",
+        "filterAccessEnded": "Access ended",
         "findSomeone": "Find someone",
         "searchLabel": "Search participants",
         "colParticipant": "Participant",
@@ -1279,7 +1293,8 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
           "IN_PROGRESS": "In progress",
           "FINISHED": "Finished",
           "INACTIVE": "Inactive",
-          "NOT_STARTED": "Not started"
+          "NOT_STARTED": "Not started",
+          "ACCESS_ENDED": "Access ended"
         },
         "access": {
           "BOUGHT": "Bought · {date}",
@@ -1291,6 +1306,8 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
           "GIFT": "Gift",
           "ADDED": "Added"
         },
+        "accessEndedOn": "Access ended {date}",
+        "accessEndedNote": "Their access ended on {date}. Everything they did up to then stays here.",
         "progressLine": "{watched} of {total} watched · {completed} done",
         "progressLineNoneDone": "{watched} of {total} watched · none done",
         "notOpened": "Not opened yet",
@@ -1318,6 +1335,7 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
         "trailNotOpened": "Not opened",
         "exportAccess": "How they got it",
         "exportAccessDate": "Since",
+        "exportAccessEnded": "Access ended",
         "exportWatched": "Lessons watched",
         "exportDone": "Lessons done",
         "exportLessons": "Lessons in the course",

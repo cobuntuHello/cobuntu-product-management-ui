@@ -6,14 +6,16 @@
 import type { ExportTable } from "@cobuntu/management-ui-shared";
 
 export type LessonState = "DONE" | "WATCHED" | "WATCHING" | "OPENED" | "NOT_OPENED";
-export type ParticipantStatus = "NOT_STARTED" | "IN_PROGRESS" | "INACTIVE" | "FINISHED";
+/** ACCESS_ENDED: they had access and no longer do (a gift taken back, a refund). */
+export type ParticipantStatus = "NOT_STARTED" | "IN_PROGRESS" | "INACTIVE" | "FINISHED" | "ACCESS_ENDED";
 
 export interface Participant {
   userId: string;
   name: string;
   usertag: string | null;
   profileImage: string | null;
-  access: { kind: "BOUGHT" | "GIFT" | "ADDED"; at: string };
+  /** `endedAt`: when their access ended; null (or absent, on an older backend) while they have it. */
+  access: { kind: "BOUGHT" | "GIFT" | "ADDED"; at: string; endedAt?: string | null };
   watched: number;
   completed: number;
   percent: number;
@@ -39,6 +41,8 @@ export interface ParticipantsResponse {
     finished: number;
     activeThisWeek: number;
     averagePercent: number;
+    /** People whose access ended. The other figures count only those who still have it. */
+    accessEnded?: number;
   };
   participants: Participant[];
 }
@@ -131,6 +135,7 @@ export function participantsExportTable(
       { header: "@" },
       { header: t("participantsView.exportAccess") },
       { header: t("participantsView.exportAccessDate"), kind: "date" },
+      { header: t("participantsView.exportAccessEnded"), kind: "date" },
       { header: t("participantsView.exportWatched"), kind: "number" },
       { header: t("participantsView.exportDone"), kind: "number" },
       { header: t("participantsView.exportLessons"), kind: "number" },
@@ -145,6 +150,7 @@ export function participantsExportTable(
       p.usertag ?? "",
       t(`participantsView.accessKind.${p.access.kind}`),
       new Date(p.access.at),
+      p.access.endedAt ? new Date(p.access.endedAt) : null,
       p.watched,
       p.completed,
       lessonCount,

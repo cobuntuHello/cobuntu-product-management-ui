@@ -229,4 +229,23 @@ describe("a sale names a guest, its code and its gift", () => {
     expect(renderProductActivitySentence(sale({ buyerEmail: "g@x.com", amount: 0, currency: "EUR", discount: { code: "FREE", amount: 2500, percentOff: 100 } })).text)
       .toBe("g@x.com got this for free · used FREE for 100% off");
   });
+
+  describe("participants", () => {
+    const actor = { id: "u", name: "Rita", usertag: "rita", profileImage: null };
+    const say = (action: string, payload: Record<string, unknown>) =>
+      renderProductActivitySentence({ source: "PARTICIPANT", action, actor, payload });
+    it("names the lesson and marks it for bold", () => {
+      const lesson = { lessonId: "l", lessonTitle: "Lead with Impact" };
+      expect(say("COURSE_STARTED", lesson)).toEqual({ text: "Rita started the course with Lead with Impact", emphasis: "Lead with Impact" });
+      expect(say("LESSON_STARTED", lesson).text).toBe("Rita started Lead with Impact");
+      expect(say("LESSON_COMPLETED", lesson).text).toBe("Rita finished Lead with Impact");
+      expect(say("QUIZ_PASSED", { ...lesson, scorePercent: 80 }).text).toBe("Rita passed the quiz Lead with Impact with 80%");
+      expect(say("QUIZ_FAILED", { ...lesson, scorePercent: 40 }).text).toBe("Rita took the quiz Lead with Impact: 40%, not passed yet");
+      expect(say("ASSIGNMENT_SENT", lesson).text).toBe("Rita sent their work for Lead with Impact");
+    });
+    it("falls back without a lesson or for an unknown action", () => {
+      expect(say("LESSON_STARTED", {}).text).toBe("Rita made progress in the course");
+      expect(say("SOMETHING_NEW", { lessonTitle: "X" }).text).toBe("Rita made progress in the course");
+    });
+  });
 });

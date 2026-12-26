@@ -23,7 +23,8 @@
 import { getProductT } from "../../i18n/productCopy";
 
 export interface ProductActivityEntryForRender {
-  source: "PRODUCT_AUDIT" | "COLLABORATOR_AUDIT" | "SALE";
+  /** PARTICIPANT: what a learner did in a course (backend docs/features/course-participants.md § Activity). */
+  source: "PRODUCT_AUDIT" | "COLLABORATOR_AUDIT" | "SALE" | "PARTICIPANT";
   action: string;
   actor: { id: string; name: string | null; usertag: string | null; profileImage: string | null } | null;
   payload: Record<string, unknown> | null;
@@ -33,6 +34,8 @@ export interface RenderedProductSentence {
   text: string;
   /** Subject of the action (a co-seller). Consumer may show their avatar. */
   subjectName?: string | null;
+  /** A part of `text` to set in bold: the lesson a participant entry is about. */
+  emphasis?: string | null;
 }
 
 /**
@@ -175,6 +178,23 @@ export function renderProductActivitySentence(
       default:
         return { text: t("coSellersUpdated", { actor }), subjectName: target };
     }
+  }
+
+  // A learner's progress in a course. The lesson is the subject, set in bold.
+  if (entry.source === "PARTICIPANT") {
+    const lesson = str(entry.payload, "lessonTitle");
+    const score = num(entry.payload, "scorePercent") ?? 0;
+    if (!lesson) return { text: t("participantProgress", { actor }) };
+    const key = ({
+      COURSE_STARTED: "participantCourseStarted",
+      LESSON_STARTED: "participantLessonStarted",
+      LESSON_COMPLETED: "participantLessonCompleted",
+      QUIZ_PASSED: "participantQuizPassed",
+      QUIZ_FAILED: "participantQuizFailed",
+      ASSIGNMENT_SENT: "participantAssignmentSent",
+    } as Record<string, string>)[entry.action];
+    if (!key) return { text: t("participantProgress", { actor }) };
+    return { text: t(key, { actor, lesson, score }), emphasis: lesson };
   }
 
   // sales — somebody ACQUIRED it. The actor is the buyer. A paid checkout and

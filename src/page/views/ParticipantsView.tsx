@@ -63,7 +63,14 @@ const STATUS_DOT: Record<ParticipantStatus, string> = {
   FINISHED: "#16a34a",
   INACTIVE: "#d97706",
   NOT_STARTED: "#c4c4c8",
+  ACCESS_ENDED: "#a1a1aa",
 };
+
+/** How they got it and since when, and when it ended if it did: "Gift · Oct 12 · Access ended Jan 5". */
+function accessLine(p: Participant, tp: T, locale: string): string {
+  const got = tp(`participantsView.access.${p.access.kind}`, { date: shortDate(p.access.at, locale) });
+  return p.access.endedAt ? `${got} · ${tp("participantsView.accessEndedOn", { date: shortDate(p.access.endedAt, locale) })}` : got;
+}
 
 export function ParticipantsView({
   product,
@@ -130,7 +137,7 @@ export function ParticipantsView({
       <ManageSectionHeader
         title={tp("participantsView.title")}
         count={data ? s!.total : null}
-        subtitle={tp("participantsView.subtitle")}
+        subtitle={tp((s?.accessEnded ?? 0) > 0 ? "participantsView.subtitleWithEnded" : "participantsView.subtitle")}
         actions={list.length > 0 ? (
           <ExportMenu
             label={<><ExportIcon />{tp("participantsView.export")}</>}
@@ -178,6 +185,10 @@ export function ParticipantsView({
                 { key: "NOT_STARTED", label: tp("participantsView.filterNotStarted"), count: s!.notStarted },
                 { key: "INACTIVE", label: tp("participantsView.filterInactive"), count: s!.inactive },
                 { key: "FINISHED", label: tp("participantsView.filterFinished"), count: s!.finished },
+                // Only once someone's access has ended: an empty filter on every course is noise.
+                ...((s!.accessEnded ?? 0) > 0
+                  ? [{ key: "ACCESS_ENDED" as const, label: tp("participantsView.filterAccessEnded"), count: s!.accessEnded! }]
+                  : []),
               ]}
             />
             <SearchField
@@ -222,7 +233,7 @@ export function ParticipantsView({
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className="truncate text-[14px] font-semibold">{p.name}</span>
                           <span className="truncate text-[12.5px]" style={{ color: TOKENS.muted }}>
-                            {tp(`participantsView.access.${p.access.kind}`, { date: shortDate(p.access.at, locale) })}
+                            {accessLine(p, tp, locale)}
                           </span>
                         </span>
                         {/* Phone: the status rides on the name line. */}
@@ -272,19 +283,7 @@ export function ParticipantsView({
       <ResponsiveDrawer
         open={!!open}
         onClose={() => setOpen(null)}
-        title={
-          open ? (
-            <div className="flex items-center gap-3">
-              <UserAvatar user={{ id: open.userId, name: open.name, profileImage: open.profileImage, usertag: open.usertag }} className="h-10 w-10 shrink-0" />
-              <div className="min-w-0">
-                <p className="truncate text-[15px] font-semibold text-zinc-900">{open.name}</p>
-                <p className="truncate text-[12px] font-normal text-zinc-500">
-                  {tp(`participantsView.access.${open.access.kind}`, { date: shortDate(open.access.at, locale) })}
-                </p>
-              </div>
-            </div>
-          ) : undefined
-        }
+        title={open ? <ParticipantHeader participant={open} locale={locale} /> : undefined}
       >
         {open && (
           <ParticipantPanel
@@ -320,7 +319,7 @@ function ProgressBar({ done, watched, wide = false }: { done: number; watched: n
 
 function StatusDot({ status, label }: { status: ParticipantStatus; label: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-medium" style={{ color: status === "NOT_STARTED" ? TOKENS.muted : TOKENS.text }}>
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-medium" style={{ color: status === "NOT_STARTED" || status === "ACCESS_ENDED" ? TOKENS.muted : TOKENS.text }}>
       <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: STATUS_DOT[status] }} />
       {label}
     </span>
@@ -406,6 +405,11 @@ function ParticipantPanel({
           </div>
         </div>
       </div>
+      {p.access.endedAt && (
+        <p className="m-0 text-[12.5px]" style={{ color: TOKENS.muted, marginTop: -8 }} data-testid="participant-access-ended">
+          {tp("participantsView.accessEndedNote", { date: shortDate(p.access.endedAt, locale) })}
+        </p>
+      )}
 
       <div className="flex flex-col">
         <h3 className="m-0 mb-1 text-[14px] font-semibold" style={{ color: TOKENS.text }}>{tp("participantsView.lessons")}</h3>
@@ -508,4 +512,85 @@ function safeLocale(l: string): string {
   } catch {
     return "en-US";
   }
+}
+
+/** The drawer's title: avatar, name, and how they got the course. */
+function ParticipantHeader({ participant: p, locale }: { participant: Participant; locale: string }) {
+  const tp = useProductT("marketplaceUi.productUi");
+  const { UserAvatar: ConfigAvatar } = useProductManagementConfig();
+  const UserAvatar = ConfigAvatar ?? UserAvatarFallback;
+  return (
+    <div className="flex items-center gap-3">
+      <UserAvatar user={{ id: p.userId, name: p.name, profileImage: p.profileImage, usertag: p.usertag }} className="h-10 w-10 shrink-0" />
+      <div className="min-w-0">
+        <p className="truncate text-[15px] font-semibold text-zinc-900">{p.name}</p>
+        <p className="truncate text-[12px] font-normal text-zinc-500">{accessLine(p, tp, locale)}</p>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * One participant's progress, opened from somewhere other than the list: the
+ * Activity tab, where a learner's row opens the same panel the Participants
+ * tab shows. Fetches the participant by id; closed while `userId` is null.
+ */
+export function ParticipantDrawer({
+  productId,
+  userId,
+  onClose,
+  onMessage,
+}: {
+  productId: string;
+  userId: string | null;
+  onClose: () => void;
+  onMessage?: (userId: string) => void;
+}) {
+  const tp = useProductT("marketplaceUi.productUi");
+  const locale = safeLocale(tp("common.locale"));
+  const { apiBaseUrl, authHeaders } = useProductManagementConfig();
+  const [detail, setDetail] = React.useState<ParticipantDetailResponse | "loading" | "error" | undefined>(undefined);
+  const [attempt, setAttempt] = React.useState(0);
+  const now = React.useMemo(() => new Date(), [detail]);
+
+  React.useEffect(() => {
+    if (!userId) { setDetail(undefined); return; }
+    let alive = true;
+    setDetail("loading");
+    fetch(`${apiBaseUrl}/api/courses/${encodeURIComponent(productId)}/participants/${encodeURIComponent(userId)}`, { headers: authHeaders() })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((body: ParticipantDetailResponse) => { if (alive) setDetail(body); })
+      .catch(() => { if (alive) setDetail("error"); });
+    return () => { alive = false; };
+  }, [apiBaseUrl, authHeaders, productId, userId, attempt]);
+
+  const loaded = detail && detail !== "loading" && detail !== "error" ? detail : null;
+  const lessonCount = loaded ? loaded.sections.reduce((n, sec) => n + sec.lessons.length, 0) : 0;
+
+  return (
+    <ResponsiveDrawer
+      open={!!userId}
+      onClose={onClose}
+      title={loaded ? <ParticipantHeader participant={loaded.participant} locale={locale} /> : undefined}
+    >
+      {userId && (loaded ? (
+        <ParticipantPanel
+          participant={loaded.participant}
+          lessonCount={lessonCount}
+          detail={loaded}
+          now={now}
+          locale={locale}
+          onRetry={() => setAttempt((n) => n + 1)}
+          onMessage={onMessage ? () => onMessage(userId) : undefined}
+        />
+      ) : detail === "error" ? (
+        <div className="flex flex-col items-start gap-2 py-3" data-testid="participant-drawer-error">
+          <p className="text-[13.5px]" style={{ color: TOKENS.muted }}>{tp("participantsView.failed")}</p>
+          <button type="button" className={OUTLINE_BUTTON_SMALL} onClick={() => setAttempt((n) => n + 1)}>{tp("participantsView.retry")}</button>
+        </div>
+      ) : (
+        <p className="py-3 text-[13px]" style={{ color: TOKENS.faint }}>{tp("common.loading")}</p>
+      ))}
+    </ResponsiveDrawer>
+  );
 }

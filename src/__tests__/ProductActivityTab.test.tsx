@@ -207,4 +207,69 @@ describe("works with a RELATIVE api base", () => {
     await waitFor(() => expect(fn).toHaveBeenCalled());
     expect(String(fn.mock.calls[0][0])).toMatch(/^https:\/\/api\.example\.com\/api\/communities\//);
   });
+
+  describe("on a course, for its team", () => {
+    const participantEntry = (over: Record<string, unknown> = {}) => entry({
+      id: "LD:1", source: "PARTICIPANT", action: "LESSON_COMPLETED",
+      actor: { id: "u-rita", name: "Rita Moreira", usertag: "rita", profileImage: null },
+      payload: { lessonId: "l1", lessonTitle: "Lead with Impact" },
+      ...over,
+    });
+    const COUNTS = { all: 5, participants: 3, changes: 2 };
+
+    it("shows the filter with its counts, and the lesson in bold", async () => {
+      mockFetch([{ method: "GET", url: ACTIVITY_URL, body: { entries: [participantEntry(), entry()], nextCursor: null, counts: COUNTS } }]);
+      renderTab();
+      expect(await screen.findByRole("tab", { name: /Participants\s*3/ })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: /Changes\s*2/ })).toBeInTheDocument();
+      expect(screen.getByText(/What your participants do in this course/)).toBeInTheDocument();
+      const bold = screen.getByText("Lead with Impact");
+      expect(bold.className).toContain("font-semibold");
+      expect(bold.closest("p")).toHaveTextContent("Rita Moreira finished Lead with Impact");
+    });
+
+    it("asks for one filter's rows when it is picked", async () => {
+      const fn = mockFetch([
+        { method: "GET", url: /scope=participants/, body: { entries: [participantEntry()], nextCursor: null, counts: COUNTS } },
+        { method: "GET", url: ACTIVITY_URL, body: { entries: [participantEntry(), entry()], nextCursor: null, counts: COUNTS } },
+      ]);
+      renderTab();
+      await userEvent.click(await screen.findByRole("tab", { name: /Participants/ }));
+      await waitFor(() => expect(fn.mock.calls.some(([u]) => String(u).includes("scope=participants"))).toBe(true));
+      await waitFor(() => expect(screen.queryByText("Bea created this product")).toBeNull());
+      expect(screen.getByText("Lead with Impact")).toBeInTheDocument();
+    });
+
+    it("opens a participant's progress from their row", async () => {
+      mockFetch([
+        { method: "GET", url: ACTIVITY_URL, body: { entries: [participantEntry()], nextCursor: null, counts: COUNTS } },
+        {
+          method: "GET", url: /\/api\/courses\/p1\/participants\/u-rita$/,
+          body: {
+            participant: {
+              userId: "u-rita", name: "Rita Moreira", usertag: "rita", profileImage: null,
+              access: { kind: "BOUGHT", at: new Date().toISOString(), endedAt: null },
+              watched: 1, completed: 1, percent: 50, status: "IN_PROGRESS",
+              startedAt: new Date().toISOString(), lastActivityAt: new Date().toISOString(), lastLesson: null,
+            },
+            sections: [{ id: "s1", title: "Purpose", lessons: [
+              { id: "l1", title: "Lead with Impact", state: "DONE", positionSeconds: null, durationSeconds: null, firstOpenedAt: null, lastOpenedAt: null, completedAt: new Date().toISOString() },
+              { id: "l2", title: "Own your Time", state: "NOT_OPENED", positionSeconds: null, durationSeconds: null, firstOpenedAt: null, lastOpenedAt: null, completedAt: null },
+            ] }],
+          },
+        },
+      ]);
+      renderTab();
+      await userEvent.click(await screen.findByTestId("activity-participant-row"));
+      expect((await screen.findAllByText("1 of 2 lessons watched")).length).toBeGreaterThan(0);
+    });
+
+    it("shows no filter and no clickable rows without counts (not a course, or not its team)", async () => {
+      mockFetch([{ method: "GET", url: ACTIVITY_URL, body: { entries: [entry()], nextCursor: null } }]);
+      renderTab();
+      await screen.findByText("Bea created this product");
+      expect(screen.queryByRole("tab", { name: /Participants/ })).toBeNull();
+      expect(screen.queryByTestId("activity-participant-row")).toBeNull();
+    });
+  });
 });
