@@ -243,6 +243,14 @@ describe("a sale names a guest, its code and its gift", () => {
       expect(say("QUIZ_FAILED", { ...lesson, scorePercent: 40 }).text).toBe("Rita took the quiz Lead with Impact: 40%, not passed yet");
       expect(say("ASSIGNMENT_SENT", lesson).text).toBe("Rita sent their work for Lead with Impact");
     });
+    it("says previewed, with a Free preview note, for someone who never had access", () => {
+      const lesson = { lessonId: "l", lessonTitle: "Lead with Impact", preview: true };
+      expect(say("COURSE_STARTED", lesson)).toEqual({ text: "Rita previewed Lead with Impact", emphasis: "Lead with Impact", note: "Free preview" });
+      expect(say("LESSON_STARTED", lesson).text).toBe("Rita previewed Lead with Impact");
+      expect(say("LESSON_COMPLETED", lesson)).toMatchObject({ text: "Rita finished Lead with Impact", note: "Free preview" });
+      // A client's row carries no note.
+      expect(say("LESSON_STARTED", { lessonId: "l", lessonTitle: "Lead with Impact" }).note).toBeUndefined();
+    });
     it("falls back without a lesson or for an unknown action", () => {
       expect(say("LESSON_STARTED", {}).text).toBe("Rita made progress in the course");
       expect(say("SOMETHING_NEW", { lessonTitle: "X" }).text).toBe("Rita made progress in the course");
