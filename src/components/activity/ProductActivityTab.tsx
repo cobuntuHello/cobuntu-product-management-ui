@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { EmptyState as SharedEmptyState, ActivityIcon, ManageSectionHeader } from "@cobuntu/management-ui-shared";
-import { TableCard } from "../../ui/manage-table";
+import { TableCard, Segments, ROW_HOVER } from "../../ui/manage-table";
+import { ParticipantDrawer } from "../../page/views/ParticipantsView";
 import { useProductManagementConfig } from "../../config";
 import { UserAvatarFallback } from "../../ui/user-avatar-fallback";
 import {
@@ -38,7 +39,7 @@ export interface ProductActivityTabProps {
 
 interface ActivityEntry {
   id: string;
-  source: "PRODUCT_AUDIT" | "COLLABORATOR_AUDIT" | "SALE";
+  source: "PRODUCT_AUDIT" | "COLLABORATOR_AUDIT" | "SALE" | "PARTICIPANT";
   action: string;
   createdAt: string;
   actor: { id: string; name: string | null; usertag: string | null; profileImage: string | null } | null;
@@ -56,6 +57,16 @@ export function ProductActivityTab({ product, communityTag, pageSize = 25 }: Pro
   const [loading, setLoading] = React.useState(false);
   const [exhausted, setExhausted] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  /*
+   * On a course, seen by its team, the feed also carries what participants
+   * did, and the backend sends per-filter totals. Their arrival is what shows
+   * the filter: a product that is not a course (or a viewer outside its team)
+   * gets no counts and the tab looks as it always did.
+   */
+  type Scope = "all" | "participants" | "changes";
+  const [scope, setScope] = React.useState<Scope>("all");
+  const [counts, setCounts] = React.useState<Record<Scope, number> | null>(null);
+  const [openUserId, setOpenUserId] = React.useState<string | null>(null);
   const sentinelRef = React.useRef<HTMLDivElement | null>(null);
 
   // One timer for the whole list rather than one per row: "2m ago" stays
@@ -72,11 +83,15 @@ export function ProductActivityTab({ product, communityTag, pageSize = 25 }: Pro
   // mount effect can both fire within one render pass, and a state read
   // there is a render behind.
   const inFlight = React.useRef(false);
+  // Bumped on every reset (a new filter): a page still loading for the old one
+  // is dropped when it lands, instead of filling the new list.
+  const generation = React.useRef(0);
 
   const loadPage = React.useCallback(
     async (pageCursor: string | null) => {
       if (inFlight.current) return;
       inFlight.current = true;
+      const gen = generation.current;
       setLoading(true);
       setError(null);
       try {
@@ -93,6 +108,7 @@ export function ProductActivityTab({ product, communityTag, pageSize = 25 }: Pro
          */
         const qs = new URLSearchParams({ limit: String(pageSize) });
         if (pageCursor) qs.set("cursor", pageCursor);
+        if (scope !== "all") qs.set("scope", scope);
         const res = await fetch(
           `${API}/api/communities/${communityTag}/products/${productRef}/activity?${qs.toString()}`,
           { headers: config.authHeaders() },
@@ -104,7 +120,9 @@ export function ProductActivityTab({ product, communityTag, pageSize = 25 }: Pro
           if (res.status === 404) throw new Error("This product's activity isn't available.");
           throw new Error(`Couldn't load activity (${res.status})`);
         }
-        const data = (await res.json()) as { entries: ActivityEntry[]; nextCursor: string | null };
+        const data = (await res.json()) as { entries: ActivityEntry[]; nextCursor: string | null; counts?: Record<Scope, number> | null };
+        if (gen !== generation.current) return;
+        if (!pageCursor && data.counts) setCounts(data.counts);
         setEntries((prev) => {
           if (!pageCursor) return data.entries;
           // Belt and braces on top of the BE's own de-dup: a double-fired
@@ -118,21 +136,26 @@ export function ProductActivityTab({ product, communityTag, pageSize = 25 }: Pro
       } catch (err: any) {
         setError(err?.message ?? tp("productActivityTab.couldnTLoadActivity"));
       } finally {
-        inFlight.current = false;
-        setLoading(false);
+        // A stale page (an older filter) must not clear the flag the current one holds.
+        if (gen === generation.current) {
+          inFlight.current = false;
+          setLoading(false);
+        }
       }
     },
-    [API, communityTag, productRef, pageSize, config],
+    [API, communityTag, productRef, pageSize, config, scope],
   );
 
   React.useEffect(() => {
+    generation.current += 1;
+    inFlight.current = false;
     setEntries([]);
     setCursor(null);
     setExhausted(false);
     setError(null);
     void loadPage(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [productRef, communityTag]);
+  }, [productRef, communityTag, scope]);
 
   React.useEffect(() => {
     if (exhausted || loading || error || !cursor) return;
@@ -154,8 +177,23 @@ export function ProductActivityTab({ product, communityTag, pageSize = 25 }: Pro
       {/* The standard tab header. Activity has no action, so nothing on the right. */}
       <ManageSectionHeader
         title={tp("productActivityTab.activity")}
-        subtitle={tp("productActivityTab.everyMeaningfulChangeToThis")}
+        subtitle={tp(counts ? "productActivityTab.courseSubtitle" : "productActivityTab.everyMeaningfulChangeToThis")}
       />
+
+      {counts && (
+        <div className="mb-3">
+          <Segments<Scope>
+            label={tp("productActivityTab.filters")}
+            active={scope}
+            onChange={setScope}
+            items={[
+              { key: "all", label: tp("productActivityTab.filterAll"), count: counts.all },
+              { key: "participants", label: tp("productActivityTab.filterParticipants"), count: counts.participants },
+              { key: "changes", label: tp("productActivityTab.filterChanges"), count: counts.changes },
+            ]}
+          />
+        </div>
+      )}
 
       {entries.length === 0 && !loading && !error ? (
         <EmptyState />
@@ -166,7 +204,13 @@ export function ProductActivityTab({ product, communityTag, pageSize = 25 }: Pro
           {/* The divider colour on the children: divide-y alone is currentColor in Tailwind v4. */}
           <ul className="divide-y divide-[color-mix(in_srgb,var(--text-color,#18181b)_6%,transparent)]">
             {entries.map((entry) => (
-              <ActivityRow key={entry.id} entry={entry} now={now} UserAvatar={UserAvatar} />
+              <ActivityRow
+                key={entry.id}
+                entry={entry}
+                now={now}
+                UserAvatar={UserAvatar}
+                onOpen={entry.source === "PARTICIPANT" && entry.actor?.id ? () => setOpenUserId(entry.actor!.id) : undefined}
+              />
             ))}
           </ul>
 
@@ -192,6 +236,11 @@ export function ProductActivityTab({ product, communityTag, pageSize = 25 }: Pro
         )}
         </TableCard>
       )}
+
+      {/* A learner's row opens their progress, the same panel as the Participants tab. */}
+      {counts && product.id && (
+        <ParticipantDrawer productId={product.id} userId={openUserId} onClose={() => setOpenUserId(null)} />
+      )}
     </section>
   );
 }
@@ -212,10 +261,13 @@ function ActivityRow({
   entry,
   now,
   UserAvatar,
+  onOpen,
 }: {
   entry: ActivityEntry;
   now: Date;
   UserAvatar: AvatarComponent;
+  /** Present on a participant's row: opens their progress. */
+  onOpen?: () => void;
 }) {
   const sentence = renderProductActivitySentence(entry as ProductActivityEntryForRender);
   const exactTime = React.useMemo(() => {
@@ -223,8 +275,8 @@ function ActivityRow({
     return Number.isNaN(d.getTime()) ? entry.createdAt : d.toLocaleString();
   }, [entry.createdAt]);
 
-  return (
-    <li className="flex items-start gap-3 px-4 sm:px-6 py-3">
+  const body = (
+    <>
       <UserAvatar
         user={{
           id: entry.actor?.id ?? null,
@@ -235,14 +287,46 @@ function ActivityRow({
         className="w-8 h-8 shrink-0"
       />
       <div className="flex-1 min-w-0">
-        <p className="text-[13px] text-zinc-800 leading-snug">{sentence.text}</p>
+        <p className="text-[13px] text-zinc-800 leading-snug">{withEmphasis(sentence.text, sentence.emphasis)}</p>
         {/* The relative label is scannable; the exact instant is what someone
             reconciling against a Stripe event or a support thread needs. */}
         <p className="text-[11px] text-zinc-400 mt-0.5" title={exactTime}>
           {formatRelativeTime(entry.createdAt, now)}
         </p>
       </div>
+    </>
+  );
+
+  return (
+    <li>
+      {onOpen ? (
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-haspopup="dialog"
+          data-testid="activity-participant-row"
+          className={`flex w-full cursor-pointer items-start gap-3 px-4 py-3 text-left sm:px-6 ${ROW_HOVER}`}
+        >
+          {body}
+        </button>
+      ) : (
+        <div className="flex items-start gap-3 px-4 sm:px-6 py-3">{body}</div>
+      )}
     </li>
+  );
+}
+
+/** The sentence with its emphasised part (a lesson's title) in bold, where it appears. */
+function withEmphasis(text: string, emphasis?: string | null): React.ReactNode {
+  if (!emphasis) return text;
+  const at = text.indexOf(emphasis);
+  if (at < 0) return text;
+  return (
+    <>
+      {text.slice(0, at)}
+      <span className="font-semibold">{emphasis}</span>
+      {text.slice(at + emphasis.length)}
+    </>
   );
 }
 

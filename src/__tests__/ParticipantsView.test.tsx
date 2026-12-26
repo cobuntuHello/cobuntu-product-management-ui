@@ -143,6 +143,41 @@ describe("participantsModel", () => {
     expect(whenLabel(new Date(2026, 11, 20, 8, 0).toISOString(), now, "en-GB", t)).toBe("3 days ago");
   });
 
+  it("keeps people whose access ended, with the date, a filter of their own and a note in their panel", async () => {
+    const ended = person({
+      userId: "u-rita", status: "ACCESS_ENDED",
+      access: { kind: "GIFT", at: "2026-10-12T10:00:00.000Z", endedAt: "2027-01-05T10:00:00.000Z" },
+    });
+    mockFetch([
+      {
+        method: "GET", url: LIST_URL,
+        body: { ...LIST, summary: { ...LIST.summary, total: 4, accessEnded: 1 }, participants: [...LIST.participants.slice(1), ended] },
+      },
+      { method: "GET", url: DETAIL_URL, body: { participant: ended, sections: [] } },
+    ]);
+    renderWithConfig(<ParticipantsView product={{ id: "c1" }} />);
+    const rows = await screen.findAllByTestId("participant-row");
+    const row = rows.find((r) => within(r).queryByText("Rita Moreira"))!;
+    expect(within(row).getByText("Gift · Oct 12 · Access ended Jan 5")).toBeInTheDocument();
+    expect(within(row).getAllByText("Access ended").length).toBeGreaterThan(0);
+    expect(screen.getByText(/Everyone who has or had access/)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("tab", { name: /Access ended/ }));
+    expect(screen.getAllByTestId("participant-row")).toHaveLength(1);
+
+    await userEvent.click(screen.getByTestId("participant-row"));
+    expect((await screen.findAllByTestId("participant-access-ended"))[0]).toHaveTextContent(
+      "Their access ended on Jan 5. Everything they did up to then stays here.",
+    );
+  });
+
+  it("shows no Access ended filter while nobody's access has ended", async () => {
+    mockFetch([{ method: "GET", url: LIST_URL, body: LIST }]);
+    renderWithConfig(<ParticipantsView product={{ id: "c1" }} />);
+    await screen.findAllByTestId("participant-row");
+    expect(screen.queryByRole("tab", { name: /Access ended/ })).toBeNull();
+  });
+
   it("exports one row per participant", () => {
     const t = (k: string) => k;
     const table = participantsExportTable(LIST.participants, 21, t);
