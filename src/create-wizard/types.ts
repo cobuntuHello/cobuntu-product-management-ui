@@ -29,6 +29,8 @@ export interface ProductDraftSummary {
   updatedAt: string;
   /** Set when the draft is being built for the community rather than the person. */
   communityId: string | null;
+  /** DIGITAL, PHYSICAL or COURSE, for the draft's cover. Unset reads as the schema's default, DIGITAL. */
+  productType?: string | null;
 }
 
 /** A stored draft row. Everything is optional by design: resume fails soft. */

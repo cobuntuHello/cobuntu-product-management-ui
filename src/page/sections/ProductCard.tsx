@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { formatMoney } from "@cobuntu/management-ui-shared";
+import { formatMoney, MadeCover, coverFromProduct } from "@cobuntu/management-ui-shared";
 import { useState } from "react";
 import { PencilIcon } from "../helpers";
 import { useProductManagementConfig } from "../../config";
@@ -185,32 +185,15 @@ export function ProductCard({
               />
             )}
 
+            {/*
+              The gallery's banner photo; with no photo, the product's made
+              cover, the one every other place shows. The rail below keeps the
+              add tile, so a seller still sees where photos go.
+            */}
             {bannerUrl ? (
               <img src={bannerUrl} alt="" className="w-full h-full object-cover" />
             ) : (
-              /*
-                The empty state gives a REASON, not an instruction — "Add
-                images" only restates what the button already says. No rail is
-                drawn here either: an add tile beside an add frame is the same
-                offer made twice.
-              */
-              <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 text-center px-4 border-[1.5px] border-dashed border-zinc-300 rounded-xl">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" className="text-zinc-400">
-                  <rect x="3" y="3" width="18" height="18" rx="2" />
-                  <circle cx="8.5" cy="8.5" r="1.5" />
-                  <path d="m21 15-5-5L5 21" />
-                </svg>
-                {canEdit ? (
-                  <>
-                    <span className="text-[12.5px] font-semibold text-zinc-600">{tp("productCard.addYourFirstImage")}</span>
-                    <span className="text-[11.5px] leading-snug text-zinc-400 max-w-[22ch]">
-                      {tp("productCard.listingsWithAPhotoAre")}
-                    </span>
-                  </>
-                ) : (
-                  <span className="text-[12.5px] font-semibold text-zinc-500">{tp("productCard.noImagesYet")}</span>
-                )}
-              </div>
+              <MadeCover listing={coverFromProduct(product, { sellerName: (product.owner || product.user)?.name ?? null })} />
             )}
 
             {/* How many there are. Nine and three were indistinguishable —
@@ -226,7 +209,7 @@ export function ProductCard({
               </span>
             )}
 
-            {bannerUrl && canEdit && (
+            {canEdit && (
               <div
                 onClick={onEditMedia}
                 className="absolute top-3 right-3 h-8 w-8 bg-black/60 backdrop-blur-sm rounded-full flex items-center justify-center cursor-pointer hover:bg-black/80 transition-all z-20 opacity-0 group-hover:opacity-100"

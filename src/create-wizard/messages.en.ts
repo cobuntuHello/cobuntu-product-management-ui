@@ -1022,13 +1022,10 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
       },
       "productCard": {
         "addImages": "Add images",
-        "addYourFirstImage": "Add your first image",
         "buyNowDefault": "Buy now (default)",
         "copyProductLink": "Copy product link",
         "linkCopied": "Link copied!",
-        "listingsWithAPhotoAre": "Listings with a photo are opened far more often.",
         "manageImages": "Manage images",
-        "noImagesYet": "No images yet",
         "noTags": "No tags",
         "uncategorised": "Uncategorised",
         "untitledProduct": "Untitled Product"

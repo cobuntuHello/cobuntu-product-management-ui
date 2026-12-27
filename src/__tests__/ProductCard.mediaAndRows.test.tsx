@@ -99,8 +99,8 @@ describe("the media column", () => {
     const rail = container.querySelector(".overflow-x-auto");
     expect(rail).toBeTruthy();
     expect(rail!.querySelector('[aria-label="Add images"]')).toBeTruthy();
-    // Still the empty state in the frame, and still no wall of dashed slots.
-    expect(screen.getByText("Add your first image")).toBeInTheDocument();
+    // The frame holds the product's made cover, and still no wall of dashed slots.
+    expect(container.querySelector(".aspect-\\[4\\/3\\] [data-cover]")).toBeTruthy();
     expect(rail!.querySelectorAll("button").length).toBe(1);
   });
 
@@ -315,6 +315,20 @@ describe("the media column's actions", () => {
   });
 });
 
+describe("the made cover", () => {
+  it("fills the frame when the product has no picture, with the seller from the owner", () => {
+    const { container } = renderCard({ media: [], owner: { name: "BARDAC" }, productType: "COURSE" });
+    const cover = container.querySelector(".aspect-\\[4\\/3\\] [data-cover]");
+    expect(cover).toBeTruthy();
+    expect(container.querySelector(".aspect-\\[4\\/3\\] > img")).toBeNull();
+  });
+
+  it("keeps the pencil over it for an editor, since the cover is a picture too", () => {
+    const { container } = renderCard({ media: [] });
+    expect(container.querySelector(".group-hover\\:opacity-100")).toBeTruthy();
+  });
+});
+
 describe("which image is the banner", () => {
   /*
    * THE BUG THIS FIXES. The card read `media[]` and nothing else, so a product
@@ -346,7 +360,7 @@ describe("which image is the banner", () => {
     const { container } = renderCard({ media: [], bannerImageUrl: "https://x.test/legacy.jpg" });
     const banner = container.querySelector(".w-\\[280px\\].aspect-\\[4\\/3\\] img") as HTMLImageElement;
     expect(banner.src).toContain("legacy.jpg");
-    expect(screen.queryByText("Add your first image")).not.toBeInTheDocument();
+    expect(container.querySelector("[data-cover]")).toBeNull();
   });
 
   it("prefers cardImageUrl over bannerImageUrl, matching the storefront", () => {
