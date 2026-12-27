@@ -13,7 +13,7 @@
  */
 import * as React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from "vitest";
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { RichTextServicesProvider, type RichTextServices } from "@cobuntu/management-ui-shared";
 import { DescriptionSection } from "../page/sections/DescriptionSection";
 import { ManageAccessProvider } from "../lib/manageAccess";
@@ -173,8 +173,13 @@ describe("images", () => {
     const uploadImage = vi.fn(async () => "https://storage.test/descriptions/a.png");
     const { container, fetchMock } = setup({ services: { uploadImage } });
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
-    const file = new File([new Uint8Array([1, 2, 3])], "photo.png", { type: "image/png" });
+    // Every JPEG, PNG and WebP now passes a crop step first (management-ui-shared 0.196.0; its own
+    // tests cover the crop). happy-dom has no canvas, so this uses a GIF, which is not cropped: the
+    // window only asks to add it as it is. What is pinned here is that the image is saved with the text.
+    const file = new File([new Uint8Array([1, 2, 3])], "photo.gif", { type: "image/gif" });
     await act(async () => { fireEvent.change(input, { target: { files: [file] } }); });
+    expect(uploadImage).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Add image" })); });
     await settle();
     expect(uploadImage).toHaveBeenCalledWith(file);
     wait(800);
