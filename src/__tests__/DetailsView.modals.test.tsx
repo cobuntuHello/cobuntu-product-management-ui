@@ -93,7 +93,8 @@ beforeEach(() => {
 describe("every Overview row opens its editor", () => {
   it("name", async () => {
     renderOverview();
-    await userEvent.click(screen.getByText("dawdwad"));
+    // The name row, not the made cover, which repeats the name as artwork (hidden from screen readers).
+    await userEvent.click(screen.getByText("dawdwad", { ignore: "[data-cover] *, script, style" }));
     await expectSomethingOpened();
   });
 

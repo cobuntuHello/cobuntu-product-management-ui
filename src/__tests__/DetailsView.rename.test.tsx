@@ -50,7 +50,8 @@ function renderOverview(config: Record<string, any> = {}) {
 
 /** Open Edit Name, type a new one, press Save. */
 async function rename(to: string) {
-  await userEvent.click(screen.getByText("Own Your Time"));
+  // The name row, not the made cover, which repeats the name as artwork (hidden from screen readers).
+  await userEvent.click(screen.getByText("Own Your Time", { ignore: "[data-cover] *, script, style" }));
   const input = await screen.findByDisplayValue("Own Your Time");
   await userEvent.clear(input);
   await userEvent.type(input, to);

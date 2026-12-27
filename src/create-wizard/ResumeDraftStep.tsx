@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { stepLabel, BannerPlaceholder, usePortalTarget, type CreateStepId, type CreateWizardKind, useScrollLock } from "@cobuntu/management-ui-shared";
+import { stepLabel, ListingCover, coverFromProduct, usePortalTarget, type CreateStepId, type CreateWizardKind, useScrollLock } from "@cobuntu/management-ui-shared";
 import { useWizardT, type NamespacedT } from "./i18n";
 import type { ProductDraftSummary } from "./types";
 import { ModalIconWell } from "../ui/modal-heading";
@@ -83,8 +83,10 @@ export function ResumeDraftStep({
                   : "border-current/[0.12] hover:border-current/25 hover:bg-current/[0.03] disabled:opacity-40"
               }`}
             >
+              {/* The draft's made cover: the list carries no picture, so the
+                  same artwork every visit is what makes a row recognisable. */}
               <span className="h-9 w-9 shrink-0 overflow-hidden rounded-lg" aria-hidden="true">
-                <BannerPlaceholder seed={draft.id} />
+                <ListingCover listing={coverFromProduct({ ...draft, productType: draft.productType ?? (wizardKind === "course" ? "COURSE" : null) })} size="tiny" />
               </span>
 
               <span className="min-w-0 flex-1">

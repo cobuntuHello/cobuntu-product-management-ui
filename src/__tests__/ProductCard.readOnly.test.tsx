@@ -80,8 +80,10 @@ describe("the product card for a viewer who may not edit", () => {
 
   it("does not invite them to add what they cannot add", () => {
     renderCard(false, { media: [], tags: [] });
-    expect(screen.queryByText("Add your first image")).toBeNull();
-    expect(screen.getByText("No images yet")).toBeInTheDocument();
+    // No offer to add a photo: they see the product's made cover, and no pencil or add tile.
+    expect(document.querySelector("[data-cover]")).not.toBeNull();
+    expect(document.querySelector(".group-hover\\:opacity-100")).toBeNull();
+    expect(screen.queryByLabelText("Add images")).toBeNull();
     expect(screen.queryByText("Add tags")).toBeNull();
     expect(screen.getByText("No tags")).toBeInTheDocument();
     expect(screen.queryByText("Add what buyers get")).toBeNull();
