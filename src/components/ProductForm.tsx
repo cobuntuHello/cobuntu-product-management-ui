@@ -56,6 +56,8 @@ import {
   PenLine, Wallet, Gift, CreditCard, AlertCircle, ListChecks, BadgePercent, CircleCheck, Users, Banknote, Heart,
 } from "lucide-react";
 import { ValueLinesModal, sumValueLines, formatMoney, type ValueLine, AccessSummaryCard } from "@cobuntu/management-ui-shared";
+import { LearnPointsModal } from "./LearnPointsModal";
+import { cleanLearnPoints } from "../lib/learnPoints";
 import { SectionLabel, V2AddButton, V2Row, V2TicketRow, V2ToggleRow, V2WindowProvider, WizardMotionStyles } from "@cobuntu/management-ui-shared";
 import { StripeOwnerBanner, StripeOwnerPair, StripeOwnerProvider, type StripeOwnerValue } from "../ui/stripe-owner";
 import { V2Section } from "../ui/v2-section";
@@ -307,6 +309,13 @@ export interface ProductFormData {
    * Always emitted; create sends it only when non-empty, edit only on change.
    */
   valueLines?: ValueLine[];
+  /**
+   * A COURSE's "What you will learn": short plain-text points (up to 8 of 120
+   * characters, docs/features/course-learn-points.md in the backend). Emitted
+   * always; create sends it only when non-empty, edit only on change. Ignored
+   * for anything but a course (the backend refuses it there).
+   */
+  learnPoints?: string[];
   /**
    * The RESOLVED answer as the backend currently sees it, seeding the switch.
    * Read-only: the form never emits this. It exists so the switch can show the
@@ -827,6 +836,8 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
   const [isTagsOpen, setIsTagsOpen] = useState(false);
   const [valueLines, setValueLines] = useState<ValueLine[]>(initialData?.valueLines ?? []);
   const [isValueLinesOpen, setIsValueLinesOpen] = useState(false);
+  const [learnPoints, setLearnPoints] = useState<string[]>(() => cleanLearnPoints(initialData?.learnPoints));
+  const [isLearnPointsOpen, setIsLearnPointsOpen] = useState(false);
   const [isStockOpen, setIsStockOpen] = useState(false);
   const [isCurrencyOpen, setIsCurrencyOpen] = useState(false);
   const [isCtaOpen, setIsCtaOpen] = useState(false);
@@ -1083,6 +1094,8 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
       // a create emits null (= platform default / Standard).
       refundPolicy,
       valueLines,
+      // A non-course never carries the list, whatever a stale draft held.
+      learnPoints: productType === "COURSE" ? learnPoints : [],
       // Spread, not a key: an untouched switch must not put the field in the
       // payload at all, or the backend records an answer nobody gave. A course
       // (hideRepeatPurchase) always stamps false — it is bought once, and the
@@ -1145,7 +1158,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
       // v2 slices only (T-421); the drawer and admin ("all") keep per-variant forms.
       ...(page === "details" || page === "tickets" || page === "access" ? { sharedForm, stockLimit } : {}),
     });
-  }, [name, description, tags, categoryId, subCategoryId, mediaItems, currency, recurringInterval, ctaText, viewAccess, buyAccess, requiresApproval, refundPolicy, valueLines, allowRepeatPurchase, hideRepeatPurchase, tiers, donation, condition, parcelClass, isPhysical, memberPricingError, sharedForm, stockLimit, itemMemberPricing, showMemberPricing]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [name, description, tags, categoryId, subCategoryId, mediaItems, currency, recurringInterval, ctaText, viewAccess, buyAccess, requiresApproval, refundPolicy, valueLines, learnPoints, allowRepeatPurchase, hideRepeatPurchase, tiers, donation, condition, parcelClass, isPhysical, memberPricingError, sharedForm, stockLimit, itemMemberPricing, showMemberPricing]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Configured tiers drive the Pricing row summary + tier cards. A blank
   // seed tier ("Standard") counts once the user has named it.
@@ -1398,6 +1411,27 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
           </span>
           <ChevronRight className="h-4 w-4 shrink-0 text-zinc-300 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-zinc-400" />
         </button>
+
+        {/* A course's "What you will learn", between Tags and the call to action.
+            Optional, so it never blocks creating a course; it travels with the
+            rest of the draft. Courses only: the backend refuses it elsewhere. */}
+        {productType === "COURSE" && (
+          <button type="button" onClick={() => setIsLearnPointsOpen(true)}
+            className="group w-full flex items-center gap-3 rounded-[14px] bg-white border border-black/[.08] px-4 py-3 text-left transition-[border-color] duration-150 hover:border-black/[.2] cursor-pointer">
+            {learnPoints.length > 0 ? (
+              <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full text-white shrink-0" style={{ background: "var(--brand-color, #18181b)" }}><Check className="h-4 w-4" strokeWidth={3} /></span>
+            ) : (
+              <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full bg-black/[.06] text-black/[.64] shrink-0"><ListChecks className="h-4 w-4" /></span>
+            )}
+            <span className="flex-1 min-w-0">
+              <span className={`block text-sm truncate ${learnPoints.length > 0 ? "font-medium text-zinc-800" : "text-zinc-500"}`}>{learnPoints.length > 0 ? tp("learnPoints.title") : tp("learnPoints.addTitle")}</span>
+              <span className={`block text-[12.5px] truncate ${learnPoints.length > 0 ? "text-zinc-500" : "text-zinc-400"}`}>
+                {learnPoints.length > 0 ? learnPoints.join(" · ") : tp("learnPoints.hint")}
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-zinc-300 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-zinc-400" />
+          </button>
+        )}
 
         {/* Not in the creation wizards: there the row belongs to the pricing step. */}
         {page === "all" && valueLinesRow}
@@ -2143,6 +2177,13 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
       {/* Postage & condition are inline now (see the commerce group above), so
           there is no dialog here. */}
 
+      {isLearnPointsOpen && (
+        <LearnPointsModal
+          initial={learnPoints}
+          onSave={(points) => { setLearnPoints(points); setIsLearnPointsOpen(false); }}
+          onClose={() => setIsLearnPointsOpen(false)}
+        />
+      )}
       {isValueLinesOpen && (
         <ValueLinesModal
           initial={valueLines}

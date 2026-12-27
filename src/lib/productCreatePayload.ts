@@ -218,6 +218,11 @@ export function buildProductCreateFormData(input: ProductCreatePayloadInput): Fo
     if (data.valueLines && data.valueLines.length > 0) {
         formData.append("valueLines", JSON.stringify(data.valueLines));
     }
+    // A course's "What you will learn". Only sent when there are points, and
+    // only for a course: the backend refuses the field on anything else.
+    if (productType === "COURSE" && data.learnPoints && data.learnPoints.length > 0) {
+        formData.append("learnPoints", JSON.stringify(data.learnPoints));
+    }
     /*
      * "Can be bought more than once". Never appended before, so no product
      * ever stored the seller's answer. The form emits it only once touched

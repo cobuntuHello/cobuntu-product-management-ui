@@ -1454,6 +1454,22 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
         "thisCommunityDoesnTHave": "This community doesn't have a payment account configured yet.",
         "weUseStripeToProcess": "We use Stripe to process payments. Connect or set up a Stripe account to start accepting payments. It usually takes less than 5 minutes."
       },
+      "learnPoints": {
+        "title": "What you will learn",
+        "addTitle": "Add what people will learn",
+        "hint": "Optional. A short checklist of what they can do afterwards.",
+        "modalSubtitle": "A short checklist under the description. Up to {max} points of {length} characters.",
+        "pointPlaceholder": "e.g. Name what you want from the next year",
+        "pointLabel": "Point {n}",
+        "removePoint": "Remove point {n}",
+        "dragToReorder": "Drag to reorder",
+        "addPoint": "Add a point",
+        "pointsOf": "{count} of {max} points",
+        "shortened": "Shortened to {max} characters",
+        "countOne": "1 point",
+        "countMany": "{count} points",
+        "notSet": "Not set"
+      },
       "tagsEditModal": {
         "failedToUpdateTags": "Failed to update tags",
         "howBuyersFindThisWhen": "How buyers find this when they are browsing rather than searching.",
