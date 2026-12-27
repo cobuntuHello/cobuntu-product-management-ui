@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { usePortalTarget, ItemRoleCapabilityList, ItemRoleRadioList, type ItemRoleOption, useScrollLock } from "@cobuntu/management-ui-shared";
+import { usePortalTarget, ItemRoleCapabilityList, ItemRoleRadioList, type ItemRoleOption, useSheet } from "@cobuntu/management-ui-shared";
 import { TOKENS, OUTLINE_BUTTON, PRIMARY_BUTTON } from "../../ui/manage-table";
 import { useProductT } from "../../i18n/productCopy";
 import { capabilityLists, roleKey, type AssignableProductRole, type ProductItemRole } from "./productRoles";
@@ -94,8 +94,6 @@ export function CollaboratorPanel({
   const cancelRef = React.useRef<HTMLButtonElement>(null);
   const titleId = React.useId();
   const [confirming, setConfirming] = React.useState(false);
-  // Off-screen on the first paint, in place on the next, so it slides.
-  const [shown, setShown] = React.useState(false);
 
   const kind = isCourse ? "course" : "product";
   const payee = isCommunityOwned ? "community" : "owner";
@@ -103,8 +101,13 @@ export function CollaboratorPanel({
   const bought = !!collaborator.hasPurchased;
   const who = isSelf ? "self" : "other";
 
-  // T-450: the page behind this must not scroll (iOS included); the shared lock is ref-counted, so stacked popups unlock in any order.
-  useScrollLock(true);
+  // Up from the bottom on a phone, in from the right from `md` up.
+  const sheet = useSheet({ open: true, onClose, busy: removing, docked: "below-md", undocked: "side", escape: false });
+  const { panelRef: sheetRef, dismiss } = sheet;
+  const setPanel = React.useCallback((el: HTMLDivElement | null) => {
+    panelRef.current = el;
+    return sheetRef(el);
+  }, [sheetRef]);
 
   /*
    * Focus moves in on open and back to the row on close, so a keyboard user
@@ -113,17 +116,15 @@ export function CollaboratorPanel({
    */
   React.useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
-    closeRef.current?.focus();
-    const raf = requestAnimationFrame(() => setShown(true));
+    closeRef.current?.focus({ preventScroll: true });
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") {
         e.stopPropagation();
-        onClose();
+        dismiss();
       }
     }
     document.addEventListener("keydown", onKey);
     return () => {
-      cancelAnimationFrame(raf);
       document.removeEventListener("keydown", onKey);
       previous?.focus?.();
     };
@@ -188,14 +189,14 @@ export function CollaboratorPanel({
 
   return createPortal(
     <>
-      <div className="fixed inset-0 z-[120] bg-black/30 transition-opacity motion-reduce:transition-none" onClick={onClose} aria-hidden="true" />
+      <div ref={sheet.scrimRef} className="fixed inset-0 z-[120] bg-black/30" onClick={dismiss} aria-hidden="true" />
       <div
-        ref={panelRef}
+        ref={setPanel}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         onKeyDown={trapTab}
-        className={`fixed z-[121] inset-x-0 bottom-0 flex max-h-[90vh] flex-col overflow-y-auto rounded-t-[20px] shadow-2xl transition-transform duration-300 ease-out motion-reduce:transition-none md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[440px] md:rounded-none ${shown ? "translate-y-0 md:translate-x-0" : "translate-y-full md:translate-y-0 md:translate-x-full"}`}
+        className="fixed z-[121] inset-x-0 bottom-0 flex max-h-[90vh] flex-col overflow-y-auto rounded-t-[20px] shadow-2xl md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[440px] md:rounded-none"
         style={{ background: TOKENS.bg, color: TOKENS.text, boxShadow: "-16px 0 40px rgba(10,10,10,0.14)" }}
       >
         {/* The brand band: a whisper of the community's colour, the face on its edge. */}
@@ -203,10 +204,11 @@ export function CollaboratorPanel({
           className="relative h-[112px] shrink-0"
           style={{ background: "color-mix(in srgb, var(--brand-color, #18181b) 10%, var(--bg-color, #fff))" }}
         >
+          <span aria-hidden="true" className="absolute left-1/2 top-2 h-1 w-9 -translate-x-1/2 rounded-full md:hidden" style={{ background: "color-mix(in srgb, var(--text-color, #18181b) 18%, transparent)" }} />
           <button
             ref={closeRef}
             type="button"
-            onClick={onClose}
+            onClick={dismiss}
             aria-label={tp("common.close")}
             className="absolute right-4 top-4 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full"
             style={{ background: TOKENS.bg, color: TOKENS.text, boxShadow: "0 1px 3px rgba(10,10,10,0.1)" }}
