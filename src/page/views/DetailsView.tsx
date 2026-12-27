@@ -14,6 +14,8 @@ import { ProductMediaModal } from "../../components/ProductMediaModal";
 import { TagsEditModal } from "../../components/TagsEditModal";
 import { CategoryEditModal } from "../../components/CategoryEditModal";
 import { ValueLinesModal } from "@cobuntu/management-ui-shared";
+import { LearnPointsModal } from "../../components/LearnPointsModal";
+import { learnPointsOf } from "../../lib/learnPoints";
 import type { CategoryOption } from "../../components/CategoryPickerRow";
 import { useCan } from "../../lib/manageAccess";
 
@@ -56,7 +58,8 @@ import { useProductT } from "../../i18n/productCopy";
 export type ProductModal = "name" | "share" | "distribution" | "delete" | "cta" | "media" | null
   | "tags"
   | "category"
-  | "valueLines";
+  | "valueLines"
+  | "learnPoints";
 
 export interface DetailsViewProps {
   /** Where the product's PUBLIC page lives; forwarded to ProductCard. */
@@ -258,6 +261,8 @@ export function DetailsView({
         onEditTags={() => setModal("tags")}
         onEditCategory={categories?.length ? () => setModal("category") : undefined}
         onEditValueLines={() => setModal("valueLines")}
+        // Only a course has the list; the backend refuses it on anything else.
+        onEditLearnPoints={(product as any).productType === "COURSE" ? () => setModal("learnPoints") : undefined}
       />
 
       {/*
@@ -300,6 +305,20 @@ export function DetailsView({
           onSave={async (lines) => {
             // PATCH /users/me/products/:id (the controller names valueLines).
             await quickUpdate({ valueLines: lines });
+            setModal(null);
+          }}
+          onClose={() => setModal(null)}
+        />
+      )}
+
+      {modal === "learnPoints" && (
+        <LearnPointsModal
+          initial={learnPointsOf(product)}
+          onSave={async (points) => {
+            // PATCH /users/me/products/:id (the controller names learnPoints).
+            // An empty list clears it. quickUpdate throws on failure, which
+            // keeps the window open with what was typed.
+            await quickUpdate({ learnPoints: points });
             setModal(null);
           }}
           onClose={() => setModal(null)}

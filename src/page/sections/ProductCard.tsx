@@ -9,6 +9,8 @@ import { UserAvatarFallback } from "../../ui/user-avatar-fallback";
 import { useCan } from "../../lib/manageAccess";
 
 import { useProductT } from "../../i18n/productCopy";
+import { ListChecks } from "lucide-react";
+import { learnPointsOf } from "../../lib/learnPoints";
 interface Props {
   product: any;
   communityTag: string;
@@ -25,6 +27,8 @@ interface Props {
   onEditCategory?: () => void;
   /** What buyers get (value lines, PBN feedback L2). */
   onEditValueLines?: () => void;
+  /** A course's "What you will learn". Omit to hide the row (non-courses never pass it). */
+  onEditLearnPoints?: () => void;
   /**
    * Where this product's PUBLIC page lives, e.g. "/learning/".
    *
@@ -39,7 +43,7 @@ interface Props {
 export function ProductCard({
   publicUrlBase = "/marketplace/",
   product, communityTag, listingId,
-  onEditName, onEditMedia, onEditCta, onEditTags, onEditCategory, onEditValueLines,
+  onEditName, onEditMedia, onEditCta, onEditTags, onEditCategory, onEditValueLines, onEditLearnPoints,
 }: Props) {
   const tp = useProductT("marketplaceUi.productUi");
   // Injected by the host app; the package ships its own fallback so no host
@@ -380,6 +384,26 @@ export function ProductCard({
                       {lines.length
                         ? `${lines.length} ${lines.length === 1 ? "line" : "lines"} · ${formatMoney(total, (product as any).currency || "EUR")} total value`
                         : canEdit ? tp("common.addWhatBuyersGet") : tp("common.notSet")}
+                    </p>
+                  </div>
+                </InfoRow>
+              );
+            })()}
+
+            {/* A course's "What you will learn": one row like its neighbours, not an
+                inline section, so the card stays short. The summary is the points
+                themselves, so the seller sees what buyers will read. */}
+            {onEditLearnPoints && (() => {
+              const points = learnPointsOf(product);
+              return (
+                <InfoRow onClick={edit(onEditLearnPoints)} disabled={!canEdit}
+                  icon={<ListChecks className="h-4 w-4 text-zinc-400" />}>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs text-zinc-400">{tp("learnPoints.title")}</p>
+                    <p className={`text-sm truncate ${points.length ? "font-medium text-zinc-900" : "text-zinc-500"}`}>
+                      {points.length
+                        ? points.join(" · ")
+                        : canEdit ? tp("learnPoints.addTitle") : tp("learnPoints.notSet")}
                     </p>
                   </div>
                 </InfoRow>

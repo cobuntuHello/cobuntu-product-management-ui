@@ -302,3 +302,24 @@ describe("can be bought more than once", () => {
         expect(buildProductCreateFormData(input()).get("valueLines")).toBeNull();
     });
 });
+
+describe("a course's What you will learn", () => {
+    const points = ["Plan a first step", "Spot your habits"];
+
+    it("is sent as a JSON list for a course", () => {
+        const fd = buildProductCreateFormData(input({ productType: "COURSE", data: formData({ learnPoints: points } as any) }));
+        expect(JSON.parse(String(fd.get("learnPoints")))).toEqual(points);
+        expect(all(fd, "learnPoints")).toHaveLength(1);
+    });
+
+    it("is left out when there are no points, so absent stores none", () => {
+        expect(buildProductCreateFormData(input({ productType: "COURSE", data: formData({ learnPoints: [] } as any) })).get("learnPoints")).toBeNull();
+        expect(buildProductCreateFormData(input({ productType: "COURSE" })).get("learnPoints")).toBeNull();
+    });
+
+    it("is never sent for a product, which the backend would refuse", () => {
+        for (const productType of ["DIGITAL", "PHYSICAL"] as const) {
+            expect(buildProductCreateFormData(input({ productType, data: formData({ learnPoints: points } as any) })).get("learnPoints")).toBeNull();
+        }
+    });
+});

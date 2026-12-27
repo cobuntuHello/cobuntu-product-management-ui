@@ -9,6 +9,7 @@ import type { MediaItem } from "../ui/sortable-media-gallery";
 import type { UploadedFile } from "../ui/file-upload-zone";
 import { uploadNewGalleryItems } from "../lib/productMediaUpload";
 import { sameValueLines, useScrollLock } from "@cobuntu/management-ui-shared";
+import { learnPointsOf, sameLearnPoints } from "../lib/learnPoints";
 
 import { useProductT } from "../i18n/productCopy";
 interface Props {
@@ -165,6 +166,7 @@ export function EditProductDrawer({ product, communityTag, isOpen, onClose, onSa
       // Seeded so the picker opens on the saved answer, not on Standard.
       refundPolicy: (product as any).refundPolicy ?? null,
       valueLines: Array.isArray((product as any).valueLines) ? (product as any).valueLines : [],
+      learnPoints: learnPointsOf(product),
       // The saved answer (undefined = never given) and the server's resolved
       // value, which the switch shows until the seller answers.
       allowRepeatPurchase: (product as any).allowRepeatPurchase ?? undefined,
@@ -230,6 +232,10 @@ export function EditProductDrawer({ product, communityTag, isOpen, onClose, onSa
       // "[]" clears them on the server.
       if (!sameValueLines(data.valueLines, initialFormData.valueLines)) {
         formData.append("valueLines", JSON.stringify(data.valueLines ?? []));
+      }
+      // What you will learn: same rule, courses only. "[]" clears it.
+      if ((product as any).productType === "COURSE" && !sameLearnPoints(data.learnPoints, initialFormData.learnPoints)) {
+        formData.append("learnPoints", JSON.stringify(data.learnPoints ?? []));
       }
       if (JSON.stringify(data.refundPolicy ?? null) !== JSON.stringify(initialFormData.refundPolicy ?? null)) {
         formData.append("refundPolicy", JSON.stringify(data.refundPolicy ?? null));
