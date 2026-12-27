@@ -1466,8 +1466,6 @@ export const PRODUCT_WIZARD_MESSAGES_EN = {
         "addPoint": "Add a point",
         "pointsOf": "{count} of {max} points",
         "shortened": "Shortened to {max} characters",
-        "countOne": "1 point",
-        "countMany": "{count} points",
         "notSet": "Not set"
       },
       "tagsEditModal": {
