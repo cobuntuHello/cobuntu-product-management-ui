@@ -281,13 +281,13 @@ describe("an inherited amount off as large as a variant's price", () => {
     { method: "GET", url: /\/api\/communities\/orbis\/products\/p-1\/member-pricing$/, body: [{ id: "r1", segmentId: "seg-1", mode: "FLAT_OFF", value }] },
     ...manageRoutes("ITEM"),
   ];
-  const WARN = "VIPs would get this variant free. Lower the amount off or give this variant its own member prices.";
+  const WARN = "VIPs would pay nothing for this variant. Lower the amount off or give this variant its own member prices.";
 
   it("warns on the variant's member section and on its row (manage)", async () => {
     const user = userEvent.setup();
     mockFetch(flatRoutes(1000)); // €10 off a €10 variant
     renderWithConfig(<PriceEditModal {...props()} />);
-    expect((await screen.findByTestId("tier-row-warning")).textContent).toBe("VIPs would get this variant free");
+    expect((await screen.findByTestId("tier-row-warning")).textContent).toBe("VIPs would pay nothing for this variant");
     await user.click(screen.getByRole("button", { name: /Pro/ }));
     expect((await screen.findByTestId("variant-free-warning")).textContent).toBe(WARN);
   });
@@ -316,8 +316,8 @@ describe("an inherited amount off as large as a variant's price", () => {
     })} />);
     const warnings = await screen.findAllByTestId("tier-row-warning");
     expect(warnings).toHaveLength(1);
-    expect(screen.getByRole("button", { name: /Late/ }).textContent).toContain("VIPs would get this variant free");
-    expect(screen.getByRole("button", { name: /GA/ }).textContent).not.toContain("would get this variant free");
+    expect(screen.getByRole("button", { name: /Late/ }).textContent).toContain("VIPs would pay nothing for this variant");
+    expect(screen.getByRole("button", { name: /GA/ }).textContent).not.toContain("would pay nothing for this variant");
     await user.click(screen.getByRole("button", { name: /Late/ }));
     expect((await screen.findByTestId("variant-free-warning")).textContent).toBe(WARN);
   });

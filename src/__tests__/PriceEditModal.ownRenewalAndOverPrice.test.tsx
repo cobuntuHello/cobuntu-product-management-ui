@@ -191,7 +191,7 @@ describe("the product's amount off against a variant that inherits it", () => {
     const p = props();
     renderWithConfig(<PriceEditModal {...p} />);
     const rowWarn = await screen.findByTestId("tier-row-warning");
-    expect(rowWarn.textContent).toBe("VIPs would get this variant free");
+    expect(rowWarn.textContent).toBe("VIPs would pay nothing for this variant");
     // Amber, not the red of the error that blocks (as the events package's MemberPriceWarning).
     expect(rowWarn).toHaveStyle({ color: "#b45309" });
     expect(screen.queryByTestId("tier-row-error")).toBeNull();

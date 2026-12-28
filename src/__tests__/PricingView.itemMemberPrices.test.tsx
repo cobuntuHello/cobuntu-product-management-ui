@@ -92,7 +92,7 @@ describe("PricingView: an inherited amount off as large as a variant's price", (
     ]);
     renderView();
     const warn = await screen.findByTestId("pricing-variant-free-warning");
-    expect(warn.textContent).toBe("Creators membership would get this variant free");
+    expect(warn.textContent).toBe("Creators membership would pay nothing for this variant");
     // A warning, so amber: only the blocking error is red.
     expect(warn).toHaveStyle({ color: "#b45309" });
     // Standard (€40, on the product's prices) is the one; Early bird keeps its own.
@@ -124,7 +124,7 @@ describe("PricingView: an inherited amount off as large as a variant's price", (
     renderView();
     fireEvent.click(await screen.findByTestId("manage-member-prices-row"));
     const win = await screen.findByTestId("item-member-prices");
-    await waitFor(() => expect(within(screen.getByTestId("item-price-row-seg-f")).getByTestId("membership-kind").textContent).toBe("Free membership"));
+    await waitFor(() => expect(within(screen.getByTestId("item-price-row-seg-f")).getByTestId("membership-kind").textContent).toBe("No-fee membership"));
     expect(within(screen.getByTestId("item-price-row-seg-c")).getByTestId("membership-kind").textContent).toBe("Paid membership");
     expect(win).toBeInTheDocument();
   });

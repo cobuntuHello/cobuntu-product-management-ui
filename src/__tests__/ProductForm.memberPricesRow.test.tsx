@@ -136,10 +136,10 @@ describe("ProductForm: Member prices for the whole product", () => {
     );
     await screen.findByTestId("member-prices-row");
     const warn = await screen.findByTestId("variant-row-free-warning");
-    expect(warn.textContent).toBe("Pathseekers Coach would get this variant free");
+    expect(warn.textContent).toBe("Pathseekers Coach would pay nothing for this variant");
     expect(warn).toHaveStyle({ color: "#b45309" });
     expect(screen.getByRole("button", { name: /^Sticker/ }).contains(warn)).toBe(true);
-    expect(screen.getByRole("button", { name: /^Printed guide/ }).textContent).not.toContain("would get this variant free");
+    expect(screen.getByRole("button", { name: /^Printed guide/ }).textContent).not.toContain("would pay nothing for this variant");
   });
 
   it("EQUAL to a variant's price stays a warning: the wizard still moves on (no memberPricingError)", async () => {

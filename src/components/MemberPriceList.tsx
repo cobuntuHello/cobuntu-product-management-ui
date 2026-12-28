@@ -139,7 +139,7 @@ export function MemberPriceList({
                     <p className="text-[13.5px] text-zinc-600 m-0 mb-1.5" data-testid="item-price-result">
                       {res.before} {"→"}{" "}
                       <b className="text-zinc-900 font-semibold">
-                        {res.after === 0 ? tp("itemMemberPrices.freeForMembers") : shortMoney(res.after, currency)}
+                        {shortMoney(res.after, currency)}
                       </b>
                     </p>
                   ) : null}
@@ -154,7 +154,7 @@ export function MemberPriceList({
         <p className="text-[13.5px] text-zinc-600 mt-2.5 mb-0 px-1" data-testid="member-price-result-below">
           {below.before} {"→"}{" "}
           <b className="text-zinc-900 font-semibold">
-            {below.after === 0 ? tp("itemMemberPrices.freeShort") : shortMoney(below.after, currency)}
+            {shortMoney(below.after, currency)}
           </b>{" "}
           {tp("itemMemberPrices.resultFor", { name: nameOf(rows[firstOn].segmentId) })}
         </p>

@@ -6,7 +6,7 @@ import { ProductForm } from "../components/ProductForm";
 /**
  * The Variants & sign-up step, as drawn on the approved clean-look board (T-528,
  * products and courses share it). Pinned line by line so it cannot drift from the
- * board again: no Free / Paid / Free with donations cards; VARIANTS as slim rows
+ * board again: no Free / Paid / No charge, with donations cards; VARIANTS as slim rows
  * with a dashed "Add variant"; DONATIONS under it; SIGN-UP holding Stock (Places
  * for a course), the sign-up form and Require approval; EXTRAS holding member
  * prices and what buyers get. Not on it: the expanded variant card with its fact
@@ -36,12 +36,12 @@ describe("Variants & sign-up step", () => {
     expect(follows(signup, extras)).toBe(true);
   });
 
-  it("has no Free / Paid / Free with donations cards", async () => {
+  it("has no Free / Paid / No charge, with donations cards", async () => {
     render();
     await screen.findByText("Variants");
-    expect(screen.queryByRole("button", { name: "Free with donations" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "No charge, with donations" })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Paid/ })).toBeNull();
-    expect(screen.queryByText("Free with an optional tip.")).toBeNull();
+    expect(screen.queryByText("No charge, with an optional tip.")).toBeNull();
   });
 
   it("shows each variant as a slim row: name, limit inside the stock, price", async () => {
@@ -110,7 +110,7 @@ describe("Variants & sign-up step", () => {
       render({ ownership: "personal", stripeStatusOverride: notConnected, userName: "Rui", userAvatar: null });
       const banner = await screen.findByTestId("stripe-owner-banner");
       expect(banner.textContent).toContain("Connect Stripe to charge for variants");
-      expect(banner.textContent).toContain("Free variants work without it");
+      expect(banner.textContent).toContain("Variants at zero work without it");
       expect(within(banner).getByRole("link", { name: "Connect Stripe" }).getAttribute("href")).toBe("https://stripe.example/connect");
       // A round profile fallback, never a square community icon.
       expect(screen.getByTestId("stripe-owner-icon").className).toContain("rounded-full");

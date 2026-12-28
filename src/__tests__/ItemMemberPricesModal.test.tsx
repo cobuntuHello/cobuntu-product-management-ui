@@ -49,7 +49,7 @@ describe("ItemMemberPricesModal", () => {
   it("one flat list with the free/paid line; off rows are one line, on rows show the result", () => {
     renderModal();
     expect(screen.getByText("Every paid variant, now and later. Variants with their own prices keep them.")).toBeInTheDocument();
-    expect(within(row("seg-free")).getByText("Free membership")).toBeInTheDocument();
+    expect(within(row("seg-free")).getByText("No-fee membership")).toBeInTheDocument();
     expect(within(row("seg-creators")).getByText("Paid membership")).toBeInTheDocument();
     expect(within(row("seg-free")).queryByRole("group")).toBeNull();
     expect(within(row("seg-creators")).getByTestId("item-price-result").textContent).toBe("Standard €40 → €32");
@@ -70,7 +70,7 @@ describe("ItemMemberPricesModal", () => {
   it("100% off reads Free for members", () => {
     renderModal();
     fireEvent.change(within(row("seg-creators")).getByLabelText("Discount for Creators membership"), { target: { value: "100" } });
-    expect(within(row("seg-creators")).getByTestId("item-price-result").textContent).toBe("Standard €40 → Free for members");
+    expect(within(row("seg-creators")).getByTestId("item-price-result").textContent).toBe("Standard €40 → €0");
   });
 
   it("Save is off until something changes", () => {
@@ -126,7 +126,7 @@ describe("ItemMemberPricesModal", () => {
     fireEvent.click(within(row("seg-coach")).getByRole("button", { name: "€ off" }));
     fireEvent.change(within(row("seg-coach")).getByLabelText("Discount for Pathseekers Coach"), { target: { value: "40" } });
     expect(within(row("seg-coach")).queryByRole("alert")).toBeNull();
-    expect(within(row("seg-coach")).getByTestId("item-price-result").textContent).toBe("Standard €40 → Free for members");
+    expect(within(row("seg-coach")).getByTestId("item-price-result").textContent).toBe("Standard €40 → €0");
     expect(save()).not.toBeDisabled();
     fireEvent.click(save());
     expect(p.onSave).toHaveBeenCalledWith(expect.arrayContaining([{ id: "r2", segmentId: "seg-coach", mode: "FLAT_OFF", value: 4000 }]));

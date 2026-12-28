@@ -164,7 +164,7 @@ describe("sales", () => {
 
   it("says a free checkout was got for free, not bought and not an update", () => {
     const text = renderProductActivitySentence(sale("PURCHASED", { amount: 0, currency: "EUR", quantity: 1 })).text;
-    expect(text).toBe("Bea got this for free");
+    expect(text).toBe("Bea got this at no charge");
     expect(text).not.toMatch(/updated/);
   });
 
@@ -227,7 +227,7 @@ describe("a sale names a guest, its code and its gift", () => {
 
   it("a code that made it free", () => {
     expect(renderProductActivitySentence(sale({ buyerEmail: "g@x.com", amount: 0, currency: "EUR", discount: { code: "FREE", amount: 2500, percentOff: 100 } })).text)
-      .toBe("g@x.com got this for free · used FREE for 100% off");
+      .toBe("g@x.com got this at no charge · used FREE for 100% off");
   });
 
   describe("participants", () => {
@@ -243,11 +243,11 @@ describe("a sale names a guest, its code and its gift", () => {
       expect(say("QUIZ_FAILED", { ...lesson, scorePercent: 40 }).text).toBe("Rita took the quiz Lead with Impact: 40%, not passed yet");
       expect(say("ASSIGNMENT_SENT", lesson).text).toBe("Rita sent their work for Lead with Impact");
     });
-    it("says previewed, with a Free preview note, for someone who never had access", () => {
+    it("says previewed, with a Preview note, for someone who never had access", () => {
       const lesson = { lessonId: "l", lessonTitle: "Lead with Impact", preview: true };
-      expect(say("COURSE_STARTED", lesson)).toEqual({ text: "Rita previewed Lead with Impact", emphasis: "Lead with Impact", note: "Free preview" });
+      expect(say("COURSE_STARTED", lesson)).toEqual({ text: "Rita previewed Lead with Impact", emphasis: "Lead with Impact", note: "Preview" });
       expect(say("LESSON_STARTED", lesson).text).toBe("Rita previewed Lead with Impact");
-      expect(say("LESSON_COMPLETED", lesson)).toMatchObject({ text: "Rita finished Lead with Impact", note: "Free preview" });
+      expect(say("LESSON_COMPLETED", lesson)).toMatchObject({ text: "Rita finished Lead with Impact", note: "Preview" });
       // A client's row carries no note.
       expect(say("LESSON_STARTED", { lessonId: "l", lessonTitle: "Lead with Impact" }).note).toBeUndefined();
     });
