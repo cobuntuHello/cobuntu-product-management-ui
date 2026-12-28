@@ -91,6 +91,34 @@ describe("EditProductDrawer", () => {
     expect(formData.get("ctaText")).toBe("Buy Now");
   }, 10000);
 
+  /*
+   * The cover choice (docs/features/listing-covers.md): a product that
+   * carries one sends it back unchanged; one whose payload has no such field
+   * sends nothing, so an older read can never clear a stored choice.
+   */
+  async function savedCoverStyle(p: Record<string, unknown>): Promise<FormDataEntryValue[]> {
+    const fetchMock = mockFetch([
+      { method: "PUT", url: "/products/p-1/comprehensive", body: { jobId: "j-1" } },
+      { method: "GET", url: "/products/update/status/j-1", body: { status: "completed" } },
+    ]);
+    const user = userEvent.setup();
+    const props = baseProps({ product: p });
+    renderWithConfig(<EditProductDrawer {...props} />);
+    await waitFor(() => expect(screen.getByDisplayValue("Cool product")).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: /^save$/i }));
+    await waitFor(() => expect(props.onSaved).toHaveBeenCalled(), { timeout: 8000 });
+    const put = fetchMock.mock.calls.find(c => (c[1] as RequestInit | undefined)?.method === "PUT")!;
+    return (put[1]!.body as FormData).getAll("coverStyle");
+  }
+
+  it("sends the stored cover choice back as it is", async () => {
+    expect(await savedCoverStyle({ ...product, coverStyle: "seal-deep" })).toEqual(["seal-deep"]);
+  }, 10000);
+
+  it("sends no cover choice when the product payload carries none", async () => {
+    expect(await savedCoverStyle(product)).toEqual([]);
+  }, 10000);
+
   // ── Link deliverables (feat/product-link-deliverable) ──────────────
   const productWithLinks = {
     ...product,

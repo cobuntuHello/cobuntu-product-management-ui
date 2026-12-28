@@ -153,6 +153,9 @@ export function EditProductDrawer({ product, communityTag, isOpen, onClose, onSa
       categoryId: (product as any).categoryId ?? null,
       subCategoryId: (product as any).subCategoryId ?? null,
       mediaItems,
+      // The stored cover choice, only when the product carries the field: a
+      // seeded value is sent back on save, and an absent one must not clear it.
+      ...(product.coverStyle !== undefined ? { coverStyle: product.coverStyle ?? null } : {}),
       productFiles,
       isPaid: !!product.price && product.price > 0,
       price: priceInDollars > 0 ? String(priceInDollars) : "",
@@ -192,6 +195,8 @@ export function EditProductDrawer({ product, communityTag, isOpen, onClose, onSa
       const formData = new FormData();
       formData.append("name", data.name.trim());
       formData.append("description", data.description.trim() || "");
+      // The cover choice, when the form carries one ("" = the first photo).
+      if (data.coverStyle !== undefined) formData.append("coverStyle", data.coverStyle ?? "");
 
       /*
        * Only send a price when this form actually produced one.
@@ -376,6 +381,7 @@ export function EditProductDrawer({ product, communityTag, isOpen, onClose, onSa
              */
             productType={product.productType}
             initialData={initialFormData}
+            listingId={product.id}
             categories={categories}
             // This drawer manages link deliverables itself (below) against the
             // live product, so the form must not render a second link section.

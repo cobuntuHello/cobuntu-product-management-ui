@@ -1,7 +1,7 @@
 "use client";
 
 import { formVariantsHavePaid } from "../lib/paidProduct";
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
 import { Switch } from "../ui/switch";
@@ -11,7 +11,7 @@ import {
 import { EventTags } from "../ui/event-tags";
 import { descriptionToPlainText } from "../lib/htmlToPlainText";
 import { LISTING_NAME_MAX, NAME_COUNTER_FROM, listingNameTooLong } from "../lib/listingNameLimit";
-import { DescriptionDialog, MediaManager, type FramedPhoto } from "@cobuntu/management-ui-shared";
+import { DescriptionDialog, MediaManager, coverFromProduct, type FramedPhoto, type MediaCover } from "@cobuntu/management-ui-shared";
 import { type MediaItem } from "../ui/sortable-media-gallery";
 import { COVER_SIZE_HINT } from "../lib/coverFormat";
 import { replaceWithCrop } from "../lib/replaceWithCrop";
@@ -249,6 +249,15 @@ export interface ProductFormData {
   categoryId: string | null;
   subCategoryId: string | null;
   mediaItems: MediaItem[];
+  /**
+   * The made cover the seller chose over the photos (backend
+   * docs/features/listing-covers.md): one of the nine ids, or null for "the
+   * first photo is the cover". Present only once the seller changed it, or
+   * when `initialData` carried it, so a form that never offered the picker
+   * never clears a stored choice. Sent as the `coverStyle` form field ("" for
+   * null).
+   */
+  coverStyle?: string | null;
   productFiles: UploadedFile[];
   /** External link deliverables staged on the form — revealed to verified
    *  buyers post-purchase (feat/create-form-link). Persisted on create via the
@@ -432,6 +441,13 @@ export interface ProductFormProps {
    */
   categories?: CategoryOption[];
   initialData?: Partial<ProductFormData>;
+  /**
+   * The product's id: the wizard's draft row (which the created product keeps)
+   * or the product being edited. Given, the photos offer the cover picker, and
+   * the made cover shown is the one the product has (it is picked from the
+   * id). Absent, the first photo is the cover, as before.
+   */
+  listingId?: string;
   onChange?: (data: ProductFormData) => void;
   showErrors?: boolean;
   /**
@@ -578,7 +594,7 @@ export function ProductForm(props: ProductFormProps) {
   );
 }
 
-function ProductFormInner({ communityTag, initialData, onChange, showErrors, showTiers, hideVisibility, hideApproval, hideRepeatPurchase, categories, membershipTiers = [], initialViewTierIds, initialBuyTierIds, productType = "DIGITAL", showLinkDeliverables = true, page = "all", showMemberPricing = false, memberPricingScope, labels, stripeStatusOverride, ownership = "community", memberPricingApi, defaultCurrency, userName, userAvatar, communityName, communityIcon }: ProductFormProps) {
+function ProductFormInner({ communityTag, initialData, listingId, onChange, showErrors, showTiers, hideVisibility, hideApproval, hideRepeatPurchase, categories, membershipTiers = [], initialViewTierIds, initialBuyTierIds, productType = "DIGITAL", showLinkDeliverables = true, page = "all", showMemberPricing = false, memberPricingScope, labels, stripeStatusOverride, ownership = "community", memberPricingApi, defaultCurrency, userName, userAvatar, communityName, communityIcon }: ProductFormProps) {
   const tp = useProductT("marketplaceUi.productUi");
   /* Merged once rather than at each use, so a partial override cannot leave
    * one string reading "course" beside another still reading "product". */
@@ -611,6 +627,26 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
   const descriptionPreview = descriptionToPlainText(description);
   const [tags, setTags] = useState<Tag[]>(initialData?.tags || []);
   const [mediaItems, setMediaItems] = useState<MediaItem[]>(initialData?.mediaItems || []);
+  /*
+   * THE COVER CHOICE (ProductFormData.coverStyle). `coverStyleSent` records
+   * that the seller changed it (or the caller seeded it), so the field is
+   * emitted only then. The made cover is drawn from the name, the kind and the
+   * seller this form shows.
+   */
+  const [coverStyle, setCoverStyle] = useState<string | null>(initialData?.coverStyle ?? null);
+  const coverStyleSent = useRef(initialData?.coverStyle !== undefined);
+  const chooseCoverStyle = useCallback((next: string | null) => {
+    coverStyleSent.current = true;
+    setCoverStyle(next);
+  }, []);
+  const imagesCover = useMemo<MediaCover | null>(() => listingId ? {
+    listing: coverFromProduct(
+      { id: listingId, name, productType },
+      { sellerName: (ownership === "community" ? communityName : userName) ?? null },
+    ),
+    style: coverStyle,
+    onStyleChange: chooseCoverStyle,
+  } : null, [listingId, name, productType, ownership, communityName, userName, coverStyle, chooseCoverStyle]);
   // Deliverables (files / external links / licence) now live INSIDE each
   // variant (VariantEditView), not at the product level, so the old
   // product-level productFiles / links state and their modals are gone. The
@@ -1065,6 +1101,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
     const paid = named.some(t => t.priceMode === "pwyw" || (!!t.price && parseFloat(t.price) > 0));
     onChange?.({
       name, description, tags, categoryId, subCategoryId, mediaItems,
+      ...(coverStyleSent.current ? { coverStyle } : {}),
       /*
        * Product-level deliverables are retired: files, external links, and the
        * licence now live INSIDE each variant (VariantEditView → the DraftTier
@@ -1158,7 +1195,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
       // v2 slices only (T-421); the drawer and admin ("all") keep per-variant forms.
       ...(page === "details" || page === "tickets" || page === "access" ? { sharedForm, stockLimit } : {}),
     });
-  }, [name, description, tags, categoryId, subCategoryId, mediaItems, currency, recurringInterval, ctaText, viewAccess, buyAccess, requiresApproval, refundPolicy, valueLines, learnPoints, allowRepeatPurchase, hideRepeatPurchase, tiers, donation, condition, parcelClass, isPhysical, memberPricingError, sharedForm, stockLimit, itemMemberPricing, showMemberPricing]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [name, description, tags, categoryId, subCategoryId, mediaItems, currency, recurringInterval, ctaText, viewAccess, buyAccess, requiresApproval, refundPolicy, valueLines, learnPoints, allowRepeatPurchase, hideRepeatPurchase, tiers, donation, condition, parcelClass, isPhysical, memberPricingError, sharedForm, stockLimit, itemMemberPricing, showMemberPricing, coverStyle]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Configured tiers drive the Pricing row summary + tier cards. A blank
   // seed tier ("Standard") counts once the user has named it.
@@ -1350,6 +1387,7 @@ function ProductFormInner({ communityTag, initialData, onChange, showErrors, sho
         maxItems={5}
         hint={tp("productForm.bestAt", { size: COVER_SIZE_HINT })}
         commit={commitPhoto}
+        cover={imagesCover}
       />
       </>)}
 

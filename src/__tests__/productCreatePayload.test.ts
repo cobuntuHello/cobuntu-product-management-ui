@@ -225,6 +225,20 @@ describe("draft reconciliation", () => {
     });
 });
 
+describe("the cover (docs/features/listing-covers.md)", () => {
+    it("sends the made cover the seller chose", () => {
+        expect(all(buildProductCreateFormData(input({ data: formData({ coverStyle: "masthead-page" }) })), "coverStyle")).toEqual(["masthead-page"]);
+    });
+
+    it("sends \"\" for a choice set back to the first photo (multipart has no null)", () => {
+        expect(all(buildProductCreateFormData(input({ data: formData({ coverStyle: null }) })), "coverStyle")).toEqual([""]);
+    });
+
+    it("sends nothing when the seller never touched it", () => {
+        expect(buildProductCreateFormData(input()).get("coverStyle")).toBeNull();
+    });
+});
+
 describe("optional fields are omitted, not blanked", () => {
     /*
      * An empty string is a foreign key to nothing. The backend treats an absent
