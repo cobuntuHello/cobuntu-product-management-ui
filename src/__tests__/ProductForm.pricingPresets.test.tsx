@@ -60,14 +60,14 @@ describe("preset-card selection sync", () => {
 
   it("selects Free when price is 0 and donations are off", () => {
     renderWithConfig(<ProductForm {...base} initialData={{ tiers: [seedTier("0")] }} />);
-    expect(screen.getByRole("button", { name: /^Free$/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /^No charge$/ })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: /^Paid/ })).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByRole("button", { name: "Free with donations" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "No charge, with donations" })).toHaveAttribute("aria-pressed", "false");
   });
 
   it("shows the pick as a brand ring, one treatment for every preset (refined look)", () => {
     renderWithConfig(<ProductForm {...base} initialData={{ tiers: [seedTier("0")] }} />);
-    const picked = screen.getByRole("button", { name: /^Free$/ });
+    const picked = screen.getByRole("button", { name: /^No charge$/ });
     expect(picked.className).toContain("shadow-[inset_0_0_0_1px_var(--brand-color,#151515)]");
     expect(picked.className).not.toMatch(/emerald|violet|blue-/);
     expect(screen.getByRole("button", { name: /^Paid/ }).className).toContain("border-black/[.08]");
@@ -76,15 +76,15 @@ describe("preset-card selection sync", () => {
   it("selects Paid when price is positive and donations are off", () => {
     renderWithConfig(<ProductForm {...base} initialData={{ tiers: [seedTier("25")] }} />);
     expect(screen.getByRole("button", { name: /^Paid/ })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: /^Free$/ })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: /^No charge$/ })).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("selects Free with donations when price is 0 and donations are on", () => {
+  it("selects No charge, with donations when price is 0 and donations are on", () => {
     renderWithConfig(<ProductForm {...base} initialData={{
       tiers: [seedTier("0")],
       donation: { enabled: true, mode: "fixed", amounts: ["5"], minAmount: "", currency: "EUR", label: "" },
     }} />);
-    expect(screen.getByRole("button", { name: "Free with donations" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "No charge, with donations" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("still highlights Paid when price is positive AND donations are on (closest match, per spec)", () => {
@@ -93,27 +93,27 @@ describe("preset-card selection sync", () => {
       donation: { enabled: true, mode: "fixed", amounts: ["5"], minAmount: "", currency: "EUR", label: "" },
     }} />);
     expect(screen.getByRole("button", { name: /^Paid/ })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "Free with donations" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "No charge, with donations" })).toHaveAttribute("aria-pressed", "false");
   });
 });
 
 describe("reset-confirm guard on preset taps", () => {
   // These tests are about the discard-confirm flow, not the Stripe gate —
-  // pass a connected override so "Free with donations" / the donations row
+  // pass a connected override so "No charge, with donations" / the donations row
   // behave exactly as they did before the gate existed.
   const connected = { stripeStatusOverride: { connected: true } };
 
   it("applies immediately with no modal on a pristine form", () => {
     renderWithConfig(<ProductForm {...base} {...connected} />);
-    fireEvent.click(screen.getByRole("button", { name: "Free with donations" }));
+    fireEvent.click(screen.getByRole("button", { name: "No charge, with donations" }));
     // No discard prompt — nothing was configured yet to lose.
     expect(screen.queryByText("Replace your pricing setup?")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Free with donations" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "No charge, with donations" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("applies immediately when the tapped preset already matches the current state", () => {
     renderWithConfig(<ProductForm {...base} {...connected} initialData={{ tiers: [blankTier({ currency: "EUR" })] }} />);
-    fireEvent.click(screen.getByRole("button", { name: /^Free$/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^No charge$/ }));
     expect(screen.queryByText("Replace your pricing setup?")).not.toBeInTheDocument();
   });
 
@@ -124,24 +124,24 @@ describe("reset-confirm guard on preset taps", () => {
     // in the donations window: open the row, turn it on, Save.
     enableDonationsByHand();
 
-    fireEvent.click(screen.getByRole("button", { name: /^Free$/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^No charge$/ }));
     expect(screen.getByText("Replace your pricing setup?")).toBeInTheDocument();
 
     // Cancelling keeps the manual config intact.
     fireEvent.click(screen.getByRole("button", { name: "Keep my setup" }));
     expect(screen.queryByText("Replace your pricing setup?")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Free with donations" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "No charge, with donations" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("applies the preset once the discard is confirmed", async () => {
     renderWithConfig(<ProductForm {...base} {...connected} />);
     enableDonationsByHand();
 
-    fireEvent.click(screen.getByRole("button", { name: /^Free$/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^No charge$/ }));
     fireEvent.click(screen.getByRole("button", { name: "Use preset" }));
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /^Free$/ })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("button", { name: /^No charge$/ })).toHaveAttribute("aria-pressed", "true");
     });
   });
 });
@@ -233,13 +233,13 @@ describe("the Paid preset respects the Stripe-connected gate", () => {
   });
 });
 
-describe("the 'Free with donations' preset respects the same Stripe-connected gate", () => {
+describe("the 'No charge, with donations' preset respects the same Stripe-connected gate", () => {
   // Donations are charged through the same Connect account a priced tier is
   // — this used to have NO Stripe awareness at all; it now mirrors "Paid"
   // exactly: muted visual + redirect-to-connect, never a disabled dead card.
   it("stays clickable, shows the locked copy, and does not enable donations until connected", () => {
     renderWithConfig(<ProductForm {...base} />);
-    const donationsButton = screen.getByRole("button", { name: "Free with donations" });
+    const donationsButton = screen.getByRole("button", { name: "No charge, with donations" });
     expect(donationsButton).not.toBeDisabled();
     expect(within(donationsButton).getByText(/Connect Stripe to sell for a price/)).toBeInTheDocument();
     fireEvent.click(donationsButton);
@@ -255,7 +255,7 @@ describe("the 'Free with donations' preset respects the same Stripe-connected ga
     renderWithConfig(
       <ProductForm {...base} stripeStatusOverride={{ connected: false, connectUrl: "https://connect.stripe.com/x" }} />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Free with donations" }));
+    fireEvent.click(screen.getByRole("button", { name: "No charge, with donations" }));
     expect(hrefSpy).not.toHaveBeenCalled();
     expect(screen.getByText(/Connect Stripe to accept payments/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Continue to Stripe/ }));
@@ -265,7 +265,7 @@ describe("the 'Free with donations' preset respects the same Stripe-connected ga
   it("applies once connected", async () => {
     connectStripe();
     renderWithConfig(<ProductForm {...base} />);
-    const donationsButton = await screen.findByRole("button", { name: "Free with donations" });
+    const donationsButton = await screen.findByRole("button", { name: "No charge, with donations" });
     await waitFor(() => {
       expect(within(donationsButton).queryByText(/Connect Stripe to sell for a price/)).not.toBeInTheDocument();
     });
@@ -283,7 +283,7 @@ describe("the 'Free with donations' preset respects the same Stripe-connected ga
     expect(screen.getByRole("button", { name: /^save$/i })).toBeDisabled();
     fireEvent.click(screen.getByRole("switch", { name: /enable donations/i }));
     // Blocked: the preset card never flips to selected.
-    expect(screen.getByRole("button", { name: "Free with donations" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "No charge, with donations" })).toHaveAttribute("aria-pressed", "false");
   });
 });
 

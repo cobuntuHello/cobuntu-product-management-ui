@@ -30,7 +30,7 @@ export function variantTakesMemberPricing(t: Pick<DraftTier, "price" | "priceMod
 function describe(row: MemberPricingUpsert, currency: string): string {
   switch (row.mode) {
     case "FREE":
-      return getProductT("marketplaceUi.productUi")("memberPrices.free");
+      return formatMoney(0, currency.toUpperCase());
     case "PERCENT_OFF":
       return getProductT("marketplaceUi.productUi")("memberPrices.percentOff", { value: percentOffValue(row.value ?? 0) ?? 0 });
     case "FLAT_OFF":
