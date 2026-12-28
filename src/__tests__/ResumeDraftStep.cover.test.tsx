@@ -20,9 +20,10 @@ describe("the drafts list", () => {
     const course = render(<ResumeDraftStep drafts={[draft("c")]} onResume={vi.fn()} communityName="Pathseekers" wizardKind="course" />);
     const physical = render(<ResumeDraftStep drafts={[draft("p", { productType: "PHYSICAL" })]} onResume={vi.fn()} communityName="Pathseekers" />);
     const digital = render(<ResumeDraftStep drafts={[draft("d")]} onResume={vi.fn()} communityName="Pathseekers" />);
-    const markOf = (c: HTMLElement) => c.querySelector("[data-cover] svg")?.getAttribute("class") ?? "";
-    expect(markOf(course.container)).toMatch(/graduation/i);
-    expect(markOf(physical.container)).toMatch(/package/i);
-    expect(markOf(digital.container)).toMatch(/file/i);
+    // The shared cover names the mark it drew (management-ui-shared 0.202.1).
+    const markOf = (c: HTMLElement) => c.querySelector("[data-cover] [data-cover-mark]")?.getAttribute("data-cover-mark");
+    expect(markOf(course.container)).toBe("course");
+    expect(markOf(physical.container)).toBe("physical");
+    expect(markOf(digital.container)).toBe("digital");
   });
 });
