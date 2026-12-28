@@ -3,7 +3,7 @@
 import * as React from "react";
 import { ModalShell } from "../page/helpers";
 import { type MediaItem } from "../ui/sortable-media-gallery";
-import { MediaManager, type FramedPhoto } from "@cobuntu/management-ui-shared";
+import { MediaManager, coverFromProduct, type FramedPhoto } from "@cobuntu/management-ui-shared";
 import { replaceWithCrop } from "../lib/replaceWithCrop";
 import { useProductManagementConfig } from "../config";
 import { uploadNewGalleryItems } from "../lib/productMediaUpload";
@@ -40,6 +40,12 @@ import { ModalHeading, MODAL_BUTTON_PRIMARY, MODAL_BUTTON_PRIMARY_STYLE, MODAL_B
  * (uploadNewGalleryItems, ../lib/productMediaUpload.ts) and only a path round-
  * trips through our API, so `/comprehensive` only ever carries ids.
  * docs/features/product-media-direct-upload.md (cobuntu-backend-monorepo)
+ *
+ * THE COVER (docs/features/listing-covers.md, same repo): the product always
+ * has one, its first photo or a cover made from its facts. The seller can
+ * choose a made cover over the photos; Save sends `coverStyle` only when that
+ * choice changed ("" = back to the first photo), so the photos stay as they
+ * are either way.
  */
 export function ProductMediaModal({
   product,
@@ -75,6 +81,8 @@ export function ProductMediaModal({
   );
 
   const [items, setItems] = React.useState<MediaItem[]>(initial);
+  const storedStyle: string | null = product?.coverStyle ?? null;
+  const [coverStyle, setCoverStyle] = React.useState<string | null>(storedStyle);
   const [saving, setSaving] = React.useState(false);
 
   async function save() {
@@ -112,6 +120,7 @@ export function ProductMediaModal({
         .filter((m) => m.id && m.focal)
         .map((m) => ({ id: m.id, x: m.focal!.x, y: m.focal!.y }));
       if (focal.length > 0) formData.append("mediaFocal", JSON.stringify(focal));
+      if (coverStyle !== storedStyle) formData.append("coverStyle", coverStyle ?? "");
 
       const res = await fetch(`${apiBaseUrl}/api/users/me/products/${product.id}/comprehensive`, {
         method: "PUT",
@@ -176,6 +185,11 @@ export function ProductMediaModal({
               ? replaceWithCrop(replacing, photo.dataUrl)
               : { id: crypto.randomUUID(), preview: photo.dataUrl, type: "image", file: photo.file }}
           addVideo={(file: File): MediaItem => ({ id: crypto.randomUUID(), file, preview: URL.createObjectURL(file), type: "video" })}
+          cover={{
+            listing: coverFromProduct(product, { sellerName: (product?.owner || product?.user)?.name ?? null }),
+            style: coverStyle,
+            onStyleChange: setCoverStyle,
+          }}
         />
       </div>
 

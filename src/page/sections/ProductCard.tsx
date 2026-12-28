@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { formatMoney, MadeCover, coverFromProduct } from "@cobuntu/management-ui-shared";
+import { formatMoney, MadeCover, coverFromProduct, isCoverStyle } from "@cobuntu/management-ui-shared";
 import { useState } from "react";
 import { PencilIcon } from "../helpers";
 import { useProductManagementConfig } from "../../config";
@@ -143,9 +143,14 @@ export function ProductCard({
    */
   const bannerMedia = sortedMedia.find((m: any) => m.isBanner) ?? sortedMedia[0];
   const legacyBanner: string | null = product?.cardImageUrl || product?.bannerImageUrl || null;
-  const bannerUrl: string | null = bannerMedia?.url ?? legacyBanner;
-  /* The rail carries every image that is not the banner, in order. */
-  const railMedia = sortedMedia.filter((m: any) => m !== bannerMedia);
+  /*
+   * A made cover the seller chose (coverStyle) leads instead of the banner
+   * photo, which then joins the rail: the photos are all still the product's.
+   */
+  const madeCoverChosen = isCoverStyle(product?.coverStyle);
+  const bannerUrl: string | null = madeCoverChosen ? null : bannerMedia?.url ?? legacyBanner;
+  /* The rail carries every image that is not the cover, in order. */
+  const railMedia = madeCoverChosen ? sortedMedia : sortedMedia.filter((m: any) => m !== bannerMedia);
 
   return (
     <div className="rounded-2xl bg-white shadow-sm ring-1 ring-zinc-100 overflow-hidden">
@@ -179,15 +184,16 @@ export function ProductCard({
             {canEdit && (
               <button
                 onClick={onEditMedia}
-                aria-label={bannerUrl ? tp("productCard.manageImages") : tp("productCard.addImages")}
+                aria-label={bannerUrl || sortedMedia.length ? tp("productCard.manageImages") : tp("productCard.addImages")}
                 className="absolute inset-0 w-full h-full z-10 cursor-pointer"
                 style={{ bottom: "40px" }}
               />
             )}
 
             {/*
-              The gallery's banner photo; with no photo, the product's made
-              cover, the one every other place shows. The rail below keeps the
+              The gallery's banner photo; with no photo, or when the seller
+              chose a made cover over the photos (coverStyle), the product's
+              made cover, the one every other place shows. The rail below keeps the
               add tile, so a seller still sees where photos go.
             */}
             {bannerUrl ? (

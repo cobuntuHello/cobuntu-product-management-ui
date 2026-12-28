@@ -302,6 +302,9 @@ export function buildProductCreateFormData(input: ProductCreatePayloadInput): Fo
         // A staged file is already in the bucket; it is named below, not re-sent.
         if (item.file && !staged?.has(item.file)) formData.append("media", item.file);
     }
+    // The made cover the seller chose over the photos, when they touched it.
+    // Multipart has no null: "" is "the first photo is the cover".
+    if (data.coverStyle !== undefined) formData.append("coverStyle", data.coverStyle ?? "");
     /*
      * Per-variant deliverables. Each variant's file bytes go over the
      * `tierFiles:<index>` multipart channel; links ride inside the tier JSON

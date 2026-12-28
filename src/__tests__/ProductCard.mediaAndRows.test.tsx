@@ -59,6 +59,21 @@ beforeEach(() => {
 });
 
 describe("the media column", () => {
+  it("leads with the made cover the seller chose, and keeps every photo in the rail", () => {
+    const { container } = renderCard({ coverStyle: "seal-deep" });
+    const frame = container.querySelector(".aspect-\\[4\\/3\\]")!;
+    expect(frame.querySelector("[data-cover]")).toBeTruthy();
+    expect(frame.querySelector('img[src="https://example.com/1.jpg"]')).toBeNull();
+    const imgs = Array.from(container.querySelectorAll("img")).map((i) => i.getAttribute("src"));
+    for (const n of [1, 2, 3]) expect(imgs).toContain(`https://example.com/${n}.jpg`);
+    expect(screen.getAllByLabelText("Manage images").length).toBeGreaterThan(0);
+  });
+
+  it("ignores a stored value that is not one of the covers", () => {
+    const { container } = renderCard({ coverStyle: "sparkles" });
+    expect(Array.from(container.querySelectorAll("img"))[0].getAttribute("src")).toBe("https://example.com/1.jpg");
+  });
+
   it("leads with the first image and shows the rest as a strip", () => {
     const { container } = renderCard();
     const imgs = Array.from(container.querySelectorAll("img")).map((i) => i.getAttribute("src"));

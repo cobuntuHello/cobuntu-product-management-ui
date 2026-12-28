@@ -778,6 +778,9 @@ function WizardInner({
             ) : (
               <ProductForm
                 key={draftRow?.id ?? "fresh"}
+                // The row this wizard writes, which the created product keeps:
+                // the cover picker draws the made cover the product will have.
+                listingId={autosaveIdRef.current || undefined}
                 page={step === "commerce" ? "commerce" : step === "settings" ? "settings" : "listing"}
                 membershipTiers={membershipTiers}
                 communityTag={communityTag}
