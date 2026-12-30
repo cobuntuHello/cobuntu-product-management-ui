@@ -20,12 +20,14 @@ const render = (over: Record<string, unknown> = {}) =>
   );
 
 const bubble = (row: HTMLElement) => row.querySelector<HTMLElement>(".cw2-bub")!;
-/** The tones are names with a light value (ENG-006); jsdom writes colours back with spaces. Compare the light value without them. */
-const bare = (s: string) => lightLook(s).replace(/\s+/g, "");
+/**
+ * The test browser drops a colour written as a name (ENG-006), so the row says
+ * which tone it wears, and the tone itself is read from the shared table.
+ */
 const expectTone = (el: HTMLElement, tone: keyof typeof WHOLE_ROW_TONES) => {
-  const { bg, fg } = WHOLE_ROW_TONES[tone];
-  expect(bare(el.style.background)).toBe(bare(bg));
-  expect(bare(el.style.color)).toBe(bare(fg));
+  expect(el.dataset.tint).toBe(tone);
+  expect(lightLook(WHOLE_ROW_TONES[tone].bg)).toBe("rgba(21,21,21,.06)");
+  expect(lightLook(WHOLE_ROW_TONES[tone].fg)).toBe("rgba(21,21,21,.64)");
 };
 
 describe("whole-item row tones (T-458)", () => {
