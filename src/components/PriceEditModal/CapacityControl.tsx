@@ -72,7 +72,7 @@ export function CapacityControl({ value, onChange, sold, max, isCourse }: Capaci
       data-testid="capacity-control"
     >
       <div className="flex flex-wrap items-center gap-x-[14px] gap-y-2">
-        <span aria-hidden className="flex flex-none text-[color:var(--mg-warn,#8f5c38)]">
+        <span aria-hidden className="flex flex-none text-[color:var(--mg-tile-ink,#8f5c38)]">
           <Ticket size={18} strokeWidth={1.9} />
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">

@@ -166,16 +166,14 @@ export function CategoryPickerRow({
           />
         ) : summary ? (
           <span
-            className="flex items-center justify-center w-[30px] h-[30px] rounded-full text-white shrink-0"
-            style={{ background: "var(--brand-color, #18181b)" }}
+            className="flex items-center justify-center w-[30px] h-[30px] rounded-full shrink-0"
+            style={{ background: "var(--brand-color, #18181b)", color: "var(--brand-on, #fff)" }}
           >
             <Check className="h-4 w-4" strokeWidth={3.5} />
           </span>
         ) : (
-          // Colored badge, matching the other basics-step rows
-          // (description=amber, tags=purple, CTA=blue) — teal keeps this
-          // row visually distinct from the other three.
-          <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full bg-teal-100 text-teal-600 shrink-0">
+          // The same neutral disc as the rows around it (description, tags, CTA).
+          <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full bg-black/[.06] text-black/[.64] shrink-0">
             <FolderTree className="h-4 w-4" />
           </span>
         )}

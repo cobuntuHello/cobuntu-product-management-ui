@@ -168,14 +168,14 @@ export function ItemMemberPricesModal({
         {/* Variants that keep their own member prices are not touched by this window; say so, with a way there. */}
         {own.map((t) => (
           <div key={t.key} className="flex items-center gap-2.5 mt-3 px-1 text-[13.5px] text-zinc-600" data-testid="item-prices-own-line">
-            <Ticket size={16} color="#b45309" aria-hidden className="shrink-0" />
+            <Ticket size={16} aria-hidden className="shrink-0" style={{ color: "var(--mg-tile-ink,#b45309)" }} />
             <span className="flex-1 min-w-0">{tp("itemMemberPrices.keepsOwn", { name: t.name.trim() })}</span>
             {onEditTier && (
               <button
                 type="button"
                 onClick={() => onEditTier(t.key)}
                 className="inline-flex items-center h-11 font-semibold cursor-pointer"
-                style={{ color: "var(--mg-warn,#8f5c38)" }}
+                style={{ color: "var(--mg-tile-ink,#8f5c38)" }}
               >
                 {tp("itemMemberPrices.edit")}
                 <ChevronRight size={15} aria-hidden />
