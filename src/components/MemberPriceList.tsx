@@ -7,7 +7,7 @@ import { getSymbol } from "./PriceEditModal/helpers";
 import type { CommunitySegment } from "./PriceEditModal/member-pricing";
 import { shortMoney, type ItemPriceDraftRow } from "./itemMemberPricing";
 
-const BORDER = "rgba(21,21,21,.12)";
+const BORDER = "color-mix(in srgb,var(--mg-ink,#151515) 12%,transparent)";
 const ACCENT = "#cc8450";
 export const MEMBER_PRICE_ERROR = "#b42318";
 /**
@@ -67,7 +67,7 @@ export function MemberPriceList({
 
   return (
     <>
-      <div style={{ background: "#fff", border: "1px solid rgba(21,21,21,.08)", borderRadius: 14 }}>
+      <div style={{ background: "var(--mg-paper,#fff)", border: "1px solid color-mix(in srgb,var(--mg-ink,#151515) 8%,transparent)", borderRadius: 14 }}>
         {rows.map((r, i) => {
           const seg = segments.find((s) => s.id === r.segmentId);
           const name = seg?.name ?? "";
@@ -97,7 +97,7 @@ export function MemberPriceList({
               {r.on && (
                 <>
                   <div className="flex items-center gap-2.5 flex-wrap" style={{ margin: "4px 0 6px" }}>
-                    <span role="group" aria-label={tp("itemMemberPrices.kindLabel")} className="inline-flex gap-0.5 p-[3px] rounded-xl bg-[#f4f4f5]">
+                    <span role="group" aria-label={tp("itemMemberPrices.kindLabel")} className="inline-flex gap-0.5 p-[3px] rounded-xl bg-[color:var(--mg-well-flat,#f4f4f5)]">
                       {(["percent", "amount"] as const).map((k) => {
                         const pressed = r.kind === k;
                         return (
@@ -108,8 +108,8 @@ export function MemberPriceList({
                             onClick={() => pressed || onPatch(r.segmentId, { kind: k, value: "" })}
                             className="flex items-center h-[38px] px-3.5 rounded-[9px] text-[14px] cursor-pointer"
                             style={pressed
-                              ? { background: "#fff", color: "#18181b", fontWeight: 600, boxShadow: `0 1px 2px rgba(0,0,0,.08),0 0 0 2px ${BORDER}` }
-                              : { color: "#52525b", fontWeight: 500 }}
+                              ? { background: "var(--mg-paper,#fff)", color: "var(--mg-ink,#18181b)", fontWeight: 600, boxShadow: `0 1px 2px rgba(0,0,0,.08),0 0 0 2px ${BORDER}` }
+                              : { color: "var(--mg-ink2,#52525b)", fontWeight: 500 }}
                           >
                             {k === "percent" ? tp("itemMemberPrices.percentOff") : tp("itemMemberPrices.amountOff", { symbol: sym })}
                           </button>
@@ -217,7 +217,7 @@ export function MemberPriceToggle({ on, label, onChange }: { on: boolean; label:
       <span
         aria-hidden
         className="relative block w-10 h-6 rounded-full transition-colors"
-        style={{ background: on ? ACCENT : "#d4d4d8" }}
+        style={{ background: on ? ACCENT : "var(--mg-track,#d4d4d8)" }}
       >
         <span
           className="absolute top-[3px] w-[18px] h-[18px] rounded-full bg-white transition-[left]"

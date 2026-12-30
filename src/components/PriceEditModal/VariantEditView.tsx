@@ -207,7 +207,7 @@ export function VariantEditView({
             <label htmlFor="variant-v2-name" className="text-[12.5px] font-medium text-zinc-400">{tp("variantEditView.variantNameV2")}</label>
             <span
               className="flex h-[46px] items-center gap-2 rounded-[12px] border bg-white px-3 transition-colors"
-              style={nameFocused ? { borderColor: "#cc8450", boxShadow: "0 0 0 3px color-mix(in srgb,#cc8450 14%,transparent)" } : { borderColor: "rgba(21,21,21,.12)" }}
+              style={nameFocused ? { borderColor: "#cc8450", boxShadow: "0 0 0 3px color-mix(in srgb,#cc8450 14%,transparent)" } : { borderColor: "color-mix(in srgb,var(--mg-ink,#151515) 12%,transparent)" }}
             >
               <input
                 id="variant-v2-name" value={t.name} maxLength={TIER_NAME_MAX}
@@ -373,7 +373,7 @@ export function VariantEditView({
         ) : (
           <Eyebrow>{tp("common.pricing")}</Eyebrow>
         )}
-        <div className={v2 ? (morePricing ? "mt-3 rounded-2xl bg-[#fff] p-4" : "hidden") : "mt-2"}>
+        <div className={v2 ? (morePricing ? "mt-3 rounded-2xl bg-[color:var(--mg-paper,#fff)] p-4" : "hidden") : "mt-2"}>
           <BasicsStep
             t={t}
             onUpdate={onUpdate}

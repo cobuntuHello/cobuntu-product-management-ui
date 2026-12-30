@@ -4,6 +4,7 @@
  * read-only explanation as the header's "Your access" card.
  */
 import type { ComponentProps } from "react";
+import { lightLook } from "@cobuntu/management-ui-shared";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { OverviewActionCards, QUICK_ACTIONS_CSS } from "../page/sections/OverviewActionCards";
@@ -67,7 +68,7 @@ describe("the tab strip, as the event page draws it", () => {
     render(<ProductSectionsNav activeView="pricing" onViewChange={() => {}} />);
     const active = screen.getByRole("button", { name: "Pricing" });
     expect(active.getAttribute("aria-current")).toBe("page");
-    expect(active.className).toContain("shadow-[inset_0_-2px_0_#151515]");
+    expect(lightLook(active.className)).toContain("shadow-[inset_0_-2px_0_#151515]");
     expect(screen.getByRole("button", { name: "Overview" }).className).not.toContain("shadow-[inset");
     expect(screen.getByRole("button", { name: "Overview" }).getAttribute("aria-current")).toBeNull();
   });

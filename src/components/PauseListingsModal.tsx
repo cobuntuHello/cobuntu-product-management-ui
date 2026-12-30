@@ -91,7 +91,7 @@ export function PauseListingsModal({ productId, kind, listings, onClose, onDone,
           </ul>
         </DialogSection>
       ) : null}
-      <style>{`.pmui-pause-pill{flex:none;padding:2px 10px;border-radius:999px;background:#fdf0dc;color:#7c3a06;font-size:12.5px;font-weight:500}`}</style>
+      <style>{`.pmui-pause-pill{flex:none;padding:2px 10px;border-radius:999px;background:var(--mg-warn-wash,#fdf0dc);color:var(--mg-warn,#7c3a06);font-size:12.5px;font-weight:500}`}</style>
       <div className={listings.length > 0 ? "mt-4" : undefined}>
         <DialogNote tone="green" icon={PEOPLE} title={course ? t("keepsPurchasesCourse") : t("keepsPurchases")}>
           {t("keepsPurchasesBody")}

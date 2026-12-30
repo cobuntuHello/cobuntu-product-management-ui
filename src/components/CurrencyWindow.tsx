@@ -68,13 +68,13 @@ export function CurrencyWindow({
               onClick={() => setDraft(c.code)}
               data-testid={`currency-option-${c.code}`}
               className="flex min-h-[52px] w-full items-center gap-3.5 rounded-[14px] px-3.5 text-left transition-colors"
-              style={picked ? { background: "color-mix(in srgb, var(--cw2-accent, #cc8450) 14%, #fff)" } : undefined}
+              style={picked ? { background: "color-mix(in srgb, var(--cw2-accent, #cc8450) 14%, var(--mg-paper,#fff))" } : undefined}
             >
               {/* Picked: the leading symbol becomes the check. */}
               <span
                 aria-hidden
                 className="flex h-10 w-10 flex-none items-center justify-center rounded-full text-[14px] font-bold"
-                style={picked ? { background: "#fff", color: "var(--cw2-edge, #3f5a46)" } : { background: "#f4f4f5", color: "#3f3f46" }}
+                style={picked ? { background: "var(--mg-paper,#fff)", color: "var(--cw2-edge, #3f5a46)" } : { background: "var(--mg-well-flat,#f4f4f5)", color: "var(--mg-ink2,#3f3f46)" }}
               >
                 {picked ? <Check size={18} strokeWidth={2.4} /> : c.symbol}
               </span>

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { lightLook } from "@cobuntu/management-ui-shared";
 import { screen, waitFor, fireEvent, cleanup, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { PriceEditModal } from "../components/PriceEditModal";
@@ -171,13 +172,13 @@ describe("the product's amount off against a variant that inherits it", () => {
     renderWithConfig(<PriceEditModal {...p} />);
     const rowErr = await screen.findByTestId("tier-row-error");
     expect(rowErr.textContent).toBe("VIPs gets €15 off, more than this variant costs");
-    expect(rowErr).toHaveStyle({ color: "#b42318" });
+    expect(lightLook(rowErr.getAttribute("style") ?? "")).toContain("color: #b42318");
     expect(screen.queryByTestId("tier-row-warning")).toBeNull();
     await user.click(screen.getByRole("button", { name: /Pro/ }));
     const err = await screen.findByTestId("variant-over-price-error");
     expect(err.textContent).toBe(OVER);
     expect(err).toHaveAttribute("role", "alert");
-    expect(err).toHaveStyle({ color: "#b42318" });
+    expect(lightLook(err.getAttribute("style") ?? "")).toContain("color: #b42318");
     expect(screen.queryByTestId("variant-free-warning")).toBeNull();
     await user.click(screen.getByRole("button", { name: /^save$/i }));
     await waitFor(() => expect(p.showToast).toHaveBeenCalledWith(OVER));
@@ -193,11 +194,11 @@ describe("the product's amount off against a variant that inherits it", () => {
     const rowWarn = await screen.findByTestId("tier-row-warning");
     expect(rowWarn.textContent).toBe("VIPs would pay nothing for this variant");
     // Amber, not the red of the error that blocks (as the events package's MemberPriceWarning).
-    expect(rowWarn).toHaveStyle({ color: "#b45309" });
+    expect(lightLook(rowWarn.getAttribute("style") ?? "")).toContain("color: #b45309");
     expect(screen.queryByTestId("tier-row-error")).toBeNull();
     await user.click(screen.getByRole("button", { name: /Pro/ }));
     const warn = await screen.findByTestId("variant-free-warning");
-    expect(warn).toHaveStyle({ color: "#b45309" });
+    expect(lightLook(warn.getAttribute("style") ?? "")).toContain("color: #b45309");
     expect(warn).not.toHaveAttribute("role", "alert");
     expect(screen.queryByTestId("variant-over-price-error")).toBeNull();
     await user.click(screen.getByRole("button", { name: /^save$/i }));

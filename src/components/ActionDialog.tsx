@@ -107,8 +107,8 @@ const toneRules = (Object.keys(ACTION_TONES) as ActionTone[])
 export const ACTION_DIALOG_CSS = `${toneRules}
 .pmui-foot{display:flex;justify-content:flex-end;align-items:center;gap:10px}
 .pmui-btn{font:inherit;font-size:14.5px;font-weight:500;line-height:1;height:46px;padding:0 20px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;border:0;white-space:nowrap;box-sizing:border-box;transition:background-color .15s ease,filter .15s ease}
-.pmui-btn-s{background:rgba(21,21,21,.04);color:#151515}
-.pmui-btn-s:hover:not(:disabled){background:rgba(21,21,21,.08)}
+.pmui-btn-s{background:color-mix(in srgb,var(--mg-ink,#151515) 4%,transparent);color:var(--mg-ink,#151515)}
+.pmui-btn-s:hover:not(:disabled){background:color-mix(in srgb,var(--mg-ink,#151515) 8%,transparent)}
 .pmui-btn-p{background:var(--primary-btn-bg,var(--brand-color,#cc8450));color:var(--brand-contrast,#fff)}
 .pmui-btn-warn{background:#b45309;color:#fff}
 .pmui-btn-danger{background:#c0392b;color:#fff}
@@ -116,26 +116,26 @@ export const ACTION_DIALOG_CSS = `${toneRules}
 .pmui-btn:disabled{opacity:.4;cursor:not-allowed}
 .pmui-btn:focus-visible{outline:2px solid var(--brand-color,#cc8450);outline-offset:2px}
 .pmui-sec+.pmui-sec,.pmui-sec+.pmui-note,.pmui-note+.pmui-sec{margin-top:22px}
-.pmui-lbl{margin:0 0 10px;font-size:12.5px;font-weight:500;color:rgba(21,21,21,.44)}
+.pmui-lbl{margin:0 0 10px;font-size:12.5px;font-weight:500;color:color-mix(in srgb,var(--mg-ink,#151515) 44%,transparent)}
 .pmui-note{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:12px;font-size:13.5px;line-height:1.5}
 .pmui-note+.pmui-note{margin-top:10px}
-.pmui-note-ico{width:32px;height:32px;border-radius:999px;background:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.pmui-note-ico{width:32px;height:32px;border-radius:999px;background:var(--mg-paper,#fff);display:flex;align-items:center;justify-content:center;flex:none}
 .pmui-note-t{margin:0;font-size:14px;font-weight:600}
 .pmui-note-b{margin:2px 0 0}
-.pmui-note-amber{background:#fdf3e4;color:#5c2d0c}.pmui-note-amber .pmui-note-ico{color:#b45309}
-.pmui-note-red{background:#fdecea;color:#6e1710}.pmui-note-red .pmui-note-ico{color:#b42318}
-.pmui-note-green{background:#e8f6ee;color:#14532d}.pmui-note-green .pmui-note-ico{color:#1a7f45}
-.pmui-note-neutral{background:rgba(21,21,21,.04);color:#3f3f46}.pmui-note-neutral .pmui-note-ico{color:rgba(21,21,21,.64)}
-.pmui-rows{border:1px solid rgba(21,21,21,.08);border-radius:14px;background:#fff;overflow:hidden}
-.pmui-rows>*+*{border-top:1px solid rgba(21,21,21,.08)}
+.pmui-note-amber{background:var(--mg-warn-wash,#fdf3e4);color:var(--mg-warn,#5c2d0c)}.pmui-note-amber .pmui-note-ico{color:var(--mg-warn,#b45309)}
+.pmui-note-red{background:var(--mg-danger-wash,#fdecea);color:var(--mg-danger,#6e1710)}.pmui-note-red .pmui-note-ico{color:var(--mg-danger,#b42318)}
+.pmui-note-green{background:var(--mg-ok-wash,#e8f6ee);color:var(--mg-ok,#14532d)}.pmui-note-green .pmui-note-ico{color:var(--mg-ok,#1a7f45)}
+.pmui-note-neutral{background:color-mix(in srgb,var(--mg-ink,#151515) 4%,transparent);color:var(--mg-ink2,#3f3f46)}.pmui-note-neutral .pmui-note-ico{color:color-mix(in srgb,var(--mg-ink,#151515) 64%,transparent)}
+.pmui-rows{border:1px solid color-mix(in srgb,var(--mg-ink,#151515) 8%,transparent);border-radius:14px;background:var(--mg-paper,#fff);overflow:hidden}
+.pmui-rows>*+*{border-top:1px solid color-mix(in srgb,var(--mg-ink,#151515) 8%,transparent)}
 .pmui-row{display:flex;align-items:center;gap:12px;min-height:60px;padding:0 14px}
-.pmui-av{width:36px;height:36px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;flex:none;background:rgba(21,21,21,.06);color:rgba(21,21,21,.64)}
+.pmui-av{width:36px;height:36px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;flex:none;background:color-mix(in srgb,var(--mg-ink,#151515) 6%,transparent);color:color-mix(in srgb,var(--mg-ink,#151515) 64%,transparent)}
 .pmui-pill{display:inline-flex;align-items:center;min-height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
-.pmui-opt{display:flex;gap:12px;align-items:flex-start;width:100%;box-sizing:border-box;text-align:left;font:inherit;color:#18181b;padding:14px 16px;background:#fff;border:1px solid rgba(21,21,21,.08);border-radius:14px;cursor:pointer;transition:border-color .15s ease,box-shadow .15s ease}
-.pmui-opt:hover{border-color:rgba(21,21,21,.2)}
+.pmui-opt{display:flex;gap:12px;align-items:flex-start;width:100%;box-sizing:border-box;text-align:left;font:inherit;color:var(--mg-ink,#18181b);padding:14px 16px;background:var(--mg-paper,#fff);border:1px solid color-mix(in srgb,var(--mg-ink,#151515) 8%,transparent);border-radius:14px;cursor:pointer;transition:border-color .15s ease,box-shadow .15s ease}
+.pmui-opt:hover{border-color:color-mix(in srgb,var(--mg-ink,#151515) 20%,transparent)}
 .pmui-opt[aria-checked=true]{border-color:var(--brand-color,#cc8450);box-shadow:inset 0 0 0 1px var(--brand-color,#cc8450)}
 .pmui-opt+.pmui-opt{margin-top:10px}
-.pmui-dot{margin-top:2px;width:18px;height:18px;border-radius:999px;border:2px solid #d4d4d8;flex:none;display:flex;align-items:center;justify-content:center}
+.pmui-dot{margin-top:2px;width:18px;height:18px;border-radius:999px;border:2px solid var(--mg-line,#d4d4d8);flex:none;display:flex;align-items:center;justify-content:center}
 .pmui-opt[aria-checked=true] .pmui-dot{border-color:var(--brand-color,#cc8450)}
 .pmui-opt[aria-checked=true] .pmui-dot::after{content:"";width:8px;height:8px;border-radius:999px;background:var(--brand-color,#cc8450)}
 @keyframes pmuiSheetUp{from{transform:translateY(40px);opacity:.4}}

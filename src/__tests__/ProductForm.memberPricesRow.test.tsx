@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { lightLook } from "@cobuntu/management-ui-shared";
 import { screen, waitFor, cleanup, fireEvent, within } from "@testing-library/react";
 import { ProductForm } from "../components/ProductForm";
 import { renderWithConfig } from "./test-utils";
@@ -137,7 +138,7 @@ describe("ProductForm: Member prices for the whole product", () => {
     await screen.findByTestId("member-prices-row");
     const warn = await screen.findByTestId("variant-row-free-warning");
     expect(warn.textContent).toBe("Pathseekers Coach would pay nothing for this variant");
-    expect(warn).toHaveStyle({ color: "#b45309" });
+    expect(lightLook(warn.getAttribute("style") ?? "")).toContain("color: #b45309");
     expect(screen.getByRole("button", { name: /^Sticker/ }).contains(warn)).toBe(true);
     expect(screen.getByRole("button", { name: /^Printed guide/ }).textContent).not.toContain("would pay nothing for this variant");
   });
@@ -163,7 +164,7 @@ describe("ProductForm: Member prices for the whole product", () => {
     );
     const err = await screen.findByTestId("variant-row-over-price-error");
     expect(err.textContent).toBe("Pathseekers Coach gets €8 off, more than this variant costs");
-    expect(err).toHaveStyle({ color: "#b42318" });
+    expect(lightLook(err.getAttribute("style") ?? "")).toContain("color: #b42318");
     expect(screen.getByRole("button", { name: /^Sticker/ }).contains(err)).toBe(true);
     expect(screen.queryByTestId("variant-row-free-warning")).toBeNull();
     await waitFor(() => expect(lastEmit(onChange).memberPricingError).toBe(

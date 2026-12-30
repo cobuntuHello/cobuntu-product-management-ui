@@ -196,35 +196,35 @@ const GridIcon = () => (
 );
 
 const HEADER_CSS = `
-.pmui-hd-badge{--pmui-kind:var(--brand-color,#52525b);--pmui-kind-tint:color-mix(in srgb,var(--pmui-kind) 18%,#fff);width:56px;height:56px;border-radius:15px;background:linear-gradient(180deg,color-mix(in srgb,var(--pmui-kind) 9%,#fff),color-mix(in srgb,var(--pmui-kind) 5%,#fff));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pmui-kind) 14%,transparent);display:flex;align-items:center;justify-content:center;flex:none}
+.pmui-hd-badge{--pmui-kind:var(--brand-color,#52525b);--pmui-kind-tint:color-mix(in srgb,var(--pmui-kind) 18%,var(--mg-paper,#fff));width:56px;height:56px;border-radius:15px;background:linear-gradient(180deg,color-mix(in srgb,var(--pmui-kind) 9%,var(--mg-paper,#fff)),color-mix(in srgb,var(--pmui-kind) 5%,var(--mg-paper,#fff)));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pmui-kind) 14%,transparent);display:flex;align-items:center;justify-content:center;flex:none}
 .pmui-hd-art{width:30px;height:30px}
 /* Two rows tall from 768px: level with the title (56px) and the facts under
    it (20px gap + 44px tiles), so it fills the space left of the facts. */
 /* Phones drop the kind badge: beside the title it pushed the title, owner and state into an indented column. */
 @media (max-width:767px){.pmui-hd-badge{display:none}}
 @media (min-width:768px){.pmui-hd-badge{width:120px;height:120px;border-radius:24px}.pmui-hd-art{width:56px;height:56px}}
-.pmui-hd-title{margin:0;font-family:var(--font-bebas,'Bebas Neue'),'Bebas Neue',Oswald,ui-sans-serif,sans-serif;font-weight:400;font-size:38px;line-height:1;color:#18181b;text-wrap:balance;overflow-wrap:anywhere}
+.pmui-hd-title{margin:0;font-family:var(--font-bebas,'Bebas Neue'),'Bebas Neue',Oswald,ui-sans-serif,sans-serif;font-weight:400;font-size:38px;line-height:1;color:var(--mg-ink,#18181b);text-wrap:balance;overflow-wrap:anywhere}
 @media (min-width:768px){.pmui-hd-title{font-size:56px}}
-.pmui-hd-ico{color:rgba(21,21,21,.44)}
-.pmui-hd-card{background:#fff;border:1px solid rgba(21,21,21,.08);border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 1px 4px rgba(0,0,0,.03)}
-.pmui-hd-wash{background:rgba(21,21,21,.06);color:rgba(21,21,21,.64);border-radius:999px!important}
-.pmui-hd-lbl{font-size:12.5px;font-weight:500;color:rgba(21,21,21,.44)}
-.pmui-hd-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:rgba(21,21,21,.04);color:#151515;border:0;border-radius:10px;font-weight:500;cursor:pointer;transition:background-color .15s ease}
-.pmui-hd-btn:hover{background:rgba(21,21,21,.08)}
+.pmui-hd-ico{color:color-mix(in srgb,var(--mg-ink,#151515) 44%,transparent)}
+.pmui-hd-card{background:var(--mg-paper,#fff);border:1px solid color-mix(in srgb,var(--mg-ink,#151515) 8%,transparent);border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 1px 4px rgba(0,0,0,.03)}
+.pmui-hd-wash{background:color-mix(in srgb,var(--mg-ink,#151515) 6%,transparent);color:color-mix(in srgb,var(--mg-ink,#151515) 64%,transparent);border-radius:999px!important}
+.pmui-hd-lbl{font-size:12.5px;font-weight:500;color:color-mix(in srgb,var(--mg-ink,#151515) 44%,transparent)}
+.pmui-hd-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:color-mix(in srgb,var(--mg-ink,#151515) 4%,transparent);color:var(--mg-ink,#151515);border:0;border-radius:10px;font-weight:500;cursor:pointer;transition:background-color .15s ease}
+.pmui-hd-btn:hover{background:color-mix(in srgb,var(--mg-ink,#151515) 8%,transparent)}
 /* The facts under the title (B1, as on the event header): a 44px tile, then two short lines. */
 .pmui-hd-fact{display:flex;align-items:center;gap:12px;min-width:0}
-.pmui-hd-tile{width:44px;height:44px;flex:none;border-radius:12px;background:rgba(21,21,21,.05);color:#27272a;display:flex;align-items:center;justify-content:center}
+.pmui-hd-tile{width:44px;height:44px;flex:none;border-radius:12px;background:color-mix(in srgb,var(--mg-ink,#151515) 5%,transparent);color:var(--mg-ink,#27272a);display:flex;align-items:center;justify-content:center}
 .pmui-hd-tile svg{width:20px;height:20px}
 /* The state: a dot in the state's colour and its word, no tile (green Active,
    amber Draft, grey Paused). From 768px a hairline sets it off the owner. */
-.pmui-hd-state{display:inline-flex;align-items:center;gap:9px;align-self:flex-start;font-size:14.5px;font-weight:500;line-height:1.25;color:#3f3f46;white-space:nowrap}
+.pmui-hd-state{display:inline-flex;align-items:center;gap:9px;align-self:flex-start;font-size:14.5px;font-weight:500;line-height:1.25;color:var(--mg-ink2,#3f3f46);white-space:nowrap}
 .pmui-hd-dot{width:8px;height:8px;flex:none;border-radius:999px;background:var(--pmui-state)}
 .pmui-hd-state[data-state="live"] .pmui-hd-dot{box-shadow:0 0 0 4px color-mix(in srgb,var(--pmui-state) 18%,transparent)}
 /* The state reads as part of the owner's line: beside it, after a thin divider, on a phone too. */
-.pmui-hd-state{align-self:center;margin-left:-6px;padding-left:18px;border-left:1px solid rgba(21,21,21,.1);min-height:28px}
-@media (min-width:768px){.pmui-hd-state{align-self:center;margin-left:-16px;padding-left:24px;border-left:1px solid rgba(21,21,21,.1);min-height:28px}}
-.pmui-hd-f1{font-size:15px;font-weight:600;line-height:1.25;color:#18181b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pmui-hd-f2{font-size:13px;line-height:1.35;color:rgba(21,21,21,.44);margin-top:2px}
+.pmui-hd-state{align-self:center;margin-left:-6px;padding-left:18px;border-left:1px solid color-mix(in srgb,var(--mg-ink,#151515) 10%,transparent);min-height:28px}
+@media (min-width:768px){.pmui-hd-state{align-self:center;margin-left:-16px;padding-left:24px;border-left:1px solid color-mix(in srgb,var(--mg-ink,#151515) 10%,transparent);min-height:28px}}
+.pmui-hd-f1{font-size:15px;font-weight:600;line-height:1.25;color:var(--mg-ink,#18181b);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pmui-hd-f2{font-size:13px;line-height:1.35;color:color-mix(in srgb,var(--mg-ink,#151515) 44%,transparent);margin-top:2px}
 `;
 
 export function ProductManageHeader({

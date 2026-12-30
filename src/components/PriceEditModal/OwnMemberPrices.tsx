@@ -59,7 +59,7 @@ export function OwnMemberPrices({ t, segments, state, onRowChange, draftMode }: 
     return <p className="text-[14px] text-zinc-500" data-testid="own-member-prices">{tp("itemMemberPrices.loading")}</p>;
   }
   if (state.error) {
-    return <p className="text-[14px] text-[#b42318]" data-testid="own-member-prices">{state.error}</p>;
+    return <p className="text-[14px] text-[color:var(--mg-danger,#b42318)]" data-testid="own-member-prices">{state.error}</p>;
   }
 
   const currency = t.currency || "EUR";
@@ -154,7 +154,7 @@ function RenewalScopeControl({
   testId?: string;
 }) {
   return (
-    <span role="group" aria-label={label} data-testid={testId} className="inline-flex gap-0.5 p-[3px] rounded-xl bg-[#f4f4f5]">
+    <span role="group" aria-label={label} data-testid={testId} className="inline-flex gap-0.5 p-[3px] rounded-xl bg-[color:var(--mg-well-flat,#f4f4f5)]">
       {options.map((o) => {
         const pressed = value === o.value;
         return (
@@ -165,8 +165,8 @@ function RenewalScopeControl({
             onClick={() => pressed || onChange(o.value)}
             className="flex items-center h-11 px-3 rounded-[9px] text-[13.5px] cursor-pointer"
             style={pressed
-              ? { background: "#fff", color: "#18181b", fontWeight: 600, boxShadow: "0 1px 2px rgba(0,0,0,.08)" }
-              : { color: "#52525b", fontWeight: 500 }}
+              ? { background: "var(--mg-paper,#fff)", color: "var(--mg-ink,#18181b)", fontWeight: 600, boxShadow: "0 1px 2px rgba(0,0,0,.08)" }
+              : { color: "var(--mg-ink2,#52525b)", fontWeight: 500 }}
           >
             {o.label}
           </button>

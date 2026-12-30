@@ -1667,9 +1667,9 @@ function ProductFormInner({ communityTag, initialData, listingId, onChange, show
                   disabled
                   aria-disabled="true"
                   data-testid="member-prices-row"
-                  style={{ cursor: "default", background: "#fafafa" }}
+                  style={{ cursor: "default", background: "var(--mg-wash,#fafafa)" }}
                 >
-                  <span className="cw2-bub" aria-hidden style={{ background: "#f4f4f5", color: "#a1a1aa" }}>
+                  <span className="cw2-bub" aria-hidden style={{ background: "var(--mg-well-flat,#f4f4f5)", color: "#a1a1aa" }}>
                     <BadgePercent size={19} strokeWidth={1.9} />
                   </span>
                   <span className="cw2-t" style={{ color: "#a1a1aa" }}>
@@ -1904,7 +1904,7 @@ function ProductFormInner({ communityTag, initialData, listingId, onChange, show
               {showMemberPricesRow && (
                 <button type="button" onClick={openItemPrices} disabled={!memberPricesRowEnabled} data-testid="member-prices-row"
                   className="group w-full flex items-center gap-3 px-4 py-3 rounded-[14px] bg-white border border-black/[.08] text-left transition-[border-color] duration-150 enabled:hover:border-black/[.2] enabled:cursor-pointer disabled:opacity-60">
-                  <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full shrink-0" style={memberPricesRowEnabled ? { background: "#fef3c7", color: "#b45309" } : { background: "#f4f4f5", color: "#a1a1aa" }}><BadgePercent className="h-4 w-4" /></span>
+                  <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full shrink-0" style={memberPricesRowEnabled ? { background: "var(--mg-warn-wash,#fef3c7)", color: "var(--mg-warn,#b45309)" } : { background: "var(--mg-well-flat,#f4f4f5)", color: "#a1a1aa" }}><BadgePercent className="h-4 w-4" /></span>
                   <span className="flex-1 min-w-0">
                     <span className={`block text-sm truncate ${itemPricesSummary && memberPricesRowEnabled ? "font-medium text-zinc-800" : "text-zinc-500"}`}>{tp("itemMemberPrices.rowTitle")}</span>
                     <span className="block text-[12.5px] truncate text-zinc-500">{memberPricesRowSub}</span>

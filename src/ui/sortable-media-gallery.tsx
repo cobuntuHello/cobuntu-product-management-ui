@@ -119,7 +119,7 @@ function FilledTile({
       </div>
 
       {isCover && (
-        <div className="absolute top-1.5 left-1.5 bg-black/70 text-white text-[10px] font-semibold px-2 py-0.5 rounded-md pointer-events-none">
+        <div className="absolute top-1.5 left-1.5 bg-black/70 text-[#fff] text-[10px] font-semibold px-2 py-0.5 rounded-md pointer-events-none">
           {tp("sortableMediaGallery.cover")}
         </div>
       )}
@@ -127,7 +127,7 @@ function FilledTile({
       <button
         type="button"
         onClick={(e) => { e.stopPropagation(); onRemove(); }}
-        className="absolute top-1.5 right-1.5 h-6 w-6 rounded-full bg-black/60 hover:bg-red-600 text-white flex items-center justify-center cursor-pointer transition-colors"
+        className="absolute top-1.5 right-1.5 h-6 w-6 rounded-full bg-black/60 hover:bg-red-600 text-[#fff] flex items-center justify-center cursor-pointer transition-colors"
         title={tp("common.remove")}
       >
         <X className="h-3.5 w-3.5" />
