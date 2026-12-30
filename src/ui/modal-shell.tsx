@@ -73,8 +73,8 @@ export function ModalShell({ children, onClose, width }: ModalShellProps) {
         role="dialog"
         aria-modal="true"
       >
-        <div ref={sheet.scrimRef} className="absolute inset-0 bg-black/40" onClick={sheet.dismiss} aria-hidden="true" />
-        <div
+        <div data-window-dim="" ref={sheet.scrimRef} className="absolute inset-0 bg-black/40" onClick={sheet.dismiss} aria-hidden="true" />
+        <div data-window=""
           ref={sheet.panelRef}
           className={
             "relative bg-white text-zinc-900 flex flex-col overflow-hidden shadow-xl " +

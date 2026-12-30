@@ -108,7 +108,7 @@ export function StripeOwnerPair({ owner, size = 40, ring = RING }: { owner: Stri
   );
 }
 
-/** The Connect button: Stripe's own purple, the only coloured thing on the notice. */
+/** The Connect button is the page's main button. Stripe is named by its mark beside it. Purple where no community colour is set. */
 function ConnectButton({ href, children, compact }: { href: string; children: React.ReactNode; compact?: boolean }) {
   return (
     <a
@@ -116,8 +116,8 @@ function ConnectButton({ href, children, compact }: { href: string; children: Re
       // A new tab on purpose: what the host typed stays on this page while they connect.
       target="_blank"
       rel="noopener"
-      className={`inline-flex flex-none items-center justify-center rounded-[10px] font-semibold text-[#fff] no-underline ${compact ? "h-9 px-3.5 text-[12.5px]" : "h-11 px-5 text-[13px]"}`}
-      style={{ background: "#635bff", boxShadow: "0 1px 0 rgba(255,255,255,.25) inset, 0 2px 4px rgba(99,91,255,.28), 0 8px 14px -8px rgba(99,91,255,.5)" }}
+      className={`inline-flex flex-none items-center justify-center rounded-[10px] font-semibold text-[color:var(--mg-on-fill,#fff)] no-underline ${compact ? "h-9 px-3.5 text-[12.5px]" : "h-11 px-5 text-[13px]"}`}
+      style={{ background: "var(--mg-fill,#635bff)", boxShadow: "0 1px 0 rgba(255,255,255,.25) inset, 0 2px 4px color-mix(in srgb, var(--mg-fill,#635bff) 28%, transparent), 0 8px 14px -8px color-mix(in srgb, var(--mg-fill,#635bff) 50%, transparent)" }}
     >
       {children}
     </a>

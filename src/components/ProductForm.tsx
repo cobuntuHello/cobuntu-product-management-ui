@@ -1277,7 +1277,7 @@ function ProductFormInner({ communityTag, initialData, listingId, onChange, show
     <button type="button" onClick={() => setIsValueLinesOpen(true)}
       className="group w-full flex items-center gap-3 rounded-[14px] bg-white border border-black/[.08] px-4 py-3 text-left transition-[border-color] duration-150 hover:border-black/[.2] cursor-pointer">
       {valueLines.length > 0 ? (
-        <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full text-white shrink-0" style={{ background: "var(--brand-color, #18181b)" }}><Check className="h-4 w-4" strokeWidth={3.5} /></span>
+        <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full shrink-0" style={{ background: "var(--brand-color, #18181b)", color: "var(--brand-on, #fff)" }}><Check className="h-4 w-4" strokeWidth={3.5} /></span>
       ) : (
         <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full bg-black/[.06] text-black/[.64] shrink-0"><ListChecks className="h-4 w-4" /></span>
       )}
@@ -1401,7 +1401,7 @@ function ProductFormInner({ communityTag, initialData, listingId, onChange, show
         <button type="button" onClick={() => setIsDescriptionOpen(true)}
           className="group w-full flex items-center gap-3 rounded-[14px] bg-white border border-black/[.08] px-4 py-3 text-left transition-[border-color] duration-150 hover:border-black/[.2] cursor-pointer">
           {descriptionPreview ? (
-            <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full text-white shrink-0" style={{ background: "var(--brand-color, #18181b)" }}><Check className="h-4 w-4" strokeWidth={3.5} /></span>
+            <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full shrink-0" style={{ background: "var(--brand-color, #18181b)", color: "var(--brand-on, #fff)" }}><Check className="h-4 w-4" strokeWidth={3.5} /></span>
           ) : (
             // Colored badge, not a flat icon — distinct accent per row type
             // so the list reads as several kinds of thing, not one repeated
@@ -1437,7 +1437,7 @@ function ProductFormInner({ communityTag, initialData, listingId, onChange, show
         <button type="button" onClick={() => setIsTagsOpen(true)}
           className="group w-full flex items-center gap-3 rounded-[14px] bg-white border border-black/[.08] px-4 py-3 text-left transition-[border-color] duration-150 hover:border-black/[.2] cursor-pointer">
           {tags.length > 0 ? (
-            <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full text-white shrink-0" style={{ background: "var(--brand-color, #18181b)" }}><Check className="h-4 w-4" strokeWidth={3.5} /></span>
+            <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full shrink-0" style={{ background: "var(--brand-color, #18181b)", color: "var(--brand-on, #fff)" }}><Check className="h-4 w-4" strokeWidth={3.5} /></span>
           ) : (
             <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full bg-black/[.06] text-black/[.64] shrink-0"><TagIcon className="h-4 w-4" /></span>
           )}
@@ -1457,7 +1457,7 @@ function ProductFormInner({ communityTag, initialData, listingId, onChange, show
           <button type="button" onClick={() => setIsLearnPointsOpen(true)}
             className="group w-full flex items-center gap-3 rounded-[14px] bg-white border border-black/[.08] px-4 py-3 text-left transition-[border-color] duration-150 hover:border-black/[.2] cursor-pointer">
             {learnPoints.length > 0 ? (
-              <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full text-white shrink-0" style={{ background: "var(--brand-color, #18181b)" }}><Check className="h-4 w-4" strokeWidth={3} /></span>
+              <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full shrink-0" style={{ background: "var(--brand-color, #18181b)", color: "var(--brand-on, #fff)" }}><Check className="h-4 w-4" strokeWidth={3} /></span>
             ) : (
               <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full bg-black/[.06] text-black/[.64] shrink-0"><ListChecks className="h-4 w-4" /></span>
             )}
@@ -1477,7 +1477,7 @@ function ProductFormInner({ communityTag, initialData, listingId, onChange, show
         <button type="button" onClick={() => setIsCtaOpen(true)}
           className="group w-full flex items-center gap-3 rounded-[14px] bg-white border border-black/[.08] px-4 py-3 text-left transition-[border-color] duration-150 hover:border-black/[.2] cursor-pointer">
           {ctaText.trim() ? (
-            <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full text-white shrink-0" style={{ background: "var(--brand-color, #18181b)" }}><Check className="h-4 w-4" strokeWidth={3.5} /></span>
+            <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full shrink-0" style={{ background: "var(--brand-color, #18181b)", color: "var(--brand-on, #fff)" }}><Check className="h-4 w-4" strokeWidth={3.5} /></span>
           ) : (
             <span className="flex items-center justify-center w-[30px] h-[30px] rounded-full bg-black/[.06] text-black/[.64] shrink-0"><MousePointerClick className="h-4 w-4" /></span>
           )}

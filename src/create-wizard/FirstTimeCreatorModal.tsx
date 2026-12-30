@@ -60,14 +60,14 @@ export function FirstTimeCreatorModal({
   if (seen !== false) return null;
 
   return (
-    <div
+    <div data-window-dim=""
       className="fixed inset-0 z-[100] flex items-center justify-center p-4"
       style={{ background: "rgba(0,0,0,0.5)" }}
       role="dialog"
       aria-modal="true"
       aria-labelledby="ftc-modal-title"
     >
-      <div
+      <div data-window=""
         className="w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl p-6"
         style={{
           background: "var(--bg-color, #ffffff)",
