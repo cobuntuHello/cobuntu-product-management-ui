@@ -189,8 +189,9 @@ export function CollaboratorPanel({
 
   return createPortal(
     <>
-      <div ref={sheet.scrimRef} className="fixed inset-0 z-[120] bg-black/30" onClick={dismiss} aria-hidden="true" />
+      <div data-window-dim="" ref={sheet.scrimRef} className="fixed inset-0 z-[120] bg-black/30" onClick={dismiss} aria-hidden="true" />
       <div
+        data-window=""
         ref={setPanel}
         role="dialog"
         aria-modal="true"

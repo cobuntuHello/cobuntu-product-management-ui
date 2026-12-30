@@ -140,13 +140,13 @@ export function ResumeDraftStep({
         const close = () => { if (!busy) setConfirming(null); };
         if (!portalTarget) return null;
         return createPortal(
-          <div
+          <div data-window-dim=""
             className="fixed inset-0 z-[95] bg-black/40 flex items-center justify-center p-4"
             onClick={close}
             role="dialog"
             aria-modal="true"
           >
-            <div onClick={(e) => e.stopPropagation()} className="w-full max-w-[400px] bg-white text-zinc-900 rounded-2xl shadow-xl p-6">
+            <div data-window="" onClick={(e) => e.stopPropagation()} className="w-full max-w-[400px] bg-white text-zinc-900 rounded-2xl shadow-xl p-6">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex min-w-0 items-center gap-3">
                   <ModalIconWell><Trash2 /></ModalIconWell>

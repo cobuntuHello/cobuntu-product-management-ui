@@ -47,14 +47,14 @@ export function ModalShell({ children, onClose, width = "w-[420px]" }: { childre
   // T-450: the page behind this must not scroll (iOS included); the shared lock is ref-counted, so stacked popups unlock in any order.
   useScrollLock(true);
   return createPortal(
-    <div /*
+    <div data-window-dim="" /*
         z-[120], not z-50. The community app's sidebar and header sit at
         z-[52], so at the Tailwind default this overlay dimmed the page while
         the navigation stayed bright and clickable on top of it.
       */
       className="fixed inset-0 bg-black/40 flex overflow-y-auto overscroll-contain p-4 z-[120]" onClick={onClose}>
       {/* T-482: the backdrop scrolls and the panel centres with m-auto (not items-center on the parent), so a panel taller than the screen, the iPhone keyboard up included, scrolls instead of clipping its top and bottom. */}
-      <div className={`bg-white rounded-xl shadow-xl ${width} max-w-full m-auto p-6 text-zinc-900`} onClick={e => e.stopPropagation()}>
+      <div data-window="" className={`bg-white rounded-xl shadow-xl ${width} max-w-full m-auto p-6 text-zinc-900`} onClick={e => e.stopPropagation()}>
         {children}
       </div>
     </div>,

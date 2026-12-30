@@ -126,9 +126,9 @@ export function ListingsSection({ productId, communityTag, isOpen, onClose, onSh
   const tree = (
     <div className={inline ? "" : "fixed inset-0 z-[120]"}>
       {!inline && (
-        <div className={`absolute inset-0 bg-black/50 transition-opacity duration-300 ${animating ? "opacity-100" : "opacity-0"}`} onClick={handleClose} />
+        <div data-window-dim="" className={`absolute inset-0 bg-black/50 transition-opacity duration-300 ${animating ? "opacity-100" : "opacity-0"}`} onClick={handleClose} />
       )}
-      <div className={inline
+      <div data-window={inline ? undefined : "sm"} className={inline
         ? "flex flex-col"
         : `absolute inset-y-0 right-0 w-full max-w-lg bg-white shadow-2xl rounded-l-2xl flex flex-col transition-transform duration-300 ease-out ${animating ? "translate-x-0" : "translate-x-full"}`}>
 
@@ -215,8 +215,8 @@ export function ListingsSection({ productId, communityTag, isOpen, onClose, onSh
       </div>
 
       {showAddModal && createPortal(
-        <div className="fixed inset-0 z-[120] bg-black/40 flex items-center justify-center" onClick={() => setShowAddModal(false)}>
-          <div className="bg-white rounded-xl shadow-xl w-[calc(100vw-2rem)] md:w-[440px] max-h-[70vh] flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
+        <div data-window-dim="" className="fixed inset-0 z-[120] bg-black/40 flex items-center justify-center" onClick={() => setShowAddModal(false)}>
+          <div data-window="" className="bg-white rounded-xl shadow-xl w-[calc(100vw-2rem)] md:w-[440px] max-h-[70vh] flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
             <div className="px-6 py-4 border-b border-zinc-100">
               <h3 className="text-[15px] font-semibold text-zinc-900">{tp("listingsSection.listInCommunity")}</h3>
               <p className="text-[12px] text-zinc-400 mt-0.5">{tp("listingsSection.chooseACommunityToList")}</p>

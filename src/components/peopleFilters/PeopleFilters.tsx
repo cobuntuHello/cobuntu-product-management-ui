@@ -139,8 +139,9 @@ function Floating({ onClose, width, children, label }: { onClose: () => void; wi
   const close = phone ? sheet.dismiss : onClose;
   return (
     <>
-      <div ref={phone ? sheet.scrimRef : undefined} className="fixed inset-0 z-[90] bg-black/35 sm:bg-transparent" onClick={close} aria-hidden />
+      <div data-window-dim={phone ? "" : undefined} ref={phone ? sheet.scrimRef : undefined} className="fixed inset-0 z-[90] bg-black/35 sm:bg-transparent" onClick={close} aria-hidden />
       <div
+        data-window=""
         ref={phone ? sheet.panelRef : undefined}
         role="dialog"
         aria-label={label}

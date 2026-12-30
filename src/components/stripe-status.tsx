@@ -101,11 +101,11 @@ export function StripeRequiredWarning({
   useScrollLock(true);
   if (typeof document === "undefined") return null;
   return createPortal(
-    <div
+    <div data-window-dim=""
       className="fixed inset-0 bg-black/40 flex items-center justify-center z-[120] text-zinc-900"
       onClick={onClose}
     >
-      <div
+      <div data-window=""
         className="bg-white rounded-xl shadow-xl w-[calc(100vw-2rem)] md:w-[420px] p-6"
         onClick={(e) => e.stopPropagation()}
       >
