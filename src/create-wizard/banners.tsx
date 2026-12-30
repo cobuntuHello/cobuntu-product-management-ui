@@ -43,7 +43,7 @@ export function FormErrorBanner({ message, className = "" }: { message: string; 
     >
       <span
         className="mt-[1px] flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full"
-        style={{ background: "color-mix(in srgb, #ef4444 22%, transparent)", color: "#ef4444" }}
+        style={{ background: "color-mix(in srgb, #ef4444 22%, transparent)", color: "var(--mg-danger,#ef4444)" }}
       >
         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden>
           <line x1="12" y1="7" x2="12" y2="13" />

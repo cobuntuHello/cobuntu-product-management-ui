@@ -619,7 +619,7 @@ export function AnswerTag({ text }: { text: string }) {
   if (!text) return null;
   return (
     <span className="inline-flex h-[26px] max-w-full items-center truncate rounded-[7px] px-[9px] text-[13px]"
-      style={{ background: `color-mix(in srgb, ${HUE.form} 8%, transparent)`, color: "#1e40af" }}>
+      style={{ background: `color-mix(in srgb, ${HUE.form} 8%, transparent)`, color: "var(--mg-info,#1e40af)" }}>
       {text}
     </span>
   );

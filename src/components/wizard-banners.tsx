@@ -30,17 +30,17 @@ export function WizardStepBanner({
   return (
     <div
       className="flex items-start gap-3 rounded-[14px] px-4 py-3.5"
-      style={{ background: "rgba(21,21,21,.04)" }}
+      style={{ background: "color-mix(in srgb,var(--mg-ink,#151515) 4%,transparent)" }}
     >
       <span
         className="flex items-center justify-center w-9 h-9 rounded-full shrink-0"
-        style={{ background: "rgba(21,21,21,.06)", color: "rgba(21,21,21,.64)" }}
+        style={{ background: "color-mix(in srgb,var(--mg-ink,#151515) 6%,transparent)", color: "color-mix(in srgb,var(--mg-ink,#151515) 64%,transparent)" }}
       >
         {icon}
       </span>
       <div className="min-w-0">
-        <p className="text-[14px] font-semibold leading-snug text-[#151515]">{title}</p>
-        <p className="text-[12.5px] mt-0.5 leading-snug" style={{ color: "rgba(21,21,21,.64)" }}>{subtitle}</p>
+        <p className="text-[14px] font-semibold leading-snug text-[color:var(--mg-ink,#151515)]">{title}</p>
+        <p className="text-[12.5px] mt-0.5 leading-snug" style={{ color: "color-mix(in srgb,var(--mg-ink,#151515) 64%,transparent)" }}>{subtitle}</p>
       </div>
     </div>
   );
@@ -170,7 +170,7 @@ export function DismissibleTipBanner({
         </svg>
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-semibold text-[#151515]">{title}</p>
+        <p className="text-[13px] font-semibold text-[color:var(--mg-ink,#151515)]">{title}</p>
         <p className="text-[12px] text-black/[.64] mt-0.5 leading-relaxed">{body}</p>
       </div>
       <button

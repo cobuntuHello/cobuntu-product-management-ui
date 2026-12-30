@@ -72,7 +72,7 @@ export function CapacityControl({ value, onChange, sold, max, isCourse }: Capaci
       data-testid="capacity-control"
     >
       <div className="flex flex-wrap items-center gap-x-[14px] gap-y-2">
-        <span aria-hidden className="flex flex-none text-[#8f5c38]">
+        <span aria-hidden className="flex flex-none text-[color:var(--mg-warn,#8f5c38)]">
           <Ticket size={18} strokeWidth={1.9} />
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -81,7 +81,7 @@ export function CapacityControl({ value, onChange, sold, max, isCourse }: Capaci
             {limited ? tp("capacityControl.limitedSub") : tp("capacityControl.unlimitedSub")}
           </span>
         </span>
-        <span role="group" aria-label={title} className="inline-flex flex-none items-center gap-0.5 rounded-[12px] bg-[#f4f4f5] p-[3px]">
+        <span role="group" aria-label={title} className="inline-flex flex-none items-center gap-0.5 rounded-[12px] bg-[color:var(--mg-well-flat,#f4f4f5)] p-[3px]">
           <button type="button" aria-pressed={!limited} onClick={() => choose(false)} className={segBtn(!limited)} style={!limited ? { boxShadow: onShadow } : undefined}>
             {tp("capacityControl.unlimited")}
           </button>
@@ -93,7 +93,7 @@ export function CapacityControl({ value, onChange, sold, max, isCourse }: Capaci
 
       {limited && (
         <div className="mt-2.5 flex flex-wrap items-center gap-[14px] pl-8">
-          <span className="inline-flex flex-none items-center rounded-[10px] bg-[#f4f4f5]">
+          <span className="inline-flex flex-none items-center rounded-[10px] bg-[color:var(--mg-well-flat,#f4f4f5)]">
             <button
               type="button"
               aria-label={tp("capacityControl.oneFewer")}
@@ -128,7 +128,7 @@ export function CapacityControl({ value, onChange, sold, max, isCourse }: Capaci
             </button>
           </span>
           {left <= 0 ? (
-            <span className="flex items-center gap-2 text-[13px] font-medium text-[#b45309]" data-testid="capacity-sold-out">
+            <span className="flex items-center gap-2 text-[13px] font-medium text-[color:var(--mg-warn,#b45309)]" data-testid="capacity-sold-out">
               <Lock size={15} aria-hidden />
               {tp(isCourse ? "capacityControl.soldOutPlaces" : "capacityControl.soldOutStock")}
             </span>

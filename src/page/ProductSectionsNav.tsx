@@ -249,8 +249,8 @@ export function ProductSectionsNav({
                */
               className={`relative inline-flex min-h-11 items-center px-0 text-[14px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
                 active
-                  ? "text-[#151515] shadow-[inset_0_-2px_0_#151515]"
-                  : "text-black/[.44] hover:text-[#151515]"
+                  ? "text-[color:var(--mg-ink,#151515)] shadow-[inset_0_-2px_0_var(--mg-ink,#151515)]"
+                  : "text-black/[.44] hover:text-[color:var(--mg-ink,#151515)]"
               }`}
             >
               {getProductT("marketplaceUi.productUi")(`productSectionsNav.${s.key}`)}

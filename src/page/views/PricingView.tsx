@@ -165,20 +165,20 @@ const PRICING_CSS = `
 .pmui-pr-tiles{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:640px){.pmui-pr-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:1024px){.pmui-pr-tiles{grid-template-columns:repeat(var(--pmui-n,4),minmax(0,1fr))}}
-.pmui-pr-tile{display:flex;align-items:center;gap:14px;min-width:0;width:100%;padding:18px 20px;border-radius:14px;background:#fff;border:1px solid rgba(21,21,21,.08);text-align:left;font:inherit;color:inherit;box-sizing:border-box}
+.pmui-pr-tile{display:flex;align-items:center;gap:14px;min-width:0;width:100%;padding:18px 20px;border-radius:14px;background:var(--mg-paper,#fff);border:1px solid color-mix(in srgb,var(--mg-ink,#151515) 8%,transparent);text-align:left;font:inherit;color:inherit;box-sizing:border-box}
 button.pmui-pr-tile{cursor:pointer;transition:border-color .15s ease}
-button.pmui-pr-tile:hover:not(:disabled){border-color:rgba(21,21,21,.2)}
+button.pmui-pr-tile:hover:not(:disabled){border-color:color-mix(in srgb,var(--mg-ink,#151515) 20%,transparent)}
 button.pmui-pr-tile:disabled{cursor:default;opacity:.6}
-.pmui-pr-list{border-radius:14px;background:#fff;border:1px solid rgba(21,21,21,.08);overflow:hidden}
+.pmui-pr-list{border-radius:14px;background:var(--mg-paper,#fff);border:1px solid color-mix(in srgb,var(--mg-ink,#151515) 8%,transparent);overflow:hidden}
 .pmui-pr-row{display:flex;align-items:center;gap:18px;width:100%;padding:16px 20px;background:transparent;border:0;text-align:left;font:inherit;color:inherit;box-sizing:border-box}
-.pmui-pr-row+.pmui-pr-row{border-top:1px solid rgba(21,21,21,.07)}
+.pmui-pr-row+.pmui-pr-row{border-top:1px solid color-mix(in srgb,var(--mg-ink,#151515) 7%,transparent)}
 button.pmui-pr-row{cursor:pointer;transition:background-color .15s ease}
-button.pmui-pr-row:hover{background:rgba(21,21,21,.02)}
+button.pmui-pr-row:hover{background:color-mix(in srgb,var(--mg-ink,#151515) 2%,transparent)}
 .pmui-pr-main{display:flex;align-items:center;gap:14px;flex:1 1 0;min-width:0}
 .pmui-pr-cols{display:flex;align-items:center;gap:18px;flex:none}
 .pmui-pr-col{width:150px;min-width:0}
 .pmui-pr-status{width:110px}
-.pmui-pr-chev{display:flex;flex:none;color:#d4d4d8}
+.pmui-pr-chev{display:flex;flex:none;color:var(--mg-track,#d4d4d8)}
 .pmui-pr-well{display:flex;flex:none}
 @media(max-width:639px){
 .pmui-pr-row{flex-wrap:wrap;gap:10px 12px;padding:14px 16px}
@@ -190,15 +190,15 @@ button.pmui-pr-row:hover{background:rgba(21,21,21,.02)}
 /* Phones: the whole-product settings are ONE grouped list, a row each, name
    on the left and value on the right (like a phone's Settings), instead of
    four tall cards. The explaining line waits in the editor each row opens. */
-.pmui-pr-tiles{gap:0;border-radius:14px;background:#fff;border:1px solid rgba(21,21,21,.08);overflow:hidden}
+.pmui-pr-tiles{gap:0;border-radius:14px;background:var(--mg-paper,#fff);border:1px solid color-mix(in srgb,var(--mg-ink,#151515) 8%,transparent);overflow:hidden}
 /* !important: the host app's managed-surface style gives every button a
    border, radius and shadow, which turned each row back into its own card. */
 .pmui-pr-tiles>.pmui-pr-tile{border:0!important;border-radius:0!important;box-shadow:none!important;padding:12px 14px;gap:12px;min-height:56px;background:transparent!important}
-.pmui-pr-tiles>.pmui-pr-tile+.pmui-pr-tile{border-top:1px solid rgba(21,21,21,.07)!important}
+.pmui-pr-tiles>.pmui-pr-tile+.pmui-pr-tile{border-top:1px solid color-mix(in srgb,var(--mg-ink,#151515) 7%,transparent)!important}
 .pmui-pr-well>span{width:32px!important;height:32px!important;border-radius:9px!important}
 .pmui-pr-well svg{width:17px;height:17px}
 .pmui-pr-txt{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.pmui-pr-lbl{font-size:15px;color:#27272a;white-space:nowrap}
+.pmui-pr-lbl{font-size:15px;color:var(--mg-ink,#27272a);white-space:nowrap}
 .pmui-pr-val{margin-top:0;font-size:14.5px;font-weight:500;color:#71717a;text-align:right;min-width:0}
 .pmui-pr-sub{display:none}
 }`;
@@ -247,7 +247,7 @@ function RowFact({ label, value, own, ownLabel }: { label: string; value: string
       <span className="flex items-center text-[14px] text-zinc-800 mt-0.5 whitespace-nowrap tabular-nums">
         <span className="truncate">{value}</span>
         {own && (
-          <span className="ml-1.5 shrink-0 rounded-[6px] px-1.5 py-0.5 text-[11.5px] font-medium text-zinc-600" style={{ background: "rgba(21,21,21,.05)" }} data-testid="variant-own-tag">
+          <span className="ml-1.5 shrink-0 rounded-[6px] px-1.5 py-0.5 text-[11.5px] font-medium text-zinc-600" style={{ background: "color-mix(in srgb,var(--mg-ink,#151515) 5%,transparent)" }} data-testid="variant-own-tag">
             {ownLabel}
           </span>
         )}
@@ -681,7 +681,7 @@ export function PricingView({
                   aria-label={tp("pricingTab.currencyButtonAria", { currency: currencyDisplayName(currency) })}
                   title={currencySold ? tp("pricingTab.currencyLockedTitle") : undefined}
                   className={`inline-flex items-center gap-1.5 h-10 px-3.5 rounded-[10px] text-[14px] font-medium border-0 transition-[filter] ${currencySold ? "text-zinc-400 cursor-default" : "text-zinc-900 cursor-pointer hover:brightness-95"}`}
-                  style={{ background: "rgba(21,21,21,.04)" }}
+                  style={{ background: "color-mix(in srgb,var(--mg-ink,#151515) 4%,transparent)" }}
                 >
                   {currencySold ? <Lock className="h-4 w-4" aria-hidden /> : <Banknote className="h-4 w-4" aria-hidden />}
                   {currencyDisplayName(currency)}
@@ -692,7 +692,7 @@ export function PricingView({
                 type="button"
                 onClick={() => openTier("__new__")}
                 className="inline-flex shrink-0 items-center gap-1.5 h-10 px-3.5 rounded-[10px] text-[14px] font-medium text-zinc-900 cursor-pointer border-0 transition-[filter] hover:brightness-95"
-                style={{ background: "rgba(21,21,21,.04)" }}
+                style={{ background: "color-mix(in srgb,var(--mg-ink,#151515) 4%,transparent)" }}
               >
                 <Plus className="h-4 w-4" />
                 {tp("common.addVariant")}

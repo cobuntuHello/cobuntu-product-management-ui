@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import { renderWithConfig } from "./test-utils";
 import { ProductForm } from "../components/ProductForm";
-import { WHOLE_ROW_TONES } from "@cobuntu/management-ui-shared";
+import { WHOLE_ROW_TONES, lightLook } from "@cobuntu/management-ui-shared";
 
 /**
  * T-458 (board T448-TicketsSet / T448-ProductStep): every "For the whole
@@ -20,17 +20,14 @@ const render = (over: Record<string, unknown> = {}) =>
   );
 
 const bubble = (row: HTMLElement) => row.querySelector<HTMLElement>(".cw2-bub")!;
-/** jsdom may keep a hex as written or normalise it to rgb(); accept either. */
-const hexToRgb = (hex: string) => {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
-};
-/** jsdom writes rgba() back with spaces ("rgba(21, 21, 21, .06)"); compare without them. */
-const bare = (s: string) => s.replace(/\s+/g, "");
+/**
+ * The test browser drops a colour written as a name (ENG-006), so the row says
+ * which tone it wears, and the tone itself is read from the shared table.
+ */
 const expectTone = (el: HTMLElement, tone: keyof typeof WHOLE_ROW_TONES) => {
-  const { bg, fg } = WHOLE_ROW_TONES[tone];
-  expect([bare(bg), bare(hexToRgb(bg))]).toContain(bare(el.style.background));
-  expect([bare(fg), bare(hexToRgb(fg))]).toContain(bare(el.style.color));
+  expect(el.dataset.tint).toBe(tone);
+  expect(lightLook(WHOLE_ROW_TONES[tone].bg)).toBe("rgba(21,21,21,.06)");
+  expect(lightLook(WHOLE_ROW_TONES[tone].fg)).toBe("rgba(21,21,21,.64)");
 };
 
 describe("whole-item row tones (T-458)", () => {

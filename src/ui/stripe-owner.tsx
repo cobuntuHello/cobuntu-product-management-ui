@@ -54,7 +54,7 @@ export function useStripeOwner(): StripeOwnerValue | null {
 }
 
 /** The ring colour matches the notice's own ground, so the overlap reads as a cut-out. */
-const RING = "#f7f6ff";
+const RING = "var(--mg-violet-wash,#f7f6ff)";
 
 export function StripeOwnerPair({ owner, size = 40, ring = RING }: { owner: StripeOwnerValue; size?: number; ring?: string }) {
   const overlap = Math.round(size * 0.15);
@@ -63,7 +63,7 @@ export function StripeOwnerPair({ owner, size = 40, ring = RING }: { owner: Stri
   return (
     <span aria-hidden className="inline-flex flex-none items-center" data-testid="stripe-owner-pair" style={{ height: size }}>
       <span
-        className="grid flex-none place-items-center font-extrabold text-white"
+        className="grid flex-none place-items-center font-extrabold text-[#fff]"
         style={{ width: size, height: size, borderRadius: Math.round(size * 0.28), background: "#635bff", fontSize: Math.round(size * 0.46) }}
       >
         S
@@ -116,7 +116,7 @@ function ConnectButton({ href, children, compact }: { href: string; children: Re
       // A new tab on purpose: what the host typed stays on this page while they connect.
       target="_blank"
       rel="noopener"
-      className={`inline-flex flex-none items-center justify-center rounded-[10px] font-semibold text-white no-underline ${compact ? "h-9 px-3.5 text-[12.5px]" : "h-11 px-5 text-[13px]"}`}
+      className={`inline-flex flex-none items-center justify-center rounded-[10px] font-semibold text-[#fff] no-underline ${compact ? "h-9 px-3.5 text-[12.5px]" : "h-11 px-5 text-[13px]"}`}
       style={{ background: "#635bff", boxShadow: "0 1px 0 rgba(255,255,255,.25) inset, 0 2px 4px rgba(99,91,255,.28), 0 8px 14px -8px rgba(99,91,255,.5)" }}
     >
       {children}
@@ -126,8 +126,8 @@ function ConnectButton({ href, children, compact }: { href: string; children: Re
 
 const SURFACE_STYLE: React.CSSProperties = {
   background: RING,
-  border: "1px solid #dcd8ff",
-  boxShadow: "0 1px 0 rgba(255,255,255,.8) inset, 0 1px 2px rgba(24,24,27,.06), 0 10px 22px -14px rgba(24,24,27,.22)",
+  border: "1px solid var(--mg-line,#dcd8ff)",
+  boxShadow: "0 1px 0 var(--mg-shine,rgba(255,255,255,.8)) inset, 0 1px 2px rgba(24,24,27,.06), 0 10px 22px -14px rgba(24,24,27,.22)",
 };
 
 /**

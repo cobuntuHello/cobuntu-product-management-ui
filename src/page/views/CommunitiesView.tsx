@@ -369,21 +369,21 @@ export function CommunitiesView({ product, productId, kind, onUpdate, showToast,
 /* The event Communities tab's styles (emui-cm), one figure fewer: a product has no sign-ups. */
 export const PRODUCT_COMMUNITIES_CSS = `
 .pmui-cm-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.pmui-cm-pause{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid rgba(21,21,21,.16);background:#fff;color:#18181b;font-size:14px;font-weight:500;cursor:pointer}
-.pmui-cm-pause:hover:not(:disabled){background:rgba(21,21,21,.03)}
+.pmui-cm-pause{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid color-mix(in srgb,var(--mg-ink,#151515) 16%,transparent);background:var(--mg-paper,#fff);color:var(--mg-ink,#18181b);font-size:14px;font-weight:500;cursor:pointer}
+.pmui-cm-pause:hover:not(:disabled){background:color-mix(in srgb,var(--mg-ink,#151515) 3%,transparent)}
 .pmui-cm-pause:focus-visible{outline:2px solid var(--brand-color,#cc8450);outline-offset:2px}
-.pmui-cm-pause:disabled{cursor:not-allowed;color:rgba(21,21,21,.4);border-color:rgba(21,21,21,.08)}
-.pmui-cm-row{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(3,minmax(0,1fr)) 132px;align-items:center;gap:20px;padding:18px 20px;color:#18181b;text-decoration:none;box-sizing:border-box}
-.pmui-cm-item+.pmui-cm-item{border-top:1px solid rgba(21,21,21,.08)}
+.pmui-cm-pause:disabled{cursor:not-allowed;color:color-mix(in srgb,var(--mg-ink,#151515) 40%,transparent);border-color:color-mix(in srgb,var(--mg-ink,#151515) 8%,transparent)}
+.pmui-cm-row{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(3,minmax(0,1fr)) 132px;align-items:center;gap:20px;padding:18px 20px;color:var(--mg-ink,#18181b);text-decoration:none;box-sizing:border-box}
+.pmui-cm-item+.pmui-cm-item{border-top:1px solid color-mix(in srgb,var(--mg-ink,#151515) 8%,transparent)}
 .pmui-cm-link{cursor:pointer;transition:background-color .15s ease}
-.pmui-cm-link:hover{color:#18181b;background:rgba(21,21,21,.02)}
+.pmui-cm-link:hover{color:var(--mg-ink,#18181b);background:color-mix(in srgb,var(--mg-ink,#151515) 2%,transparent)}
 .pmui-cm-link:focus-visible{outline:2px solid var(--brand-color,#cc8450);outline-offset:-2px}
 .pmui-cm-who{display:flex;align-items:center;gap:14px;min-width:0}
-.pmui-cm-av{width:40px;height:40px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;flex:none;object-fit:cover;background:rgba(21,21,21,.06);color:rgba(21,21,21,.64)}
-.pmui-cm-paused{margin-left:8px;font-size:12.5px;font-weight:500;color:#b45309}
+.pmui-cm-av{width:40px;height:40px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;flex:none;object-fit:cover;background:color-mix(in srgb,var(--mg-ink,#151515) 6%,transparent);color:color-mix(in srgb,var(--mg-ink,#151515) 64%,transparent)}
+.pmui-cm-paused{margin-left:8px;font-size:12.5px;font-weight:500;color:var(--mg-warn,#b45309)}
 .pmui-cm-n{min-width:0}
 .pmui-cm-n b{display:block;font-size:20px;font-weight:600;letter-spacing:-.01em;line-height:1.2;font-variant-numeric:tabular-nums}
-.pmui-cm-n small{display:block;margin-top:3px;font-size:13px;color:#52525b;white-space:nowrap}
+.pmui-cm-n small{display:block;margin-top:3px;font-size:13px;color:var(--mg-ink2,#52525b);white-space:nowrap}
 .pmui-cm-end{display:flex;justify-content:flex-end}
 @media (max-width:767px){
   /* Phones: the community with a chevron on its own line (the whole card is the
@@ -391,8 +391,8 @@ export const PRODUCT_COMMUNITIES_CSS = `
      thin dividers, so they read as a set instead of loose numbers. */
   .pmui-cm-row{position:relative;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:16px}
   .pmui-cm-who{grid-column:1/-1;padding-right:28px;margin-bottom:14px}
-  .pmui-cm-n{padding:12px 0 2px;border-top:1px solid rgba(21,21,21,.08);text-align:center}
-  .pmui-cm-n+.pmui-cm-n{border-left:1px solid rgba(21,21,21,.08)}
+  .pmui-cm-n{padding:12px 0 2px;border-top:1px solid color-mix(in srgb,var(--mg-ink,#151515) 8%,transparent);text-align:center}
+  .pmui-cm-n+.pmui-cm-n{border-left:1px solid color-mix(in srgb,var(--mg-ink,#151515) 8%,transparent)}
   .pmui-cm-n b{font-size:18px}
   .pmui-cm-n small{font-size:12.5px}
   .pmui-cm-end{position:absolute;top:24px;right:12px}

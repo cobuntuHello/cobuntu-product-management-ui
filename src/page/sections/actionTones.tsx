@@ -29,16 +29,16 @@ export type ActionTone =
   | "delete";
 
 export const ACTION_TONES: Record<ActionTone, { fg: string; bg: string; edge: string }> = {
-  share: { fg: "#2563c9", bg: "#e9f0fb", edge: "#1a4a99" },
-  settings: { fg: "#4b5565", bg: "#eef0f3", edge: "#323a47" },
-  chat: { fg: "#1a7f45", bg: "#e6f4ec", edge: "#0f5a2f" },
-  duplicate: { fg: "#0e7490", bg: "#e0f2f6", edge: "#0a5468" },
-  privateHire: { fg: "#a16207", bg: "#fdf5d3", edge: "#6e4305" },
-  addons: { fg: "#be185d", bg: "#fce7f0", edge: "#8a1244" },
-  unpublish: { fg: "#b45309", bg: "#fdf0dc", edge: "#7c3a06" },
-  publish: { fg: "#1a7f45", bg: "#e6f4ec", edge: "#0f5a2f" },
-  pause: { fg: "#4b5565", bg: "#eef0f3", edge: "#323a47" },
-  delete: { fg: "#b42318", bg: "#fdecea", edge: "#7a1a12" },
+  share: { fg: "var(--mg-info,#2563c9)", bg: "var(--mg-info-wash,#e9f0fb)", edge: "#1a4a99" },
+  settings: { fg: "var(--mg-ink2,#4b5565)", bg: "var(--mg-well-flat,#eef0f3)", edge: "#323a47" },
+  chat: { fg: "var(--mg-ok,#1a7f45)", bg: "var(--mg-ok-wash,#e6f4ec)", edge: "#0f5a2f" },
+  duplicate: { fg: "var(--mg-info,#0e7490)", bg: "var(--mg-info-wash,#e0f2f6)", edge: "#0a5468" },
+  privateHire: { fg: "var(--mg-warn,#a16207)", bg: "var(--mg-warn-wash,#fdf5d3)", edge: "#6e4305" },
+  addons: { fg: "var(--mg-violet,#be185d)", bg: "var(--mg-violet-wash,#fce7f0)", edge: "#8a1244" },
+  unpublish: { fg: "var(--mg-warn,#b45309)", bg: "var(--mg-warn-wash,#fdf0dc)", edge: "#7c3a06" },
+  publish: { fg: "var(--mg-ok,#1a7f45)", bg: "var(--mg-ok-wash,#e6f4ec)", edge: "#0f5a2f" },
+  pause: { fg: "var(--mg-ink2,#4b5565)", bg: "var(--mg-well-flat,#eef0f3)", edge: "#323a47" },
+  delete: { fg: "var(--mg-danger,#b42318)", bg: "var(--mg-danger-wash,#fdecea)", edge: "#7a1a12" },
 };
 
 /** Inline style that hands a tone to the CSS (`--act-fg`, `--act-bg`, `--act-edge`). */

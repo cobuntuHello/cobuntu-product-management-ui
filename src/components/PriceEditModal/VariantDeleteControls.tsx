@@ -24,7 +24,7 @@ const GBTN =
   "cw2-gbtn inline-flex h-11 flex-none items-center gap-2 rounded-[10px] border-0 bg-transparent px-3.5 text-[14px] font-medium cursor-pointer";
 
 const WIZARD_FOCUS =
-  "focus-visible:outline-none focus-visible:bg-[#fef2f2] focus-visible:shadow-[0_0_0_2px_#fff,0_0_0_4px_#cc8450]";
+  "focus-visible:outline-none focus-visible:bg-[color:var(--mg-danger-wash,#fef2f2)] focus-visible:shadow-[0_0_0_2px_#fff,0_0_0_4px_#cc8450]";
 
 /**
  * Why Delete is off, on its own line above the footer buttons. Beside the
@@ -58,7 +58,7 @@ export function VariantDeleteButton({
     return (
       <button
         type="button"
-        className={`${MODAL_BUTTON_SECONDARY} text-[#b91c1c] ${WIZARD_FOCUS}`}
+        className={`${MODAL_BUTTON_SECONDARY} text-[color:var(--mg-danger,#b91c1c)] ${WIZARD_FOCUS}`}
         style={MODAL_BUTTON_SECONDARY_STYLE}
         disabled={!!blockedReason}
         aria-disabled={blockedReason ? "true" : undefined}
@@ -89,7 +89,7 @@ export function VariantDeleteButton({
     );
   }
   return (
-    <button type="button" className={`${GBTN} text-[#b91c1c] ${WIZARD_FOCUS}`} data-danger="" onClick={onDelete} data-testid="variant-delete">
+    <button type="button" className={`${GBTN} text-[color:var(--mg-danger,#b91c1c)] ${WIZARD_FOCUS}`} data-danger="" onClick={onDelete} data-testid="variant-delete">
       <Trash2 size={16} aria-hidden />
       {tp("common.delete")}
     </button>
@@ -122,7 +122,7 @@ export function VariantDeleteConfirm({
         if (e.key === "Escape") { e.stopPropagation(); onCancel(); }
       }}
     >
-      <span aria-hidden className="flex h-8 w-8 flex-none items-center justify-center rounded-[10px] bg-[#fee2e2] text-[#b91c1c]">
+      <span aria-hidden className="flex h-8 w-8 flex-none items-center justify-center rounded-[10px] bg-[color:var(--mg-danger-wash,#fee2e2)] text-[color:var(--mg-danger,#b91c1c)]">
         <Trash2 size={16} />
       </span>
       <b className="min-w-0 flex-1 truncate text-[15px] font-semibold text-zinc-900">{question}</b>

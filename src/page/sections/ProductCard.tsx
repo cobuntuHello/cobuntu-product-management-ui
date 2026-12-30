@@ -205,7 +205,7 @@ export function ProductCard({
             {/* How many there are. Nine and three were indistinguishable —
                 the extras appeared nowhere on this card. */}
             {sortedMedia.length > 1 && (
-              <span className="absolute top-3 left-3 h-8 px-2.5 inline-flex items-center gap-1.5 rounded-full bg-black/60 backdrop-blur-sm text-white text-[11.5px] font-semibold z-20 pointer-events-none">
+              <span className="absolute top-3 left-3 h-8 px-2.5 inline-flex items-center gap-1.5 rounded-full bg-black/60 backdrop-blur-sm text-[#fff] text-[11.5px] font-semibold z-20 pointer-events-none">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <rect x="3" y="3" width="18" height="18" rx="2" />
                   <circle cx="8.5" cy="8.5" r="1.5" />
@@ -238,7 +238,7 @@ export function ProductCard({
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" className="opacity-80"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                 )}
               </div>
-              <span className="text-sm font-medium text-white/90">{urlCopied ? tp("productCard.linkCopied") : tp("productCard.copyProductLink")}</span>
+              <span className="text-sm font-medium text-[rgba(255,255,255,.9)]">{urlCopied ? tp("productCard.linkCopied") : tp("productCard.copyProductLink")}</span>
             </button>
           </div>
 

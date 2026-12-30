@@ -33,7 +33,7 @@ export const THEME_ADAPTER_CSS = `
         .themed-create-form .hover\\:bg-zinc-100:hover { background-color: color-mix(in srgb, var(--text-color) 5%, transparent) !important; }
         .themed-create-form .hover\\:bg-zinc-200\\/70:hover { background-color: color-mix(in srgb, var(--text-color) 9%, transparent) !important; }
         .themed-create-form [data-state="checked"] { background-color: var(--brand-color, #18181b) !important; }
-        .themed-create-form [role="switch"] > span { background-color: #ffffff !important; }
+        /* fixed-colour: a switch knob */.themed-create-form [role="switch"]:not(.cw2-row):not(.cw2-tile) > span { background-color: #ffffff !important; }
       `;
 
 /**

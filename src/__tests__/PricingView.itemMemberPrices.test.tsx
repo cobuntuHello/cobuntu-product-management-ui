@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { lightLook } from "@cobuntu/management-ui-shared";
 import { screen, waitFor, fireEvent, cleanup, within } from "@testing-library/react";
 import { renderWithConfig, mockFetch } from "./test-utils";
 import { ManageAccessProvider } from "../lib/manageAccess";
@@ -94,7 +95,7 @@ describe("PricingView: an inherited amount off as large as a variant's price", (
     const warn = await screen.findByTestId("pricing-variant-free-warning");
     expect(warn.textContent).toBe("Creators membership would pay nothing for this variant");
     // A warning, so amber: only the blocking error is red.
-    expect(warn).toHaveStyle({ color: "#b45309" });
+    expect(lightLook(warn.getAttribute("style") ?? "")).toContain("color: #b45309");
     // Standard (€40, on the product's prices) is the one; Early bird keeps its own.
     expect(screen.getAllByTestId("pricing-variant-free-warning")).toHaveLength(1);
     expect(warn.closest("button")!.textContent).toContain("Standard");
@@ -108,7 +109,7 @@ describe("PricingView: an inherited amount off as large as a variant's price", (
     renderView();
     const err = await screen.findByTestId("pricing-variant-over-price-error");
     expect(err.textContent).toBe("Creators membership gets €50 off, more than this variant costs");
-    expect(err).toHaveStyle({ color: "#b42318" });
+    expect(lightLook(err.getAttribute("style") ?? "")).toContain("color: #b42318");
     expect(err.closest("button")!.textContent).toContain("Standard");
     expect(screen.queryByTestId("pricing-variant-free-warning")).toBeNull();
   });
