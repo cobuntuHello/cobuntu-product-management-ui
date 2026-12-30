@@ -34,7 +34,7 @@ describe("quick actions, as the event page draws them", () => {
     const tiles = Array.from(container.querySelectorAll<HTMLButtonElement>("button.pmui-qa-tile"));
     expect(tiles.map((t) => t.dataset.action)).toEqual(["share", "settings", "delete"]);
     // Tone variables stay on the tile (the dialog badge reads them).
-    expect(tiles[0].style.getPropertyValue("--act-fg")).toBe("#2563c9");
+    expect(lightLook(tiles[0].style.getPropertyValue("--act-fg"))).toBe("#2563c9");
     expect(tiles[2].className).toContain("pmui-qa-del");
     expect(container.querySelector("nav.pmui-qa")?.getAttribute("aria-label")).toBe("Actions");
   });
