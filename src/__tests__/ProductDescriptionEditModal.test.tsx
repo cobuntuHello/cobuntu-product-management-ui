@@ -1,11 +1,11 @@
 /**
  * The product description quick-edit runs on the shared DescriptionDialog:
- * the editor fills the dialog, Save sits in the same row as Add image and the
- * counter, and the X every window has. Save still PATCHes the personal route.
+ * the editor fills the dialog, Save sits in the same row as the counter, and the X every window has. Save still PATCHes the personal route.
  */
-import { describe, it, expect, vi } from "vitest";
-import { screen, fireEvent, waitFor } from "@testing-library/react";
+import { describe, it, expect, vi, beforeAll } from "vitest";
+import { act, screen, fireEvent, waitFor } from "@testing-library/react";
 import { renderWithConfig, mockFetch } from "./test-utils";
+import { descriptionText, loadDescriptionEditor, rewriteDescription } from "@cobuntu/management-ui-shared/testing/descriptionEditor.ts";
 import { ProductDescriptionEditModal } from "../components/ProductDescriptionEditModal";
 
 function renderModal() {
@@ -24,13 +24,13 @@ function renderModal() {
   return { onClose, onSaved, showToast };
 }
 
-const textarea = () => screen.getByRole("dialog").querySelector("textarea") as HTMLTextAreaElement;
+beforeAll(() => loadDescriptionEditor());
 
 describe("ProductDescriptionEditModal", () => {
   it("opens the shared dialog with the saved text and the X every window has", () => {
     renderModal();
     expect(screen.getByRole("dialog", { name: "Edit description" })).toBeTruthy();
-    expect(textarea().value).toBe("Old text");
+    expect(descriptionText(screen.getByRole("dialog"))).toBe("Old text");
     expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
   });
 
@@ -39,7 +39,7 @@ describe("ProductDescriptionEditModal", () => {
       { method: "PATCH", url: "/api/users/me/products/p1", bodyFn: (init) => JSON.parse(String(init?.body)) },
     ]);
     const { onSaved, showToast } = renderModal();
-    fireEvent.change(textarea(), { target: { value: "  New text  " } });
+    act(() => { rewriteDescription("  New text  "); });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
     const [, init] = fetchMock.mock.calls[0];

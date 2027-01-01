@@ -12,9 +12,10 @@
  * the real endpoint, the trimmed body, images, failures and read-only.
  */
 import * as React from "react";
-import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach, type Mock } from "vitest";
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { RichTextServicesProvider, type RichTextServices } from "@cobuntu/management-ui-shared";
+import { descriptionBox, descriptionText, loadDescriptionEditor, rewriteDescription } from "@cobuntu/management-ui-shared/testing/descriptionEditor.ts";
 import { DescriptionSection } from "../page/sections/DescriptionSection";
 import { ManageAccessProvider } from "../lib/manageAccess";
 import { renderWithConfig } from "./test-utils";
@@ -48,13 +49,13 @@ function setup({ canEdit = true, fetchImpl, services = {} }: { canEdit?: boolean
 const patches = (m: Mock<FetchImpl>) => m.mock.calls.filter(([, init]) => init?.method === "PATCH");
 const bodyOf = (call: Parameters<FetchImpl>) => JSON.parse(String(call[1]!.body));
 
-const textarea = () => screen.getByRole("textbox") as HTMLTextAreaElement;
 const status = () => screen.getByRole("status");
-const type = (value: string) => fireEvent.change(textarea(), { target: { value } });
+const type = (value: string) => act(() => { rewriteDescription(value); });
 const wait = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
 /** Let a settled request run through the section, the hook and onSaved. */
 const settle = () => act(async () => { for (let i = 0; i < 50; i++) await Promise.resolve(); });
 
+beforeAll(() => loadDescriptionEditor());
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); });
 
@@ -89,19 +90,19 @@ describe("autosave", () => {
   it("saves at once when the field loses focus", () => {
     const { fetchMock } = setup();
     type("Written, then tabbed away");
-    fireEvent.blur(textarea());
+    fireEvent.blur(descriptionBox());
     expect(patches(fetchMock)).toHaveLength(1);
     expect(bodyOf(patches(fetchMock)[0])).toEqual({ description: "Written, then tabbed away" });
   });
 
   it("never sends an unchanged description", () => {
     const { fetchMock } = setup();
-    fireEvent.blur(textarea());
+    fireEvent.blur(descriptionBox());
     type("Old text!");
     type("Old text");
     wait(2000);
     type("Old text  ");
-    fireEvent.blur(textarea());
+    fireEvent.blur(descriptionBox());
     wait(2000);
     expect(patches(fetchMock)).toHaveLength(0);
   });
@@ -155,7 +156,7 @@ describe("a failed save", () => {
     wait(800);
     await settle();
     expect(status()).toHaveTextContent("Couldn't save.");
-    expect(textarea().value).toBe("Do not lose this");
+    expect(descriptionText()).toBe("Do not lose this");
     expect(onSaved).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
@@ -163,13 +164,13 @@ describe("a failed save", () => {
     expect(patches(fetchMock)).toHaveLength(2);
     expect(bodyOf(patches(fetchMock)[1])).toEqual({ description: "Do not lose this" });
     expect(status()).toHaveTextContent("Saved");
-    expect(textarea().value).toBe("Do not lose this");
+    expect(descriptionText()).toBe("Do not lose this");
     expect(onSaved).toHaveBeenCalledTimes(1);
   });
 });
 
 describe("images", () => {
-  it("an image added with Add image is saved with the description", async () => {
+  it("a photo added with Add photos is saved with the description", async () => {
     const uploadImage = vi.fn(async () => "https://storage.test/descriptions/a.png");
     const { container, fetchMock } = setup({ services: { uploadImage } });
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
@@ -193,22 +194,22 @@ describe("images", () => {
 describe("read-only", () => {
   it("makes the editor really inert (React 19 keeps a boolean inert, drops \"\")", () => {
     // Live, inert was passed as "" and React 19 dropped it: a read-only
-    // viewer could type and press Add image (2026-12-07).
+    // viewer could type and add an image (2026-12-07).
     setup({ canEdit: false });
-    const wrapper = textarea().closest("[aria-readonly]");
+    const wrapper = descriptionBox().closest("[aria-readonly]");
     expect(wrapper).not.toBeNull();
     expect(wrapper!.hasAttribute("inert")).toBe(true);
   });
   it("leaves an editor's field interactive", () => {
     setup({ canEdit: true });
-    expect(textarea().closest("[inert]")).toBeNull();
+    expect(descriptionBox().closest("[inert]")).toBeNull();
   });
   it("saves nothing and shows no status", () => {
     const { fetchMock, unmount } = setup({ canEdit: false });
     expect(screen.queryByRole("status")).toBeNull();
     type("Not mine to change");
     wait(2000);
-    fireEvent.blur(textarea());
+    fireEvent.blur(descriptionBox());
     act(() => { window.dispatchEvent(new Event("pagehide")); });
     unmount();
     expect(patches(fetchMock)).toHaveLength(0);
